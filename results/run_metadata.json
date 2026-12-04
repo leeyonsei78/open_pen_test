@@ -1,0 +1,15 @@
+{
+  "started_at_unix": 1796395033.0681646,
+  "finished_at_unix": 1796395034.7307775,
+  "duration_seconds": 1.6626136302947998,
+  "results": [
+    "config.json",
+    "dashboard.html",
+    "dataset.csv",
+    "model_comparison.png",
+    "prediction_logs.csv",
+    "run_metadata.json",
+    "summary.csv",
+    "summary.json"
+  ]
+}

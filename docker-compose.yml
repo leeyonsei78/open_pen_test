@@ -1,0 +1,14 @@
+services:
+  finsec-lab:
+    build: .
+    container_name: finsec-anomaly-lab
+    working_dir: /app
+    command: ["python", "-m", "finsec", "--output", "results"]
+    volumes:
+      - ./results:/app/results
+    networks:
+      - isolated_lab
+
+networks:
+  isolated_lab:
+    internal: true
