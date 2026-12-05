@@ -968,11 +968,14 @@ def _build_campaigns(
     return campaigns
 
 
-def _build_normal_campaigns(normal_campaigns: int) -> list[LabScenario]:
+def _build_normal_campaigns(
+    normal_campaigns: int,
+    cases: tuple[str, ...] = NORMAL_CASES,
+) -> list[LabScenario]:
     """Normal hard negatives are evaluated once, in fixed mode only."""
 
     campaigns: list[LabScenario] = []
-    for case in NORMAL_CASES:
+    for case in cases:
         for index in range(normal_campaigns):
             campaigns.append(
                 build_scenario(case, make_campaign_id(f"{case}_normal", index))
@@ -1504,6 +1507,7 @@ def run_pilot(
     cases: tuple[str, ...] = ATTACK_CASES,
     campaigns_per_case: int = 3,
     normal_campaigns: int = 2,
+    normal_cases: tuple[str, ...] = NORMAL_CASES,
     seed: int = 42,
     seeds: tuple[int, ...] | None = None,
     workers: int = 4,
@@ -1512,6 +1516,9 @@ def run_pilot(
     llm_mode: str = "off",
     ml_weight: float = 0.45,
     llm_timeout: float = 180.0,
+    llm_num_predict: int = 128,
+    llm_num_ctx: int = 1024,
+    llm_keep_alive: str = "10m",
     llm_gate_mode: str = "all",
     llm_boundary_margin: float = 0.10,
     llm_placement: str = "gated_advisor",
@@ -1529,6 +1536,10 @@ def run_pilot(
         raise ValueError("time_regime must be baseline or drifted")
     if not 0.0 <= ml_weight <= 1.0:
         raise ValueError("ml_weight must be between 0 and 1")
+    if llm_num_predict < 1:
+        raise ValueError("llm_num_predict must be at least 1")
+    if llm_num_ctx < 256:
+        raise ValueError("llm_num_ctx must be at least 256")
     if llm_placement not in {"inline", "gated_advisor", "async_soc"}:
         raise ValueError("llm_placement must be inline, gated_advisor, or async_soc")
     seeds = tuple(seeds) if seeds else (seed,)
@@ -1539,6 +1550,7 @@ def run_pilot(
         "bypass_cases": list(bypass_cases),
         "campaigns_per_case": campaigns_per_case,
         "normal_campaigns": normal_campaigns,
+        "normal_cases": list(normal_cases),
         "seed": seed,
         "seeds": list(seeds),
         "workers": workers,
@@ -1547,6 +1559,9 @@ def run_pilot(
         "llm_mode": llm_mode,
         "ml_weight": ml_weight,
         "llm_timeout": llm_timeout,
+        "llm_num_predict": llm_num_predict,
+        "llm_num_ctx": llm_num_ctx,
+        "llm_keep_alive": llm_keep_alive,
         "llm_gate_mode": llm_gate_mode,
         "llm_boundary_margin": llm_boundary_margin,
         "llm_placement": llm_placement,
@@ -1566,6 +1581,9 @@ def run_pilot(
         ml_weight=ml_weight,
         llm_mode=llm_mode,
         llm_timeout=llm_timeout,
+        llm_num_predict=llm_num_predict,
+        llm_num_ctx=llm_num_ctx,
+        llm_keep_alive=llm_keep_alive,
         llm_gate_mode=llm_gate_mode,
         llm_boundary_margin=llm_boundary_margin,
         llm_placement=llm_placement,
@@ -1621,6 +1639,9 @@ def run_pilot(
         "llm_boundary_margin"
     ] = llm_boundary_margin
     config["reproducibility"]["defender_ai"]["llm_placement"] = llm_placement
+    config["reproducibility"]["defender_ai"]["llm_num_predict"] = llm_num_predict
+    config["reproducibility"]["defender_ai"]["llm_num_ctx"] = llm_num_ctx
+    config["reproducibility"]["defender_ai"]["llm_keep_alive"] = llm_keep_alive
 
     # Training rows (fixed-mode scenarios only, for reproducibility)
     all_outcomes: list[CampaignOutcome] = []
@@ -1637,6 +1658,9 @@ def run_pilot(
                 ml_weight=ml_weight,
                 llm_mode="off" if llm_mode != "ollama" else "ollama",
                 llm_timeout=llm_timeout,
+                llm_num_predict=llm_num_predict,
+                llm_num_ctx=llm_num_ctx,
+                llm_keep_alive=llm_keep_alive,
                 llm_gate_mode=llm_gate_mode,
                 llm_boundary_margin=llm_boundary_margin,
                 llm_placement=llm_placement,
@@ -1670,7 +1694,7 @@ def run_pilot(
                 all_campaigns.append(sc)
 
         # Normal hard negatives: evaluated once per seed, fixed mode only
-        for sc in _build_normal_campaigns(normal_campaigns):
+        for sc in _build_normal_campaigns(normal_campaigns, normal_cases):
             sc = LabScenario(
                 case_id=sc.case_id,
                 campaign_id=f"{sc.campaign_id}_s{current_seed}",

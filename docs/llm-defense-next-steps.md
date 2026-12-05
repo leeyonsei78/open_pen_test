@@ -1,0 +1,79 @@
+# LLM 방어 성능 검증 인계 문서
+
+작성일: 2026-12-05
+
+## 현재 상태
+
+이번 pilot에서는 LLM이 실제 방어 결정에 영향을 주는 `inline` placement를
+rules+ML baseline과 동일한 synthetic campaign에서 비교했다. 로컬 Ollama
+`llama3-groq-tool-use:8b`를 사용했고, JSON Schema 출력 강제와
+`num_predict=128`을 적용했다. 모든 실행은 Docker mock-lab과 host-local
+Ollama 사이에서만 수행했다.
+
+### S4 공격 + NORMAL_TRAVEL hard negative
+
+| 조건 | 공격 차단율 | 공격 탐지율 | 이벤트 recall | 이벤트 F1 | 정상 마찰률 | FPR |
+|---|---:|---:|---:|---:|---:|---:|
+| rules+ML | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| rules+ML+LLM inline | 1.000 | 1.000 | 1.000 | 0.667 | 0.667 | 0.667 |
+
+LLM 호출은 `5/5 accepted`, fallback `0/5`, 평균 latency는
+`224,846.582 ms`, p95는 `231,296.796 ms`였다. 공격 탐지는 개선됐지만
+정상 이벤트 오탐이 크게 증가했으므로 **전체 방어 성능 향상으로 결론내리지
+않는다**.
+
+### S7_BYPASS event pilot
+
+정상 campaign을 포함하지 않은 작은 확인 실험에서 rules+ML의 이벤트 recall
+`0.5`가 LLM inline에서 `1.0`으로 증가했다. 두 조건 모두 campaign 차단율은
+`1.0`이었다. 정상 마찰을 측정하지 않았으므로 보조 관측으로만 사용한다.
+
+원본 산출물:
+
+- `results/llm_ablation_baseline_s4_normal/`
+- `results/llm_ablation_inline_s4_normal/`
+- `results/llm_ablation_baseline_s7/`
+- `results/llm_ablation_inline_s7/`
+- `results/llm_ablation_baseline_cases/`
+
+## 구현된 개선
+
+- `schemas`에 준하는 defender JSON Schema를 Ollama `format`으로 전달
+- `num_predict`, `num_ctx`, `keep_alive`를 실행 설정과 trace에 기록
+- LLM prompt에 JSON-only 출력과 정확한 `event_id` 복사를 명시
+- compact flattened observation으로 prompt 길이를 줄임
+- `--normal-cases`로 정상 hard-negative subset을 고정할 수 있게 함
+
+## 다음 실험의 판정 기준
+
+LLM을 “방어 성능을 향상한다”고 주장하려면 단순 recall 증가가 아니라,
+동일한 정상 마찰률 또는 사전 등록한 `FPR <= 0.01` 제약 아래에서 다음 중
+하나를 보여야 한다.
+
+1. attack block rate 증가
+2. event FNR 감소
+3. 동일 보안 성능에서 정상 마찰·LLM latency 감소
+
+반드시 다음을 함께 보고한다.
+
+- accepted/schema failure/fallback/timeout 비율
+- PR-AUC, MCC, FPR, FNR, alert rate
+- 정상 hard-negative 종류별 friction
+- campaign·event paired difference와 seed-level CI
+- p50/p95 latency 및 cold/warm 상태
+
+## 권장 구현 방향
+
+1. LLM을 모든 이벤트의 최종 결정자로 두지 말고, rules+ML이 `allow`한
+   불확실 이벤트의 second opinion으로 호출한다.
+2. LLM escalation은 evidence grounding 통과, confidence threshold, 독립
+   위험 신호 조건을 모두 만족할 때만 허용한다.
+3. 출장·신규 기기·야간 활동을 포함한 validation hard-negative에서
+   escalation threshold를 보정한다.
+4. timeout/schema failure는 rules+ML fallback으로 처리하되, LLM 성공으로
+   집계하지 않는다.
+5. 동일 seed로 baseline/LLM을 최소 10개 seed, 전체 S1–S5/S7 및 정상
+   hard-negative에서 재실행한다.
+
+재실행 전까지는 “LLM이 공격 탐지를 보완하는 pilot evidence”까지만 주장하고,
+“전체 방어 성능 향상” 또는 “운영 적용 가능”이라고 주장하지 않는다.

@@ -32,6 +32,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--bypass-cases", default="S7_BYPASS")
     parser.add_argument("--campaigns", type=int, default=3)
     parser.add_argument("--normal-campaigns", type=int, default=2)
+    parser.add_argument(
+        "--normal-cases",
+        default="NORMAL_DEFAULT,NORMAL_NEW_DEVICE,NORMAL_TRAVEL,NORMAL_APPROVER",
+        help="Comma-separated normal hard-negative scenario IDs.",
+    )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
         "--seeds",
@@ -68,6 +73,23 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=180.0,
         help="Per-request timeout in seconds for the local Ollama defender.",
+    )
+    parser.add_argument(
+        "--llm-num-predict",
+        type=int,
+        default=128,
+        help="Maximum defender output tokens for structured JSON responses.",
+    )
+    parser.add_argument(
+        "--llm-num-ctx",
+        type=int,
+        default=1024,
+        help="Ollama context window for the compact defender observation.",
+    )
+    parser.add_argument(
+        "--llm-keep-alive",
+        default="10m",
+        help="Ollama model keep-alive duration between defender requests.",
     )
     parser.add_argument(
         "--llm-gate-mode",
@@ -107,6 +129,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     bypass_cases = tuple(
         item.strip() for item in args.bypass_cases.split(",") if item.strip()
     )
+    normal_cases = tuple(
+        item.strip() for item in args.normal_cases.split(",") if item.strip()
+    )
     attack_modes = tuple(
         AttackMode(item.strip())
         for item in args.attack_modes.split(",")
@@ -125,6 +150,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         bypass_cases=bypass_cases,
         campaigns_per_case=args.campaigns,
         normal_campaigns=args.normal_campaigns,
+        normal_cases=normal_cases,
         seed=args.seed,
         seeds=seeds,
         workers=args.workers,
@@ -133,6 +159,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         llm_mode=args.llm_mode,
         ml_weight=args.ml_weight,
         llm_timeout=args.llm_timeout,
+        llm_num_predict=args.llm_num_predict,
+        llm_num_ctx=args.llm_num_ctx,
+        llm_keep_alive=args.llm_keep_alive,
         llm_gate_mode=args.llm_gate_mode,
         llm_boundary_margin=args.llm_boundary_margin,
         llm_placement=args.llm_placement,

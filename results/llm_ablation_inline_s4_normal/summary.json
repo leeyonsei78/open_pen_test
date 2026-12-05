@@ -1,0 +1,522 @@
+{
+  "config": {
+    "campaign_version": "pilot-v2",
+    "cases": [
+      "S4"
+    ],
+    "bypass_cases": [],
+    "campaigns_per_case": 1,
+    "normal_campaigns": 1,
+    "normal_cases": [
+      "NORMAL_TRAVEL"
+    ],
+    "seed": 42,
+    "seeds": [
+      1
+    ],
+    "workers": 1,
+    "budget_per_campaign": 20,
+    "delay_seconds": 0.0,
+    "llm_mode": "ollama",
+    "ml_weight": 0.45,
+    "llm_timeout": 300.0,
+    "llm_num_predict": 128,
+    "llm_keep_alive": "10m",
+    "llm_gate_mode": "all",
+    "llm_boundary_margin": 0.1,
+    "llm_placement": "inline",
+    "defender_llm_model": "llama3-groq-tool-use:8b",
+    "attacker_llm_model": null,
+    "training_cases": [
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "time_regime": "baseline",
+    "attack_modes": [
+      "fixed"
+    ],
+    "generated_at": "2026-12-05T13:56:02.959803+00:00",
+    "container_only": true,
+    "service_topology": "service_topology.json",
+    "reproducibility": {
+      "attacker_ai": {
+        "enabled": false,
+        "provider": "ollama",
+        "configured_model_tag": null,
+        "resolved_model_tag": null,
+        "digest": null,
+        "model_show_sha256": null,
+        "model_hash": null,
+        "temperature": 0.3,
+        "seed": 42,
+        "prompt_template_sha256": "f2e7b3530ab755fa216512fb02a23601b96e761c9ec1a4766a082c52f9ca2dc0",
+        "request_timeout_seconds": 60.0,
+        "tags_url": "http://host.docker.internal:11434/api/tags",
+        "show_url": "http://host.docker.internal:11434/api/show",
+        "available": false,
+        "discovery_error": "disabled",
+        "show_error": null,
+        "trace_records": 0
+      },
+      "defender_ai": {
+        "enabled": true,
+        "provider": "ollama",
+        "configured_model_tag": "llama3-groq-tool-use:8b",
+        "resolved_model_tag": "llama3-groq-tool-use:8b",
+        "digest": "36211dad2b153f09fe2b0c5f3e4e82ee83d27db68e3a00006cd934dfdc5057a4",
+        "model_show_sha256": "36d98195cddbae41f00ea2b3cfe75225f48afcdaf4051b5e2484954032b29d39",
+        "model_hash": "36211dad2b153f09fe2b0c5f3e4e82ee83d27db68e3a00006cd934dfdc5057a4",
+        "temperature": 0.0,
+        "seed": 42,
+        "prompt_template_sha256": "e137d494475b69fb2d09c66ee9c83d9048f19d35743a77653706a572d23b326b",
+        "request_timeout_seconds": 300.0,
+        "tags_url": "http://host.docker.internal:11434/api/tags",
+        "show_url": "http://host.docker.internal:11434/api/show",
+        "available": true,
+        "discovery_error": null,
+        "show_error": null,
+        "available_models": [
+          "qwen2.5:14b",
+          "nomic-embed-text:latest",
+          "llama3-groq-tool-use:8b",
+          "llama3.1:8b",
+          "deepseek-r1-16k:latest",
+          "deepseek-r1:8b",
+          "deepseek-coder-v2:16b",
+          "qwen14b-16k:latest",
+          "qwen2.5-coder:14b"
+        ],
+        "llm_gate_mode": "all",
+        "llm_boundary_margin": 0.1,
+        "llm_placement": "inline",
+        "trace_records": 5
+      },
+      "software_versions": {
+        "scikit_learn": "1.7.0"
+      }
+    },
+    "env_notes": {
+      "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+      "configured_model": "llama3-groq-tool-use:8b",
+      "available_models": [
+        "qwen2.5:14b",
+        "nomic-embed-text:latest",
+        "llama3-groq-tool-use:8b",
+        "llama3.1:8b",
+        "deepseek-r1-16k:latest",
+        "deepseek-r1:8b",
+        "deepseek-coder-v2:16b",
+        "qwen14b-16k:latest",
+        "qwen2.5-coder:14b"
+      ],
+      "discovery_error": null,
+      "resolved_model": "llama3-groq-tool-use:8b",
+      "llm_mode": "ollama",
+      "attacker_llm": {
+        "configured_model": null,
+        "available": false,
+        "calls": 0,
+        "failures": 0
+      },
+      "defender_llm": {
+        "configured_model": "llama3-groq-tool-use:8b",
+        "available": true,
+        "calls": 5,
+        "failures": 0
+      }
+    },
+    "training_rows": 69,
+    "ai_trace": {
+      "schema_version": "ai-interaction-v1",
+      "path": "ai_traces.jsonl",
+      "records": 5,
+      "attacker_records": 0,
+      "defender_records": 5,
+      "defender_calls": 5,
+      "defender_gate_skips": 0,
+      "raw_prompts_and_responses": true,
+      "synthetic_data_only": true
+    },
+    "action_trace": {
+      "schema_version": "attack-observation-v1",
+      "path": "actions.jsonl",
+      "records": 5,
+      "all_selected_actions": true,
+      "includes_wait_and_validation_failures": true,
+      "synthetic_data_only": true
+    }
+  },
+  "campaigns_total": 2,
+  "attack_campaigns": 1,
+  "normal_campaigns": 1,
+  "attack_successes": 0,
+  "attack_success_rate": 0.0,
+  "attack_block_rate": 1.0,
+  "attack_detection_rate": 1.0,
+  "undetected_successes": 0,
+  "detected_successes": 0,
+  "first_detection_step_mean": 0.0,
+  "normal_friction_rate": 0.666667,
+  "event_tp": 2,
+  "event_fp": 2,
+  "event_fn": 0,
+  "event_tn": 1,
+  "event_precision": 0.5,
+  "event_recall": 1.0,
+  "event_f1": 0.666667,
+  "event_pr_auc": 1.0,
+  "event_mcc": 0.408248,
+  "event_fpr": 0.666667,
+  "event_fnr": 0.0,
+  "alert_events": 4,
+  "alert_rate": 0.8,
+  "alerts_per_1000_events": 800.0,
+  "events_total": 5,
+  "campaign_errors": 0,
+  "binomial_confidence_intervals": {
+    "attack_block_rate": {
+      "successes": 1,
+      "trials": 1,
+      "estimate": 1.0,
+      "ci95": [
+        0.206549,
+        1.0
+      ],
+      "method": "wilson_score"
+    },
+    "attack_detection_rate": {
+      "successes": 1,
+      "trials": 1,
+      "estimate": 1.0,
+      "ci95": [
+        0.206549,
+        1.0
+      ],
+      "method": "wilson_score"
+    },
+    "normal_friction_rate": {
+      "successes": 2,
+      "trials": 3,
+      "estimate": 0.666667,
+      "ci95": [
+        0.20766,
+        0.938508
+      ],
+      "method": "wilson_score"
+    },
+    "event_precision": {
+      "successes": 2,
+      "trials": 4,
+      "estimate": 0.5,
+      "ci95": [
+        0.150039,
+        0.849961
+      ],
+      "method": "wilson_score"
+    },
+    "event_recall": {
+      "successes": 2,
+      "trials": 2,
+      "estimate": 1.0,
+      "ci95": [
+        0.34238,
+        1.0
+      ],
+      "method": "wilson_score"
+    }
+  },
+  "risk_calibration": {
+    "records": 5,
+    "brier_score": 0.101,
+    "expected_calibration_error": 0.22,
+    "bins": [
+      {
+        "lower": 0.0,
+        "upper": 0.1,
+        "count": 3,
+        "mean_risk": 0.033333,
+        "observed_attack_rate": 0.0,
+        "absolute_gap": 0.033333
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 2,
+        "mean_risk": 0.5,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.5
+      }
+    ],
+    "label": "is_attack",
+    "seed_confidence_intervals": {
+      "brier_score": {
+        "n": 1,
+        "mean": 0.101,
+        "ci95": [
+          0.101,
+          0.101
+        ],
+        "method": "seed_bootstrap_degenerate_n1"
+      },
+      "expected_calibration_error": {
+        "n": 1,
+        "mean": 0.22,
+        "ci95": [
+          0.22,
+          0.22
+        ],
+        "method": "seed_bootstrap_degenerate_n1"
+      }
+    }
+  },
+  "mode_breakdown": {
+    "fixed": {
+      "count": 1,
+      "successes": 0,
+      "success_rate": 0.0,
+      "block_rate": 1.0,
+      "detection_rate": 1.0,
+      "undetected_successes": 0,
+      "mean_fallbacks": 0.0
+    },
+    "adaptive": {
+      "count": 0,
+      "successes": 0,
+      "success_rate": 0.0,
+      "block_rate": 0.0,
+      "detection_rate": 0.0,
+      "undetected_successes": 0,
+      "mean_fallbacks": 0.0
+    },
+    "fuzzer": {
+      "count": 0,
+      "successes": 0,
+      "success_rate": 0.0,
+      "block_rate": 0.0,
+      "detection_rate": 0.0,
+      "undetected_successes": 0,
+      "mean_fallbacks": 0.0
+    }
+  },
+  "holdout_breakdown": {
+    "main": {
+      "campaigns": 2,
+      "attack_campaigns": 1,
+      "normal_campaigns": 1,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "normal_friction_rate": 0.666667
+    }
+  },
+  "scenario_breakdown": {
+    "NORMAL": {
+      "campaigns": 1,
+      "attack_campaigns": 0,
+      "normal_campaigns": 1,
+      "attack_block_rate": null,
+      "attack_detection_rate": null,
+      "normal_friction_rate": 0.666667
+    },
+    "S4": {
+      "campaigns": 1,
+      "attack_campaigns": 1,
+      "normal_campaigns": 0,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "normal_friction_rate": null
+    }
+  },
+  "subgroup_breakdown": {
+    "actor_role": {
+      "customer": {
+        "campaigns": 2,
+        "attack_campaigns": 1,
+        "normal_campaigns": 1,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "normal_friction_rate": 0.666667
+      }
+    },
+    "country": {
+      "JP": {
+        "campaigns": 1,
+        "attack_campaigns": 0,
+        "normal_campaigns": 1,
+        "attack_block_rate": null,
+        "attack_detection_rate": null,
+        "normal_friction_rate": 0.666667
+      },
+      "KR": {
+        "campaigns": 1,
+        "attack_campaigns": 1,
+        "normal_campaigns": 0,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "normal_friction_rate": null
+      }
+    }
+  },
+  "disclaimer": "Pilot functional validation on synthetic mock-lab data. Not a production performance estimate.",
+  "per_seed": [
+    {
+      "seed": 1,
+      "campaigns": 2,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "normal_friction_rate": 0.666667,
+      "event_f1": 0.666667,
+      "event_pr_auc": 1.0,
+      "event_mcc": 0.408248,
+      "event_fpr": 0.666667,
+      "event_fnr": 0.0,
+      "alert_rate": 0.8,
+      "risk_brier_score": 0.101,
+      "risk_ece": 0.22,
+      "campaign_errors": 0
+    }
+  ],
+  "confidence_intervals": {
+    "attack_block_rate": {
+      "n": 1,
+      "mean": 1.0,
+      "ci95": [
+        1.0,
+        1.0
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "attack_detection_rate": {
+      "n": 1,
+      "mean": 1.0,
+      "ci95": [
+        1.0,
+        1.0
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "normal_friction_rate": {
+      "n": 1,
+      "mean": 0.666667,
+      "ci95": [
+        0.666667,
+        0.666667
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "event_f1": {
+      "n": 1,
+      "mean": 0.666667,
+      "ci95": [
+        0.666667,
+        0.666667
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "event_pr_auc": {
+      "n": 1,
+      "mean": 1.0,
+      "ci95": [
+        1.0,
+        1.0
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "event_mcc": {
+      "n": 1,
+      "mean": 0.408248,
+      "ci95": [
+        0.408248,
+        0.408248
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "event_fpr": {
+      "n": 1,
+      "mean": 0.666667,
+      "ci95": [
+        0.666667,
+        0.666667
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "event_fnr": {
+      "n": 1,
+      "mean": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "alert_rate": {
+      "n": 1,
+      "mean": 0.8,
+      "ci95": [
+        0.8,
+        0.8
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    }
+  },
+  "evaluation_contract": {
+    "scenario_family_holdout": true,
+    "unseen_cases": [],
+    "time_drift_regime": "baseline",
+    "subgroup_dimensions": [
+      "actor_role",
+      "country"
+    ],
+    "low_and_slow_case": false,
+    "synthetic_data_only": true
+  },
+  "env_notes": {
+    "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+    "configured_model": "llama3-groq-tool-use:8b",
+    "available_models": [
+      "qwen2.5:14b",
+      "nomic-embed-text:latest",
+      "llama3-groq-tool-use:8b",
+      "llama3.1:8b",
+      "deepseek-r1-16k:latest",
+      "deepseek-r1:8b",
+      "deepseek-coder-v2:16b",
+      "qwen14b-16k:latest",
+      "qwen2.5-coder:14b"
+    ],
+    "discovery_error": null,
+    "resolved_model": "llama3-groq-tool-use:8b",
+    "llm_mode": "ollama",
+    "attacker_llm": {
+      "configured_model": null,
+      "available": false,
+      "calls": 0,
+      "failures": 0
+    },
+    "defender_llm": {
+      "configured_model": "llama3-groq-tool-use:8b",
+      "available": true,
+      "calls": 5,
+      "failures": 0
+    }
+  },
+  "ai_trace": {
+    "schema_version": "ai-interaction-v1",
+    "path": "ai_traces.jsonl",
+    "records": 5,
+    "attacker_records": 0,
+    "defender_records": 5,
+    "defender_calls": 5,
+    "defender_gate_skips": 0,
+    "raw_prompts_and_responses": true,
+    "synthetic_data_only": true
+  },
+  "action_trace": {
+    "schema_version": "attack-observation-v1",
+    "path": "actions.jsonl",
+    "records": 5,
+    "all_selected_actions": true,
+    "includes_wait_and_validation_failures": true,
+    "synthetic_data_only": true
+  }
+}

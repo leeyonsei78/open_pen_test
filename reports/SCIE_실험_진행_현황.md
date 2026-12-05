@@ -195,6 +195,27 @@ latency를 고정하고, 충분한 accepted response와 10개 이상 seed로
 5. analyst time/cost와 human-in-the-loop 효과 측정
 6. 합성 결과와 공개 데이터 결과를 분리한 external-validity 논의 확장
 
+## LLM 방어 효과 pilot 재검증
+
+LLM이 실제 방어 결정에 영향을 주는 `inline` placement를 별도로 실행했다.
+동일한 S4 synthetic 공격과 `NORMAL_TRAVEL` hard negative를 사용하고,
+rules+ML baseline과 seed 1을 고정했다. defender는 local Ollama
+`llama3-groq-tool-use:8b`이며, 호출 5건 모두 schema accepted였다.
+
+| 조건 | 공격 차단율 | 공격 탐지율 | 이벤트 recall | 이벤트 F1 | 정상 마찰률 | FPR |
+|---|---:|---:|---:|---:|---:|---:|
+| rules+ML | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| rules+ML+LLM inline | 1.000 | 1.000 | 1.000 | 0.667 | 0.667 | 0.667 |
+
+LLM은 이 조건에서 S4 공격을 차단했지만 정상 이벤트 3개 중 2개를
+경보화했다. 따라서 공격 탐지 측면의 보완 증거는 확보했으나 **전체
+방어 성능 향상은 입증되지 않았다**. LLM 호출 평균 latency는
+`224,846.582 ms`, p95는 `231,296.796 ms`였다.
+
+후속 실험은 동일한 정상 마찰률 또는 `FPR <= 0.01` 제약에서 LLM이 attack
+block rate/FNR을 개선하는지 확인해야 한다. 세부 재현 조건과 판정 기준은
+`docs/llm-defense-next-steps.md`에 저장했다.
+
 현재 보고서의 통계 검정은 paired seed-level exploratory 분석이며,
 Holm–Bonferroni 보정을 적용한다. 따라서 현재 결과만으로 “제안 방법이
 기존 방법보다 우수하다”고 일반화하지 않는다.

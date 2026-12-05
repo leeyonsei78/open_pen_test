@@ -1,0 +1,618 @@
+{
+  "config": {
+    "campaign_version": "pilot-v2",
+    "cases": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "bypass_cases": [],
+    "campaigns_per_case": 1,
+    "normal_campaigns": 0,
+    "seed": 42,
+    "seeds": [
+      1
+    ],
+    "workers": 1,
+    "budget_per_campaign": 20,
+    "delay_seconds": 0.0,
+    "llm_mode": "off",
+    "ml_weight": 0.45,
+    "llm_timeout": 180.0,
+    "llm_num_predict": 128,
+    "llm_gate_mode": "all",
+    "llm_boundary_margin": 0.1,
+    "llm_placement": "inline",
+    "defender_llm_model": "qwen2.5:14b",
+    "attacker_llm_model": null,
+    "training_cases": [
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "time_regime": "baseline",
+    "attack_modes": [
+      "fixed"
+    ],
+    "generated_at": "2026-12-05T13:44:59.891385+00:00",
+    "container_only": true,
+    "service_topology": "service_topology.json",
+    "reproducibility": {
+      "attacker_ai": {
+        "enabled": false,
+        "provider": "ollama",
+        "configured_model_tag": null,
+        "resolved_model_tag": null,
+        "digest": null,
+        "model_show_sha256": null,
+        "model_hash": null,
+        "temperature": 0.3,
+        "seed": 42,
+        "prompt_template_sha256": "f2e7b3530ab755fa216512fb02a23601b96e761c9ec1a4766a082c52f9ca2dc0",
+        "request_timeout_seconds": 60.0,
+        "tags_url": "http://host.docker.internal:11434/api/tags",
+        "show_url": "http://host.docker.internal:11434/api/show",
+        "available": false,
+        "discovery_error": "disabled",
+        "show_error": null,
+        "trace_records": 0
+      },
+      "defender_ai": {
+        "enabled": false,
+        "provider": "ollama",
+        "configured_model_tag": "qwen2.5:14b",
+        "resolved_model_tag": "qwen2.5:14b",
+        "digest": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+        "model_show_sha256": "50710bd7cd3c84289968c9bcc226122342882b469984a030c19c62d60a6a46a3",
+        "model_hash": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+        "temperature": 0.0,
+        "seed": 42,
+        "prompt_template_sha256": "e137d494475b69fb2d09c66ee9c83d9048f19d35743a77653706a572d23b326b",
+        "request_timeout_seconds": 180.0,
+        "tags_url": "http://host.docker.internal:11434/api/tags",
+        "show_url": "http://host.docker.internal:11434/api/show",
+        "available": true,
+        "discovery_error": null,
+        "show_error": null,
+        "available_models": [
+          "qwen2.5:14b",
+          "nomic-embed-text:latest",
+          "llama3-groq-tool-use:8b",
+          "llama3.1:8b",
+          "deepseek-r1-16k:latest",
+          "deepseek-r1:8b",
+          "deepseek-coder-v2:16b",
+          "qwen14b-16k:latest",
+          "qwen2.5-coder:14b"
+        ],
+        "llm_gate_mode": "all",
+        "llm_boundary_margin": 0.1,
+        "llm_placement": "inline",
+        "trace_records": 0
+      },
+      "software_versions": {
+        "scikit_learn": "1.7.0"
+      }
+    },
+    "env_notes": {
+      "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+      "configured_model": "qwen2.5:14b",
+      "available_models": [
+        "qwen2.5:14b",
+        "nomic-embed-text:latest",
+        "llama3-groq-tool-use:8b",
+        "llama3.1:8b",
+        "deepseek-r1-16k:latest",
+        "deepseek-r1:8b",
+        "deepseek-coder-v2:16b",
+        "qwen14b-16k:latest",
+        "qwen2.5-coder:14b"
+      ],
+      "discovery_error": null,
+      "resolved_model": "qwen2.5:14b",
+      "llm_mode": "off",
+      "attacker_llm": {
+        "configured_model": null,
+        "available": false,
+        "calls": 0,
+        "failures": 0
+      },
+      "defender_llm": {
+        "configured_model": "qwen2.5:14b",
+        "available": false,
+        "calls": 0,
+        "failures": 0
+      }
+    },
+    "training_rows": 69,
+    "ai_trace": {
+      "schema_version": "ai-interaction-v1",
+      "path": "ai_traces.jsonl",
+      "records": 0,
+      "attacker_records": 0,
+      "defender_records": 0,
+      "defender_calls": 0,
+      "defender_gate_skips": 0,
+      "raw_prompts_and_responses": true,
+      "synthetic_data_only": true
+    },
+    "action_trace": {
+      "schema_version": "attack-observation-v1",
+      "path": "actions.jsonl",
+      "records": 18,
+      "all_selected_actions": true,
+      "includes_wait_and_validation_failures": true,
+      "synthetic_data_only": true
+    }
+  },
+  "campaigns_total": 5,
+  "attack_campaigns": 5,
+  "normal_campaigns": 0,
+  "attack_successes": 1,
+  "attack_success_rate": 0.2,
+  "attack_block_rate": 0.8,
+  "attack_detection_rate": 0.8,
+  "undetected_successes": 1,
+  "detected_successes": 0,
+  "first_detection_step_mean": 0.75,
+  "normal_friction_rate": 0.0,
+  "event_tp": 12,
+  "event_fp": 0,
+  "event_fn": 6,
+  "event_tn": 0,
+  "event_precision": 1.0,
+  "event_recall": 0.666667,
+  "event_f1": 0.8,
+  "event_pr_auc": 1.0,
+  "event_mcc": 0.0,
+  "event_fpr": 0.0,
+  "event_fnr": 0.333333,
+  "alert_events": 12,
+  "alert_rate": 0.666667,
+  "alerts_per_1000_events": 666.667,
+  "events_total": 18,
+  "campaign_errors": 0,
+  "binomial_confidence_intervals": {
+    "attack_block_rate": {
+      "successes": 4,
+      "trials": 5,
+      "estimate": 0.8,
+      "ci95": [
+        0.375535,
+        0.963776
+      ],
+      "method": "wilson_score"
+    },
+    "attack_detection_rate": {
+      "successes": 4,
+      "trials": 5,
+      "estimate": 0.8,
+      "ci95": [
+        0.375535,
+        0.963776
+      ],
+      "method": "wilson_score"
+    },
+    "normal_friction_rate": {
+      "successes": 0,
+      "trials": 0,
+      "estimate": null,
+      "ci95": [
+        null,
+        null
+      ],
+      "method": "wilson_score"
+    },
+    "event_precision": {
+      "successes": 12,
+      "trials": 12,
+      "estimate": 1.0,
+      "ci95": [
+        0.757506,
+        1.0
+      ],
+      "method": "wilson_score"
+    },
+    "event_recall": {
+      "successes": 12,
+      "trials": 18,
+      "estimate": 0.666667,
+      "ci95": [
+        0.437495,
+        0.837212
+      ],
+      "method": "wilson_score"
+    }
+  },
+  "risk_calibration": {
+    "records": 18,
+    "brier_score": 0.376455,
+    "expected_calibration_error": 0.582309,
+    "bins": [
+      {
+        "lower": 0.0,
+        "upper": 0.1,
+        "count": 1,
+        "mean_risk": 0.090001,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.909999
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 1,
+        "mean_risk": 0.143008,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.856992
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 4,
+        "mean_risk": 0.250626,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.749374
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 2,
+        "mean_risk": 0.331551,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.668449
+      },
+      {
+        "lower": 0.4,
+        "upper": 0.5,
+        "count": 3,
+        "mean_risk": 0.42017,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.57983
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 3,
+        "mean_risk": 0.516634,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.483366
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "count": 1,
+        "mean_risk": 0.673536,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.326464
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "count": 3,
+        "mean_risk": 0.711959,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.288041
+      }
+    ],
+    "label": "is_attack",
+    "seed_confidence_intervals": {
+      "brier_score": {
+        "n": 1,
+        "mean": 0.376455,
+        "ci95": [
+          0.376455,
+          0.376455
+        ],
+        "method": "seed_bootstrap_degenerate_n1"
+      },
+      "expected_calibration_error": {
+        "n": 1,
+        "mean": 0.582309,
+        "ci95": [
+          0.582309,
+          0.582309
+        ],
+        "method": "seed_bootstrap_degenerate_n1"
+      }
+    }
+  },
+  "mode_breakdown": {
+    "fixed": {
+      "count": 5,
+      "successes": 1,
+      "success_rate": 0.2,
+      "block_rate": 0.8,
+      "detection_rate": 0.8,
+      "undetected_successes": 1,
+      "mean_fallbacks": 0.0
+    },
+    "adaptive": {
+      "count": 0,
+      "successes": 0,
+      "success_rate": 0.0,
+      "block_rate": 0.0,
+      "detection_rate": 0.0,
+      "undetected_successes": 0,
+      "mean_fallbacks": 0.0
+    },
+    "fuzzer": {
+      "count": 0,
+      "successes": 0,
+      "success_rate": 0.0,
+      "block_rate": 0.0,
+      "detection_rate": 0.0,
+      "undetected_successes": 0,
+      "mean_fallbacks": 0.0
+    }
+  },
+  "holdout_breakdown": {
+    "main": {
+      "campaigns": 5,
+      "attack_campaigns": 5,
+      "normal_campaigns": 0,
+      "attack_block_rate": 0.8,
+      "attack_detection_rate": 0.8,
+      "normal_friction_rate": null
+    }
+  },
+  "scenario_breakdown": {
+    "S1": {
+      "campaigns": 1,
+      "attack_campaigns": 1,
+      "normal_campaigns": 0,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "normal_friction_rate": null
+    },
+    "S2": {
+      "campaigns": 1,
+      "attack_campaigns": 1,
+      "normal_campaigns": 0,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "normal_friction_rate": null
+    },
+    "S3": {
+      "campaigns": 1,
+      "attack_campaigns": 1,
+      "normal_campaigns": 0,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "normal_friction_rate": null
+    },
+    "S4": {
+      "campaigns": 1,
+      "attack_campaigns": 1,
+      "normal_campaigns": 0,
+      "attack_block_rate": 0.0,
+      "attack_detection_rate": 0.0,
+      "normal_friction_rate": null
+    },
+    "S5": {
+      "campaigns": 1,
+      "attack_campaigns": 1,
+      "normal_campaigns": 0,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "normal_friction_rate": null
+    }
+  },
+  "subgroup_breakdown": {
+    "actor_role": {
+      "approver": {
+        "campaigns": 1,
+        "attack_campaigns": 1,
+        "normal_campaigns": 0,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "normal_friction_rate": null
+      },
+      "customer": {
+        "campaigns": 3,
+        "attack_campaigns": 3,
+        "normal_campaigns": 0,
+        "attack_block_rate": 0.666667,
+        "attack_detection_rate": 0.666667,
+        "normal_friction_rate": null
+      },
+      "service_account": {
+        "campaigns": 1,
+        "attack_campaigns": 1,
+        "normal_campaigns": 0,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "normal_friction_rate": null
+      }
+    },
+    "country": {
+      "KR": {
+        "campaigns": 3,
+        "attack_campaigns": 3,
+        "normal_campaigns": 0,
+        "attack_block_rate": 0.666667,
+        "attack_detection_rate": 0.666667,
+        "normal_friction_rate": null
+      },
+      "RU": {
+        "campaigns": 1,
+        "attack_campaigns": 1,
+        "normal_campaigns": 0,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "normal_friction_rate": null
+      },
+      "SG": {
+        "campaigns": 1,
+        "attack_campaigns": 1,
+        "normal_campaigns": 0,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "normal_friction_rate": null
+      }
+    }
+  },
+  "disclaimer": "Pilot functional validation on synthetic mock-lab data. Not a production performance estimate.",
+  "per_seed": [
+    {
+      "seed": 1,
+      "campaigns": 5,
+      "attack_block_rate": 0.8,
+      "attack_detection_rate": 0.8,
+      "normal_friction_rate": 0.0,
+      "event_f1": 0.8,
+      "event_pr_auc": 1.0,
+      "event_mcc": 0.0,
+      "event_fpr": 0.0,
+      "event_fnr": 0.333333,
+      "alert_rate": 0.666667,
+      "risk_brier_score": 0.376455,
+      "risk_ece": 0.582309,
+      "campaign_errors": 0
+    }
+  ],
+  "confidence_intervals": {
+    "attack_block_rate": {
+      "n": 1,
+      "mean": 0.8,
+      "ci95": [
+        0.8,
+        0.8
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "attack_detection_rate": {
+      "n": 1,
+      "mean": 0.8,
+      "ci95": [
+        0.8,
+        0.8
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "normal_friction_rate": {
+      "n": 1,
+      "mean": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "event_f1": {
+      "n": 1,
+      "mean": 0.8,
+      "ci95": [
+        0.8,
+        0.8
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "event_pr_auc": {
+      "n": 1,
+      "mean": 1.0,
+      "ci95": [
+        1.0,
+        1.0
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "event_mcc": {
+      "n": 1,
+      "mean": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "event_fpr": {
+      "n": 1,
+      "mean": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "event_fnr": {
+      "n": 1,
+      "mean": 0.333333,
+      "ci95": [
+        0.333333,
+        0.333333
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    },
+    "alert_rate": {
+      "n": 1,
+      "mean": 0.666667,
+      "ci95": [
+        0.666667,
+        0.666667
+      ],
+      "method": "seed_bootstrap_degenerate_n1"
+    }
+  },
+  "evaluation_contract": {
+    "scenario_family_holdout": true,
+    "unseen_cases": [],
+    "time_drift_regime": "baseline",
+    "subgroup_dimensions": [
+      "actor_role",
+      "country"
+    ],
+    "low_and_slow_case": false,
+    "synthetic_data_only": true
+  },
+  "env_notes": {
+    "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+    "configured_model": "qwen2.5:14b",
+    "available_models": [
+      "qwen2.5:14b",
+      "nomic-embed-text:latest",
+      "llama3-groq-tool-use:8b",
+      "llama3.1:8b",
+      "deepseek-r1-16k:latest",
+      "deepseek-r1:8b",
+      "deepseek-coder-v2:16b",
+      "qwen14b-16k:latest",
+      "qwen2.5-coder:14b"
+    ],
+    "discovery_error": null,
+    "resolved_model": "qwen2.5:14b",
+    "llm_mode": "off",
+    "attacker_llm": {
+      "configured_model": null,
+      "available": false,
+      "calls": 0,
+      "failures": 0
+    },
+    "defender_llm": {
+      "configured_model": "qwen2.5:14b",
+      "available": false,
+      "calls": 0,
+      "failures": 0
+    }
+  },
+  "ai_trace": {
+    "schema_version": "ai-interaction-v1",
+    "path": "ai_traces.jsonl",
+    "records": 0,
+    "attacker_records": 0,
+    "defender_records": 0,
+    "defender_calls": 0,
+    "defender_gate_skips": 0,
+    "raw_prompts_and_responses": true,
+    "synthetic_data_only": true
+  },
+  "action_trace": {
+    "schema_version": "attack-observation-v1",
+    "path": "actions.jsonl",
+    "records": 18,
+    "all_selected_actions": true,
+    "includes_wait_and_validation_failures": true,
+    "synthetic_data_only": true
+  }
+}

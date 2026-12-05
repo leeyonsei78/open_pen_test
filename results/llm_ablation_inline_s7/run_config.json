@@ -1,0 +1,144 @@
+{
+  "campaign_version": "pilot-v2",
+  "cases": [
+    "S7_BYPASS"
+  ],
+  "bypass_cases": [],
+  "campaigns_per_case": 1,
+  "normal_campaigns": 0,
+  "seed": 42,
+  "seeds": [
+    1
+  ],
+  "workers": 1,
+  "budget_per_campaign": 20,
+  "delay_seconds": 0.0,
+  "llm_mode": "ollama",
+  "ml_weight": 0.45,
+  "llm_timeout": 240.0,
+  "llm_num_predict": 128,
+  "llm_gate_mode": "all",
+  "llm_boundary_margin": 0.1,
+  "llm_placement": "inline",
+  "defender_llm_model": "llama3-groq-tool-use:8b",
+  "attacker_llm_model": null,
+  "training_cases": [
+    "S1",
+    "S2",
+    "S3"
+  ],
+  "time_regime": "baseline",
+  "attack_modes": [
+    "fixed"
+  ],
+  "generated_at": "2026-12-05T13:39:49.911126+00:00",
+  "container_only": true,
+  "service_topology": "service_topology.json",
+  "reproducibility": {
+    "attacker_ai": {
+      "enabled": false,
+      "provider": "ollama",
+      "configured_model_tag": null,
+      "resolved_model_tag": null,
+      "digest": null,
+      "model_show_sha256": null,
+      "model_hash": null,
+      "temperature": 0.3,
+      "seed": 42,
+      "prompt_template_sha256": "f2e7b3530ab755fa216512fb02a23601b96e761c9ec1a4766a082c52f9ca2dc0",
+      "request_timeout_seconds": 60.0,
+      "tags_url": "http://host.docker.internal:11434/api/tags",
+      "show_url": "http://host.docker.internal:11434/api/show",
+      "available": false,
+      "discovery_error": "disabled",
+      "show_error": null,
+      "trace_records": 0
+    },
+    "defender_ai": {
+      "enabled": true,
+      "provider": "ollama",
+      "configured_model_tag": "llama3-groq-tool-use:8b",
+      "resolved_model_tag": "llama3-groq-tool-use:8b",
+      "digest": "36211dad2b153f09fe2b0c5f3e4e82ee83d27db68e3a00006cd934dfdc5057a4",
+      "model_show_sha256": "36d98195cddbae41f00ea2b3cfe75225f48afcdaf4051b5e2484954032b29d39",
+      "model_hash": "36211dad2b153f09fe2b0c5f3e4e82ee83d27db68e3a00006cd934dfdc5057a4",
+      "temperature": 0.0,
+      "seed": 42,
+      "prompt_template_sha256": "e137d494475b69fb2d09c66ee9c83d9048f19d35743a77653706a572d23b326b",
+      "request_timeout_seconds": 240.0,
+      "tags_url": "http://host.docker.internal:11434/api/tags",
+      "show_url": "http://host.docker.internal:11434/api/show",
+      "available": true,
+      "discovery_error": null,
+      "show_error": null,
+      "available_models": [
+        "qwen2.5:14b",
+        "nomic-embed-text:latest",
+        "llama3-groq-tool-use:8b",
+        "llama3.1:8b",
+        "deepseek-r1-16k:latest",
+        "deepseek-r1:8b",
+        "deepseek-coder-v2:16b",
+        "qwen14b-16k:latest",
+        "qwen2.5-coder:14b"
+      ],
+      "llm_gate_mode": "all",
+      "llm_boundary_margin": 0.1,
+      "llm_placement": "inline",
+      "trace_records": 2
+    },
+    "software_versions": {
+      "scikit_learn": "1.7.0"
+    }
+  },
+  "env_notes": {
+    "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+    "configured_model": "llama3-groq-tool-use:8b",
+    "available_models": [
+      "qwen2.5:14b",
+      "nomic-embed-text:latest",
+      "llama3-groq-tool-use:8b",
+      "llama3.1:8b",
+      "deepseek-r1-16k:latest",
+      "deepseek-r1:8b",
+      "deepseek-coder-v2:16b",
+      "qwen14b-16k:latest",
+      "qwen2.5-coder:14b"
+    ],
+    "discovery_error": null,
+    "resolved_model": "llama3-groq-tool-use:8b",
+    "llm_mode": "ollama",
+    "attacker_llm": {
+      "configured_model": null,
+      "available": false,
+      "calls": 0,
+      "failures": 0
+    },
+    "defender_llm": {
+      "configured_model": "llama3-groq-tool-use:8b",
+      "available": true,
+      "calls": 2,
+      "failures": 0
+    }
+  },
+  "training_rows": 69,
+  "ai_trace": {
+    "schema_version": "ai-interaction-v1",
+    "path": "ai_traces.jsonl",
+    "records": 2,
+    "attacker_records": 0,
+    "defender_records": 2,
+    "defender_calls": 2,
+    "defender_gate_skips": 0,
+    "raw_prompts_and_responses": true,
+    "synthetic_data_only": true
+  },
+  "action_trace": {
+    "schema_version": "attack-observation-v1",
+    "path": "actions.jsonl",
+    "records": 2,
+    "all_selected_actions": true,
+    "includes_wait_and_validation_failures": true,
+    "synthetic_data_only": true
+  }
+}
