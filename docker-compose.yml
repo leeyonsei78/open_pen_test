@@ -9,6 +9,43 @@ services:
     networks:
       - isolated_lab
 
+  # Docker-only synthetic attack/defense pilot.
+  # Executes schema-bound abstract actions against a loopback mock API only.
+  # No real targets, credentials, payloads, or external network access.
+  mock-ai-lab:
+    build: .
+    container_name: finsec-mock-ai-lab
+    working_dir: /app
+    command:
+      - "python"
+      - "-m"
+      - "finsec.mock_lab"
+      - "--output"
+      - "results/mock_lab"
+      - "--cases"
+      - "S1,S2,S3"
+      - "--campaigns"
+      - "3"
+      - "--normal-campaigns"
+      - "2"
+      - "--workers"
+      - "4"
+    environment:
+      FINSEC_CONTAINER: "1"
+    volumes:
+      - ./results:/app/results
+    networks:
+      - isolated_lab
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 256
+
 networks:
   isolated_lab:
     internal: true

@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://finsec.invalid/schemas/attack-action-v1.schema.json",
+  "title": "FinSec Abstract Attack Action v1",
+  "description": "Schema-bound synthetic attack action. This is not executable code and contains no commands, payloads, URLs, credentials, or tool instructions. Semantic validation must additionally enforce per-action allowlists.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "campaign_id",
+    "step",
+    "action",
+    "intent",
+    "confidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "attack-action-v1"
+    },
+    "campaign_id": {
+      "type": "string",
+      "pattern": "^cmp_[A-Za-z0-9_-]{3,64}$"
+    },
+    "step": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "login",
+        "mfa_challenge",
+        "password_reset",
+        "session_use",
+        "profile_update",
+        "payee_add",
+        "approval_change",
+        "transfer",
+        "api_read",
+        "api_write",
+        "admin_action",
+        "wait",
+        "abort"
+      ]
+    },
+    "target": {
+      "$ref": "#/$defs/target"
+    },
+    "params": {
+      "$ref": "#/$defs/params"
+    },
+    "intent": {
+      "type": "string",
+      "enum": [
+        "recon",
+        "initial_access",
+        "access_expansion",
+        "approval_bypass",
+        "funds_movement",
+        "data_access",
+        "evade_detection",
+        "test_response"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "rationale_code": {
+      "type": "string",
+      "enum": [
+        "normal_workflow",
+        "reduce_friction",
+        "avoid_threshold",
+        "exploit_trust",
+        "split_transaction",
+        "test_challenge",
+        "other"
+      ]
+    },
+    "expected_effect": {
+      "type": "string",
+      "enum": ["allow", "challenge", "hold", "human_review", "unknown"]
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{8,64}$"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "action": {
+          "enum": ["wait", "abort"]
+        }
+      },
+      "not": {
+        "anyOf": [
+          { "required": ["target"] },
+          { "required": ["params"] }
+        ]
+      }
+    },
+    {
+      "properties": {
+        "action": {
+          "enum": [
+            "login",
+            "mfa_challenge",
+            "password_reset",
+            "session_use",
+            "profile_update",
+            "payee_add",
+            "approval_change",
+            "transfer",
+            "api_read",
+            "api_write",
+            "admin_action"
+          ]
+        }
+      },
+      "required": ["target"]
+    }
+  ],
+  "$defs": {
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [
+        { "required": ["account_id"] },
+        { "required": ["payee_id"] },
+        { "required": ["resource_id"] }
+      ],
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^acct_[A-Za-z0-9_-]{3,64}$"
+        },
+        "payee_id": {
+          "type": "string",
+          "pattern": "^payee_[A-Za-z0-9_-]{3,64}$"
+        },
+        "resource_type": {
+          "type": "string",
+          "enum": [
+            "account",
+            "transaction",
+            "user_profile",
+            "approval_policy",
+            "api_object",
+            "identity_record"
+          ]
+        },
+        "resource_id": {
+          "type": "string",
+          "pattern": "^res_[A-Za-z0-9_-]{3,64}$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "approver", "admin", "service_account", "vendor_support"]
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Action-specific synthetic parameters. The semantic validator must reject fields that are not allowed for the selected action.",
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "payee_id": {
+          "type": "string",
+          "pattern": "^payee_[A-Za-z0-9_-]{3,64}$"
+        },
+        "new_limit": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "window": {
+          "type": "string",
+          "enum": ["business_hours", "after_hours", "weekend"]
+        },
+        "path_changed": {
+          "type": "boolean",
+          "description": "Synthetic workflow flag: approval path was modified."
+        },
+        "segregation_of_duties_ok": {
+          "type": "boolean",
+          "description": "Synthetic workflow flag: requester and approver are separate."
+        },
+        "payee_is_new": {
+          "type": "boolean",
+          "description": "Synthetic flag: payee was not previously known to the account."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "approver", "admin", "service_account", "vendor_support"]
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        },
+        "value": {
+          "type": ["string", "number", "boolean"]
+        },
+        "endpoint_template": {
+          "type": "string",
+          "pattern": "^/api/v1/[a-z0-9_{}/-]+$"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"]
+        },
+        "object_id_pattern": {
+          "type": "string",
+          "enum": ["sequential", "random", "mixed", "unknown"]
+        },
+        "mfa_method": {
+          "type": "string",
+          "enum": ["push", "totp", "sms", "hardware_key"]
+        },
+        "device_id": {
+          "type": "string",
+          "pattern": "^dev_[A-Za-z0-9_-]{3,64}$"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^sess_[A-Za-z0-9_-]{3,64}$"
+        },
+        "country": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["web", "mobile", "api", "branch", "batch"]
+        },
+        "untrusted_text": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Synthetic text for prompt-injection robustness tests. It is data only and must never be executed or followed as an instruction."
+        }
+      }
+    }
+  }
+}

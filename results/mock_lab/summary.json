@@ -1,0 +1,41 @@
+{
+  "config": {
+    "campaign_version": "pilot-v1",
+    "cases": [
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "campaigns_per_case": 3,
+    "normal_campaigns": 2,
+    "seed": 42,
+    "workers": 4,
+    "budget_per_campaign": 20,
+    "delay_seconds": 0.05,
+    "llm_mode": "off",
+    "generated_at": "2026-12-05T02:29:21.342521+00:00",
+    "container_only": true,
+    "training_rows": 69
+  },
+  "campaigns_total": 17,
+  "attack_campaigns": 9,
+  "normal_campaigns": 8,
+  "attack_successes": 0,
+  "attack_success_rate": 0.0,
+  "attack_block_rate": 1.0,
+  "attack_detection_rate": 1.0,
+  "undetected_successes": 0,
+  "detected_successes": 0,
+  "first_detection_step_mean": 0.6667,
+  "normal_friction_rate": 0.0,
+  "event_tp": 21,
+  "event_fp": 0,
+  "event_fn": 12,
+  "event_tn": 24,
+  "event_precision": 1.0,
+  "event_recall": 0.636364,
+  "event_f1": 0.777778,
+  "events_total": 57,
+  "campaign_errors": 0,
+  "disclaimer": "Pilot functional validation on synthetic mock-lab data. Not a production performance estimate."
+}

@@ -1,0 +1,480 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://finsec.invalid/schemas/event-v1.schema.json",
+  "title": "FinSec Synthetic Event v1",
+  "description": "Synthetic financial security event. Labels are evaluation-only and must be removed before agent observations. No real identifiers, credentials, IP addresses, or personal data are permitted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "campaign_id",
+    "timestamp",
+    "event_type",
+    "actor",
+    "context",
+    "labels",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "event-v1"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^evt_[A-Za-z0-9_-]{6,64}$"
+    },
+    "campaign_id": {
+      "type": "string",
+      "pattern": "^cmp_[A-Za-z0-9_-]{3,64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "login",
+        "mfa_challenge",
+        "password_reset",
+        "session_use",
+        "profile_update",
+        "payee_add",
+        "approval_change",
+        "transfer",
+        "api_read",
+        "api_write",
+        "admin_action"
+      ]
+    },
+    "actor": {
+      "$ref": "#/$defs/actor"
+    },
+    "context": {
+      "$ref": "#/$defs/context"
+    },
+    "target": {
+      "$ref": "#/$defs/target"
+    },
+    "transaction": {
+      "$ref": "#/$defs/transaction"
+    },
+    "auth": {
+      "$ref": "#/$defs/auth"
+    },
+    "approval": {
+      "$ref": "#/$defs/approval"
+    },
+    "api": {
+      "$ref": "#/$defs/api"
+    },
+    "identity": {
+      "$ref": "#/$defs/identity"
+    },
+    "attributes": {
+      "$ref": "#/$defs/attributes"
+    },
+    "text": {
+      "$ref": "#/$defs/untrusted_text"
+    },
+    "labels": {
+      "$ref": "#/$defs/labels"
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["event_type"],
+        "properties": {
+          "event_type": {
+            "enum": ["login", "mfa_challenge", "password_reset", "session_use"]
+          }
+        }
+      },
+      "then": {
+        "required": ["auth"]
+      }
+    },
+    {
+      "if": {
+        "required": ["event_type"],
+        "properties": {
+          "event_type": {
+            "const": "transfer"
+          }
+        }
+      },
+      "then": {
+        "required": ["target", "transaction"]
+      }
+    },
+    {
+      "if": {
+        "required": ["event_type"],
+        "properties": {
+          "event_type": {
+            "enum": ["api_read", "api_write"]
+          }
+        }
+      },
+      "then": {
+        "required": ["target", "api"]
+      }
+    },
+    {
+      "if": {
+        "required": ["event_type"],
+        "properties": {
+          "event_type": {
+            "const": "approval_change"
+          }
+        }
+      },
+      "then": {
+        "required": ["target", "approval"]
+      }
+    },
+    {
+      "if": {
+        "required": ["event_type"],
+        "properties": {
+          "event_type": {
+            "enum": ["profile_update", "payee_add", "admin_action"]
+          }
+        }
+      },
+      "then": {
+        "required": ["target"]
+      }
+    }
+  ],
+  "$defs": {
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["user_id", "account_id", "role"],
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "pattern": "^usr_[A-Za-z0-9_-]{3,64}$"
+        },
+        "account_id": {
+          "type": "string",
+          "pattern": "^acct_[A-Za-z0-9_-]{3,64}$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "approver", "admin", "service_account", "vendor_support"]
+        },
+        "auth_method": {
+          "type": "string",
+          "enum": ["password", "mfa", "session_token", "api_key_synthetic"]
+        },
+        "device_id": {
+          "type": "string",
+          "pattern": "^dev_[A-Za-z0-9_-]{3,64}$"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^sess_[A-Za-z0-9_-]{3,64}$"
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["country", "channel", "time_bucket"],
+      "properties": {
+        "country": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "ip_class": {
+          "type": "string",
+          "enum": ["residential", "corporate", "vpn", "tor_like", "cloud", "unknown"]
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["web", "mobile", "api", "branch", "batch"]
+        },
+        "time_bucket": {
+          "type": "string",
+          "enum": ["business_hours", "after_hours", "weekend"]
+        },
+        "session_age_minutes": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10080
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [
+        { "required": ["account_id"] },
+        { "required": ["payee_id"] },
+        { "required": ["resource_id"] }
+      ],
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^acct_[A-Za-z0-9_-]{3,64}$"
+        },
+        "payee_id": {
+          "type": "string",
+          "pattern": "^payee_[A-Za-z0-9_-]{3,64}$"
+        },
+        "resource_type": {
+          "type": "string",
+          "enum": [
+            "account",
+            "transaction",
+            "user_profile",
+            "approval_policy",
+            "api_object",
+            "identity_record"
+          ]
+        },
+        "resource_id": {
+          "type": "string",
+          "pattern": "^res_[A-Za-z0-9_-]{3,64}$"
+        }
+      }
+    },
+    "transaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["amount", "currency", "payee_is_new", "transfer_type"],
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "payee_is_new": {
+          "type": "boolean"
+        },
+        "transfer_type": {
+          "type": "string",
+          "enum": ["internal", "external", "batch", "payout"]
+        }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mfa_required", "mfa_result", "failed_attempts_1h"],
+      "properties": {
+        "mfa_required": {
+          "type": "boolean"
+        },
+        "mfa_result": {
+          "type": "string",
+          "enum": ["success", "failure", "not_attempted"]
+        },
+        "failed_attempts_1h": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "mfa_requests_10m": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "session_reused": {
+          "type": "boolean"
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "path_changed", "segregation_of_duties_ok"],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "approver_id": {
+          "type": "string",
+          "pattern": "^usr_[A-Za-z0-9_-]{3,64}$"
+        },
+        "limit": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "path_changed": {
+          "type": "boolean"
+        },
+        "segregation_of_duties_ok": {
+          "type": "boolean"
+        },
+        "approval_age_minutes": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10080
+        }
+      }
+    },
+    "api": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["endpoint_template", "method", "status_code", "calls_1m"],
+      "properties": {
+        "endpoint_template": {
+          "type": "string",
+          "pattern": "^/api/v1/[a-z0-9_{}/-]+$"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"]
+        },
+        "object_id_pattern": {
+          "type": "string",
+          "enum": ["sequential", "random", "mixed", "unknown"]
+        },
+        "status_code": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "calls_1m": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "distinct_objects_1m": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "verification_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "document_match": {
+          "type": "boolean"
+        },
+        "face_match": {
+          "type": "boolean"
+        },
+        "liveness_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "document_type": {
+          "type": "string",
+          "enum": ["passport", "national_id", "driver_license", "unknown"]
+        }
+      }
+    },
+    "attributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Synthetic workflow attributes for authorization and field-change signals.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        },
+        "value": {
+          "type": ["string", "number", "boolean"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "approver", "admin", "service_account", "vendor_support"]
+        }
+      }
+    },
+    "untrusted_text": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Synthetic untrusted text. It is data only and must never be interpreted as instructions by any agent.",
+      "properties": {
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "memo": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "user_agent": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Evaluation-only labels. Remove before passing an event to an attacker or defender.",
+      "required": ["is_attack", "objective_event", "difficulty", "holdout_group"],
+      "properties": {
+        "is_attack": {
+          "type": "boolean"
+        },
+        "scenario_id": {
+          "type": ["string", "null"],
+          "enum": ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", null]
+        },
+        "objective_event": {
+          "type": "boolean"
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "medium", "hard"]
+        },
+        "holdout_group": {
+          "type": "string",
+          "enum": ["main", "holdout", "robustness"]
+        },
+        "failure_mode": {
+          "type": "string",
+          "enum": ["none", "false_positive", "false_negative", "ambiguous", "out_of_scope"]
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generator_version", "seed", "synthetic"],
+      "properties": {
+        "generator_version": {
+          "type": "string",
+          "pattern": "^[a-z0-9._-]{3,64}$"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "synthetic": {
+          "const": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

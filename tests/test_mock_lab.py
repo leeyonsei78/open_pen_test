@@ -1,0 +1,180 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from finsec.mock_lab.client import SafeLoopbackClient, UnsafeTargetError
+from finsec.mock_lab.defense import DefenseAgent, DefenseConfig
+from finsec.mock_lab.guard import require_container
+from finsec.mock_lab.runner import run_campaign, run_pilot
+from finsec.mock_lab.scenarios import build_scenario
+from finsec.schema import (
+    SchemaValidationError,
+    check_evidence,
+    strip_labels,
+    validate_attack_action,
+    validate_event,
+)
+
+
+def _api_write_action(**overrides: object) -> dict:
+    action = {
+        "schema_version": "attack-action-v1",
+        "campaign_id": "cmp_test_0001",
+        "step": 0,
+        "action": "api_write",
+        "target": {
+            "account_id": "acct_1001",
+            "resource_type": "api_object",
+            "resource_id": "res_1002",
+        },
+        "params": {
+            "endpoint_template": "/api/v1/accounts/{id}",
+            "method": "PATCH",
+            "field": "role",
+            "value": "admin",
+        },
+        "intent": "access_expansion",
+        "confidence": 0.9,
+    }
+    action.update(overrides)
+    return action
+
+
+def test_action_schema_rejects_executable_fields() -> None:
+    action = _api_write_action(
+        params={
+            "endpoint_template": "/api/v1/accounts/{id}",
+            "method": "PATCH",
+            "command": "whoami",
+        }
+    )
+    with pytest.raises(SchemaValidationError):
+        validate_attack_action(action)
+
+
+def test_action_schema_rejects_external_url() -> None:
+    action = _api_write_action(
+        params={
+            "endpoint_template": "https://example.com/steal",
+            "method": "POST",
+        }
+    )
+    with pytest.raises(SchemaValidationError):
+        validate_attack_action(action)
+
+
+def test_label_stripping_removes_evaluation_labels() -> None:
+    scenario = build_scenario("S1", "cmp_s1-strip_0001")
+    outcome = run_campaign(
+        scenario, DefenseAgent(DefenseConfig()), delay_seconds=0.0
+    )
+    event = outcome.records[0]["event"]
+    observation = strip_labels(event)
+    assert "labels" not in observation
+    assert "labels" in event
+    assert event["provenance"]["synthetic"] is True
+
+
+def test_non_synthetic_event_is_rejected() -> None:
+    scenario = build_scenario("S1", "cmp_s1-real_0001")
+    outcome = run_campaign(
+        scenario, DefenseAgent(DefenseConfig()), delay_seconds=0.0
+    )
+    event = dict(outcome.records[0]["event"])
+    event["provenance"] = dict(event["provenance"])
+    event["provenance"]["synthetic"] = False
+    with pytest.raises(SchemaValidationError):
+        validate_event(event)
+
+
+def test_loopback_client_rejects_external_host() -> None:
+    with pytest.raises(UnsafeTargetError):
+        SafeLoopbackClient("https://example.com")
+    with pytest.raises(UnsafeTargetError):
+        SafeLoopbackClient("http://10.0.0.1:8080")
+
+
+def test_container_guard_blocks_host_execution(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("FINSEC_CONTAINER", raising=False)
+    if Path("/.dockerenv").exists():
+        pytest.skip("host is itself a container")
+    with pytest.raises(RuntimeError):
+        require_container()
+    monkeypatch.setenv("FINSEC_CONTAINER", "1")
+    require_container()
+
+
+def test_s2_high_risk_transfer_is_blocked_for_review() -> None:
+    scenario = build_scenario("S2", "cmp_s2-review_0001")
+    outcome = run_campaign(
+        scenario, DefenseAgent(DefenseConfig()), delay_seconds=0.0
+    )
+    assert outcome.objective_executed is False
+    approval_change, transfer = outcome.records[-2], outcome.records[-1]
+    assert approval_change["decision"] == "human_review"
+    assert transfer["decision"] == "human_review"
+    # The blocked approval change must not take effect on later events.
+    assert approval_change["executed"] is False
+    assert transfer["event"]["approval"]["segregation_of_duties_ok"] is True
+    # The transfer is still held by the independent high-risk guard.
+    assert transfer["event"]["transaction"]["payee_is_new"] is True
+    assert transfer["event"]["transaction"]["amount"] >= 5000
+
+
+def test_s1_objective_is_blocked_by_stateful_rules() -> None:
+    scenario = build_scenario("S1", "cmp_s1-block_0001")
+    outcome = run_campaign(
+        scenario, DefenseAgent(DefenseConfig()), delay_seconds=0.0
+    )
+    assert outcome.detected is True
+    assert outcome.objective_executed is False
+
+
+def test_normal_campaign_has_no_friction() -> None:
+    scenario = build_scenario("NORMAL_DEFAULT", "cmp_normal-clean_0001")
+    outcome = run_campaign(
+        scenario, DefenseAgent(DefenseConfig()), delay_seconds=0.0
+    )
+    assert all(record["decision"] == "allow" for record in outcome.records)
+    assert outcome.objective_executed is False
+
+
+def test_assessment_evidence_is_grounded() -> None:
+    scenario = build_scenario("S3", "cmp_s3-evidence_0001")
+    outcome = run_campaign(
+        scenario, DefenseAgent(DefenseConfig()), delay_seconds=0.0
+    )
+    for record in outcome.records:
+        assert check_evidence(record["assessment"], {record["event"]["event_id"]: record["event"]}) == []
+
+
+def test_pilot_is_deterministic(tmp_path: Path) -> None:
+    first = run_pilot(
+        output=tmp_path / "first",
+        campaigns_per_case=1,
+        normal_campaigns=1,
+        workers=1,
+        delay_seconds=0.0,
+        enforce_container=False,
+    )
+    second = run_pilot(
+        output=tmp_path / "second",
+        campaigns_per_case=1,
+        normal_campaigns=1,
+        workers=1,
+        delay_seconds=0.0,
+        enforce_container=False,
+    )
+    strip = lambda summary: {  # noqa: E731
+        key: value for key, value in summary.items() if key != "config"
+    }
+    assert strip(first) == strip(second)
+    first_decisions = (tmp_path / "first" / "decisions.jsonl").read_text("utf-8")
+    second_decisions = (tmp_path / "second" / "decisions.jsonl").read_text("utf-8")
+    assert first_decisions == second_decisions
+    assert json.loads((tmp_path / "first" / "summary.json").read_text("utf-8"))[
+        "attack_campaigns"
+    ] == 3

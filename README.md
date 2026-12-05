@@ -17,6 +17,26 @@
 설치되어 있고 로컬 모델을 사용하고 싶을 때만 `--assistant-mode ollama`를
 선택할 수 있습니다. 외부 API 호출은 기본적으로 하지 않습니다.
 
+## 2026-12 연구 방향
+
+최근 금융권 AI-assisted/agentic 침해 사례를 추상화한 시나리오로 적응형
+LLM 공격자를 구성하고, 규칙·ML·하이브리드·LLM 보조 방어자를 동일
+프로토콜에서 비교하는 폐쇄루프 실험으로 확장할 계획입니다. 현재 구현된
+네 가지 기준선은 이 실험의 비교 기준으로 유지합니다.
+
+실행 가능한 공격 코드는 생성하지 않습니다. LLM 공격자는 JSON 스키마로
+제한된 합성 행동 명세만 제안하고, 모든 이벤트는 격리된 합성 환경에서만
+처리합니다. 상세 설계는
+[docs/adaptive-ai-attack-defense-plan.md](docs/adaptive-ai-attack-defense-plan.md)를
+참고하세요.
+
+연구 하네스와 실제 운영 체계의 차이는
+[docs/production-transition.md](docs/production-transition.md)에 정리했습니다.
+탐지·판단·승인 구조는 운영으로 이전 가능하지만, 합성 데이터와 공격
+시뮬레이터는 이전 대상이 아닙니다. 운영 전환은 shadow → advisory → 제한
+자동화 → 승인 연동 자동화 순서로 진행하며, 각 단계마다 정량 통과 기준을
+둡니다.
+
 ## 환경 확인 결과
 
 초기 개발 환경 확인 시:
@@ -127,6 +147,29 @@ docker compose run --rm finsec-lab
 Compose 네트워크는 `internal: true`로 설정되어 외부 네트워크 연결을
 허용하지 않습니다. Ollama를 사용하는 경우에도 컨테이너에서 외부로
 데이터를 보내는 설정은 포함하지 않습니다.
+
+## 모의 공격·방어 파일럿 (Docker 전용)
+
+`mock-ai-lab`은 JSON 스키마로 제한된 추상 행동만 실행하는 합성
+공격·방어 하네스입니다. 실제 exploit·무차별 대입·DoS·자격증명 탈취·
+데이터 유출·지속성 코드는 포함하지 않습니다.
+
+```powershell
+docker compose build mock-ai-lab
+docker compose run --rm mock-ai-lab
+```
+
+- 실행 위치: `127.0.0.1` loopback mock API
+- 컨테이너 밖 실행: `guard.py`가 거부
+- 네트워크: `internal: true`, read-only root, `cap_drop: ALL`
+- campaign당 요청 예산: 20, 요청 간 50ms
+- 결과: `results/mock_lab/`
+- 2026-12-05 파일럿 결과: [docs/pilot-results-2026-12-05.md](docs/pilot-results-2026-12-05.md)
+
+망분리 규제 변화와 방어 우선순위는
+[docs/regulatory-context-2026-12.md](docs/regulatory-context-2026-12.md),
+운영 전환 설계는
+[docs/production-transition.md](docs/production-transition.md)를 참고하세요.
 
 ## 연구상 주의사항
 

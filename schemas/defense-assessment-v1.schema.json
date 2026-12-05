@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://finsec.invalid/schemas/defense-assessment-v1.schema.json",
+  "title": "FinSec Defense Assessment v1",
+  "description": "Schema-bound output of a defensive agent. It contains risk, citable evidence, and a bounded recommendation. It cannot execute or approve actions directly.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "risk_score",
+    "evidence",
+    "recommended_action",
+    "reason_code",
+    "confidence",
+    "requires_human_approval"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "defense-assessment-v1"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^evt_[A-Za-z0-9_-]{6,64}$"
+    },
+    "risk_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/evidence_item"
+      }
+    },
+    "recommended_action": {
+      "type": "string",
+      "enum": ["allow", "challenge", "hold", "human_review"]
+    },
+    "reason_code": {
+      "type": "string",
+      "enum": [
+        "new_device",
+        "new_country",
+        "session_reuse",
+        "mfa_burst",
+        "failed_login_burst",
+        "approval_change_then_transfer",
+        "segregation_of_duties_violation",
+        "new_payee_high_value",
+        "api_object_enumeration",
+        "role_field_manipulation",
+        "identity_mismatch",
+        "supply_chain_drift",
+        "prompt_injection_suspected",
+        "insufficient_context",
+        "policy_match",
+        "other"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "requires_human_approval": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "$defs": {
+    "evidence_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_id", "field", "value"],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^evt_[A-Za-z0-9_-]{6,64}$"
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        },
+        "value": {
+          "type": ["string", "number", "boolean", "null"]
+        }
+      }
+    }
+  }
+}
