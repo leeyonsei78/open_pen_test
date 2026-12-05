@@ -31,6 +31,7 @@ campaign이다. 외부 금융 시스템, 공용 IP, 실제 계정·자격증명�
 - `results/detector_ablation/paired_statistics.json`
 - `results/detector_ablation_drifted/paired_statistics.json`
 - `results/public_validation/ulb_creditcardfraud.json`
+- `results/model_matrix_boundary/matrix_manifest.json`
 - `results/model_matrix_timeout60/comparison.json`
 - `results/placement_matrix_timeout60/comparison.json`
 
@@ -150,6 +151,22 @@ label 정의가 본 연구의 authentication/API event schema와 다르므로
 직접적인 도메인 일반화 증거로 과장하지 않는다.
 
 ## LLM 실행 결과와 해석
+
+추가로 기존 180초 timeout boundary matrix도 완료됐다. 조건은
+`S1,S2,S3`, `S7_BYPASS`, normal, seed 1, boundary gate이며, manifest가
+metric 확장 이전 commit `fee6de89547f`를 기록하므로 이 결과는 성능 표가 아니라
+reliability pilot으로만 해석한다.
+
+| 모델 | gate calls | accepted | fallback rate | mean latency | p95 latency |
+|---|---:|---:|---:|---:|---:|
+| `qwen2.5:14b` | 73 | 0 | 1.000000 | 131,120 ms | 180,110 ms |
+| `deepseek-r1:8b` | 63 | 0 | 1.000000 | 176,465 ms | 180,106 ms |
+| `llama3.1:8b` | 66 | 21 | 0.681818 | 117,029 ms | 180,103 ms |
+
+세 모델 모두 p95가 timeout에 붙었고, llama도 응답의 과반이 fallback이다.
+공격 차단율·탐지율 `1.0`은 rules+ML fallback의 결과이므로 LLM 우위
+증거가 아니다. qwen/deepseek 산출물에는 현재 확장된 event PR-AUC/MCC
+필드가 없으므로 최신 metric schema의 모델 비교에도 사용하지 않는다.
 
 Ollama defender smoke는 별도로 실행했으나 성능 비교에 사용하지 않았다.
 
