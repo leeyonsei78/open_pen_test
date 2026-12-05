@@ -56,3 +56,5 @@ def test_matrix_statistics_pairs_common_seeds(tmp_path: Path) -> None:
     assert block["n"] == 3
     assert block["difference_mean"] == 0.2
     assert block["paired_permutation"]["method"] == "paired_sign_flip_exact"
+    assert block["paired_permutation"]["p_value_holm"] is not None
+    assert block["reject_holm_alpha_0.05"] is False

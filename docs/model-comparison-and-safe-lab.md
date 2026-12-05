@@ -33,8 +33,9 @@ python scripts/compare_matrix_statistics.py `
 ```
 
 이 도구는 seed-level paired bootstrap 95% CI와 paired sign-flip
-permutation p-value를 생성한다. campaign 행을 서로 독립인 표본으로
-간주하지 않으며, p-value는 다중비교 보정 없는 탐색적 결과로 표시한다.
+permutation p-value를 생성하고 Holm–Bonferroni 보정값을 함께 표시한다.
+campaign 행을 서로 독립인 표본으로 간주하지 않는다. p-value는 여전히
+seed 수와 synthetic generator 범위에 종속된 탐색적 결과다.
 seed가 1개뿐인 실행은 CI와 p-value를 확정적 통계 근거로 사용하지 않는다.
 
 검출기 구성 자체의 ablation은 다음처럼 실행한다. `ml_weight=0`은 rules

@@ -13,6 +13,7 @@ import datetime as dt
 import itertools
 import json
 import random
+import statistics
 from pathlib import Path
 from typing import Any
 
@@ -112,6 +113,27 @@ def _paired_permutation_pvalue(
         "n": len(differences),
         "replicates": total,
     }
+
+
+def _holm_adjust(p_values: list[float | None]) -> list[float | None]:
+    """Holm-Bonferroni adjusted p-values, preserving input order."""
+
+    indexed = sorted(
+        (
+            (index, value)
+            for index, value in enumerate(p_values)
+            if value is not None
+        ),
+        key=lambda item: item[1],
+    )
+    adjusted: list[float | None] = [None] * len(p_values)
+    running = 0.0
+    total = len(indexed)
+    for rank, (index, value) in enumerate(indexed):
+        candidate = min(1.0, value * (total - rank))
+        running = max(running, candidate)
+        adjusted[index] = round(running, 6)
+    return adjusted
 
 
 def _label(run: dict[str, Any], kind: str) -> str:
@@ -228,6 +250,15 @@ def compare(
                     "difference_ci95": ci["ci95"],
                     "bootstrap": ci,
                     "paired_permutation": permutation,
+                    "paired_cohens_dz": (
+                        round(
+                            _mean(differences) / statistics.stdev(differences),
+                            6,
+                        )
+                        if len(differences) > 1
+                        and statistics.stdev(differences) > 0
+                        else None
+                    ),
                     "interpretation": (
                         "positive favors alternative"
                         if metric != "normal_friction_rate"
@@ -235,6 +266,17 @@ def compare(
                     ),
                 }
             )
+    adjusted = _holm_adjust(
+        [
+            row["paired_permutation"]["p_value"]
+            for row in comparisons
+        ]
+    )
+    for row, adjusted_p in zip(comparisons, adjusted):
+        row["paired_permutation"]["p_value_holm"] = adjusted_p
+        row["reject_holm_alpha_0.05"] = (
+            adjusted_p is not None and adjusted_p < 0.05
+        )
     return {
         "schema_version": "paired-matrix-statistics-v1",
         "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -250,7 +292,7 @@ def compare(
             "bootstrap": "nonparametric bootstrap of paired differences",
             "hypothesis_test": "two-sided paired sign-flip permutation test",
             "alpha": 0.05,
-            "multiple_comparison_correction": "none; exploratory analysis",
+            "multiple_comparison_correction": "Holm-Bonferroni across matrix comparisons",
             "campaigns_not_treated_as_independent": True,
         },
         "synthetic_data_only": True,
@@ -264,17 +306,18 @@ def _markdown(report: dict[str, Any]) -> str:
         f"- Matrix: `{report['matrix_kind']}`",
         f"- Baseline: `{report['baseline']}`",
         "- Unit: paired seed-level summaries; campaign rows are not treated as independent.",
-        "- p-values are exploratory and have no multiple-comparison correction.",
+        "- p-values use Holm-Bonferroni correction across all matrix comparisons.",
         "",
-        "| Alternative | Metric | n | Baseline mean | Alternative mean | Δ | 95% CI for Δ | p-value |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Alternative | Metric | n | Baseline mean | Alternative mean | Δ | 95% CI for Δ | Holm p | Cohen dz | Reject α=.05 |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in report["comparisons"]:
         lines.append(
             f"| {row['alternative']} | {row['metric']} | {row['n']} | "
             f"{row['baseline_mean']} | {row['alternative_mean']} | "
             f"{row['difference_mean']} | {row['difference_ci95']} | "
-            f"{row['paired_permutation']['p_value']} |"
+            f"{row['paired_permutation']['p_value_holm']} | "
+            f"{row['paired_cohens_dz']} | {row['reject_holm_alpha_0.05']} |"
         )
     if report["warnings"]:
         lines.extend(["", "## Warnings", ""])

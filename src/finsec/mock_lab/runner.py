@@ -1143,6 +1143,69 @@ def _binomial_confidence_intervals(
     }
 
 
+def _risk_calibration(outcomes: list[CampaignOutcome]) -> dict[str, Any]:
+    """Measure event-level risk-score calibration against synthetic labels."""
+
+    rows = [
+        record
+        for outcome in outcomes
+        for record in outcome.records
+        if isinstance(record.get("assessment"), dict)
+        and isinstance(record["assessment"].get("risk_score"), (int, float))
+    ]
+    if not rows:
+        return {
+            "records": 0,
+            "brier_score": None,
+            "expected_calibration_error": None,
+            "bins": [],
+            "label": "is_attack",
+        }
+
+    scores = [
+        max(0.0, min(1.0, float(record["assessment"]["risk_score"])))
+        for record in rows
+    ]
+    labels = [1.0 if record["is_attack"] else 0.0 for record in rows]
+    brier = sum((score - label) ** 2 for score, label in zip(scores, labels)) / len(
+        rows
+    )
+    bins: list[dict[str, Any]] = []
+    ece = 0.0
+    for index in range(10):
+        lower = index / 10.0
+        upper = (index + 1) / 10.0
+        members = [
+            position
+            for position, score in enumerate(scores)
+            if (lower <= score < upper)
+            or (index == 9 and lower <= score <= upper)
+        ]
+        if not members:
+            continue
+        mean_score = sum(scores[position] for position in members) / len(members)
+        observed_rate = sum(labels[position] for position in members) / len(members)
+        gap = abs(mean_score - observed_rate)
+        ece += len(members) / len(rows) * gap
+        bins.append(
+            {
+                "lower": round(lower, 1),
+                "upper": round(upper, 1),
+                "count": len(members),
+                "mean_risk": round(mean_score, 6),
+                "observed_attack_rate": round(observed_rate, 6),
+                "absolute_gap": round(gap, 6),
+            }
+        )
+    return {
+        "records": len(rows),
+        "brier_score": round(brier, 6),
+        "expected_calibration_error": round(ece, 6),
+        "bins": bins,
+        "label": "is_attack",
+    }
+
+
 def _aggregate(
     outcomes: list[CampaignOutcome], config: dict[str, Any]
 ) -> dict[str, Any]:
@@ -1246,6 +1309,7 @@ def _aggregate(
             fp=fp,
             fn=fn,
         ),
+        "risk_calibration": _risk_calibration(outcomes),
         "mode_breakdown": {
             "fixed": mode_stats(fixed_attacks),
             "adaptive": mode_stats(adaptive_attacks),
@@ -1607,6 +1671,10 @@ def run_pilot(
                 "attack_detection_rate": seed_summary["attack_detection_rate"],
                 "normal_friction_rate": seed_summary["normal_friction_rate"],
                 "event_f1": seed_summary["event_f1"],
+                "risk_brier_score": seed_summary["risk_calibration"]["brier_score"],
+                "risk_ece": seed_summary["risk_calibration"][
+                    "expected_calibration_error"
+                ],
                 "campaign_errors": seed_summary["campaign_errors"],
             }
         )
@@ -1668,6 +1736,24 @@ def run_pilot(
     summary = _aggregate(all_outcomes, config)
     summary["per_seed"] = per_seed
     summary["confidence_intervals"] = _seed_confidence_intervals(per_seed)
+    summary["risk_calibration"]["seed_confidence_intervals"] = {
+        "brier_score": _bootstrap_mean_ci(
+            [
+                float(row["risk_brier_score"])
+                for row in per_seed
+                if row.get("risk_brier_score") is not None
+            ],
+            seed=20261205 + len(per_seed),
+        ),
+        "expected_calibration_error": _bootstrap_mean_ci(
+            [
+                float(row["risk_ece"])
+                for row in per_seed
+                if row.get("risk_ece") is not None
+            ],
+            seed=20261206 + len(per_seed),
+        ),
+    }
     summary["evaluation_contract"] = {
         "scenario_family_holdout": True,
         "unseen_cases": [
