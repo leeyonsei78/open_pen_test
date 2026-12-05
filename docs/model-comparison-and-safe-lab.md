@@ -23,6 +23,20 @@ AI-vs-AI 실행에서는 방어 응답 50건이 모두 schema fallback이었으�
 디렉터리와 matrix manifest를 생성한다. 기본 비교 후보는 설치 여부를 먼저
 확인한 뒤 `qwen2.5:14b`, `deepseek-r1:8b`, `llama3.1:8b`이다.
 
+실험이 끝난 뒤에는 동일 seed를 짝지어 차이를 분석한다.
+
+```powershell
+python scripts/compare_matrix_statistics.py `
+  --input results/model_matrix_boundary `
+  --kind model `
+  --baseline llama3.1:8b
+```
+
+이 도구는 seed-level paired bootstrap 95% CI와 paired sign-flip
+permutation p-value를 생성한다. campaign 행을 서로 독립인 표본으로
+간주하지 않으며, p-value는 다중비교 보정 없는 탐색적 결과로 표시한다.
+seed가 1개뿐인 실행은 CI와 p-value를 확정적 통계 근거로 사용하지 않는다.
+
 ## 비교 지표
 
 ### 방어 효과
