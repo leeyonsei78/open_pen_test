@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Sequence
 
-from finsec.mock_lab.runner import run_pilot
+from finsec.mock_lab.runner import AttackMode, run_pilot
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -17,28 +17,75 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("--output", default="results/mock_lab")
-    parser.add_argument("--cases", default="S1,S2,S3")
+    parser.add_argument("--cases", default="S1,S2,S3,S4,S5")
+    parser.add_argument("--bypass-cases", default="S7_BYPASS")
     parser.add_argument("--campaigns", type=int, default=3)
     parser.add_argument("--normal-campaigns", type=int, default=2)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--seeds",
+        default=None,
+        help="Comma-separated seeds for multi-seed runs (e.g. 1,2,3,4,5,6,7,8,9,10). Overrides --seed.",
+    )
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--budget", type=int, default=20)
     parser.add_argument("--delay-ms", type=int, default=50)
+    parser.add_argument(
+        "--attacker-llm-model",
+        default=None,
+        help="Local Ollama model for adaptive attack AI (e.g. deepseek-coder-v2:16b). None = rule-based adaptive/fuzzer.",
+    )
+    parser.add_argument(
+        "--llm-mode",
+        choices=["off", "ollama"],
+        default="off",
+        help="Defense LLM advisor mode (off = rules+ML only, ollama = local Ollama)",
+    )
+    parser.add_argument(
+        "--llm-timeout",
+        type=float,
+        default=180.0,
+        help="Per-request timeout in seconds for the local Ollama defender.",
+    )
+    parser.add_argument(
+        "--attack-modes",
+        default="fixed,adaptive,fuzzer",
+        help="Comma-separated attack modes: fixed,adaptive,fuzzer",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     cases = tuple(item.strip() for item in args.cases.split(",") if item.strip())
+    bypass_cases = tuple(
+        item.strip() for item in args.bypass_cases.split(",") if item.strip()
+    )
+    attack_modes = tuple(
+        AttackMode(item.strip())
+        for item in args.attack_modes.split(",")
+        if item.strip()
+    )
+    seeds = (
+        tuple(int(item.strip()) for item in args.seeds.split(",") if item.strip())
+        if args.seeds
+        else None
+    )
     summary = run_pilot(
         output=Path(args.output),
         cases=cases,
+        bypass_cases=bypass_cases,
         campaigns_per_case=args.campaigns,
         normal_campaigns=args.normal_campaigns,
         seed=args.seed,
+        seeds=seeds,
         workers=args.workers,
         budget=args.budget,
         delay_seconds=max(0, args.delay_ms) / 1000.0,
+        llm_mode=args.llm_mode,
+        llm_timeout=args.llm_timeout,
+        attacker_llm_model=args.attacker_llm_model,
+        attack_modes=attack_modes,
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"\nArtifacts written to {Path(args.output).resolve()}")

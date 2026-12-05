@@ -1,0 +1,109 @@
+{
+  "analysis_schema_version": "mock-lab-analysis-v1",
+  "input_dir": "results\\mock_lab",
+  "config": {
+    "campaign_version": "pilot-v2",
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "attack_modes": [
+      "fixed",
+      "adaptive",
+      "fuzzer"
+    ],
+    "llm_mode": "off",
+    "attacker_llm_model": null,
+    "llm_timeout": 180.0
+  },
+  "campaign_summary": {
+    "campaigns_total": 200,
+    "attack_campaigns": 160,
+    "normal_campaigns": 40,
+    "attack_successes": 20,
+    "attack_block_rate": 0.875,
+    "attack_detection_rate": 1.0,
+    "normal_friction_rate": 0.0,
+    "event_precision": 1.0,
+    "event_recall": 0.781627,
+    "event_f1": 0.87743,
+    "campaign_errors": 0
+  },
+  "attacker_ai": {
+    "records": 0,
+    "accepted": 0,
+    "fallbacks": 0,
+    "fallback_rate": 0.0,
+    "timeout_count": 0,
+    "latency_ms": {
+      "total": 0,
+      "mean": null,
+      "median": null,
+      "p95": null,
+      "max": null
+    },
+    "ollama_usage": {
+      "prompt_eval_count": 0,
+      "eval_count": 0,
+      "load_duration": 0,
+      "prompt_eval_duration": 0,
+      "eval_duration": 0,
+      "total_duration": 0
+    },
+    "models": {},
+    "fallback_reasons": {},
+    "errors": {}
+  },
+  "defender_ai": {
+    "records": 0,
+    "accepted": 0,
+    "fallbacks": 0,
+    "fallback_rate": 0.0,
+    "timeout_count": 0,
+    "latency_ms": {
+      "total": 0,
+      "mean": null,
+      "median": null,
+      "p95": null,
+      "max": null
+    },
+    "ollama_usage": {
+      "prompt_eval_count": 0,
+      "eval_count": 0,
+      "load_duration": 0,
+      "prompt_eval_duration": 0,
+      "eval_duration": 0,
+      "total_duration": 0
+    },
+    "models": {},
+    "fallback_reasons": {},
+    "errors": {}
+  },
+  "attack_behavior": {
+    "action_types": {},
+    "action_sources": {},
+    "search_stages": {},
+    "verified_weaknesses": {}
+  },
+  "defense_behavior": {
+    "decisions": {
+      "allow": 410,
+      "challenge": 255,
+      "hold": 192,
+      "human_review": 591
+    },
+    "human_review_count": 591,
+    "executed_count": 665
+  },
+  "campaign_records": 200,
+  "trace_records": 0,
+  "findings": []
+}

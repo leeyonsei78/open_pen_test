@@ -6,9 +6,13 @@ from pathlib import Path
 import pytest
 
 from finsec.mock_lab.client import SafeLoopbackClient, UnsafeTargetError
-from finsec.mock_lab.defense import DefenseAgent, DefenseConfig
+from finsec.mock_lab.defense import (
+    DEFENDER_PROMPT_TEMPLATE,
+    DefenseAgent,
+    DefenseConfig,
+)
 from finsec.mock_lab.guard import require_container
-from finsec.mock_lab.runner import run_campaign, run_pilot
+from finsec.mock_lab.runner import AttackMode, run_campaign, run_pilot
 from finsec.mock_lab.scenarios import build_scenario
 from finsec.schema import (
     SchemaValidationError,
@@ -151,30 +155,101 @@ def test_assessment_evidence_is_grounded() -> None:
         assert check_evidence(record["assessment"], {record["event"]["event_id"]: record["event"]}) == []
 
 
+def test_defender_prompt_formats_evidence_schema() -> None:
+    prompt = DEFENDER_PROMPT_TEMPLATE.format(event_json="{}")
+    assert "{event_id, field, value}" in prompt
+
+
+def test_llm_assessment_updates_state_tracker() -> None:
+    class FakeAdvisor:
+        def advise(
+            self, event: dict, fallback: dict, **kwargs: object
+        ) -> dict:  # noqa: ARG002
+            return dict(fallback)
+
+    scenario = build_scenario("S1", "cmp_s1-llm-state_0001")
+    agent = DefenseAgent(DefenseConfig(llm_mode="ollama"))
+    agent.llm = FakeAdvisor()
+    outcome = run_campaign(agent=agent, scenario=scenario, delay_seconds=0.0)
+    assert outcome.error is None
+    assert scenario.actor["device_id"] in agent.tracker.known_devices
+
+
 def test_pilot_is_deterministic(tmp_path: Path) -> None:
     first = run_pilot(
         output=tmp_path / "first",
+        cases=("S1", "S2", "S3"),
+        bypass_cases=(),
         campaigns_per_case=1,
         normal_campaigns=1,
         workers=1,
         delay_seconds=0.0,
         enforce_container=False,
+        attack_modes=(AttackMode.FIXED,),
     )
     second = run_pilot(
         output=tmp_path / "second",
+        cases=("S1", "S2", "S3"),
+        bypass_cases=(),
         campaigns_per_case=1,
         normal_campaigns=1,
         workers=1,
         delay_seconds=0.0,
         enforce_container=False,
+        attack_modes=(AttackMode.FIXED,),
     )
     strip = lambda summary: {  # noqa: E731
         key: value for key, value in summary.items() if key != "config"
     }
     assert strip(first) == strip(second)
-    first_decisions = (tmp_path / "first" / "decisions.jsonl").read_text("utf-8")
-    second_decisions = (tmp_path / "second" / "decisions.jsonl").read_text("utf-8")
+    nondeterministic_fields = {
+        "action_validation_latency_ms",
+        "assessment_latency_ms",
+        "execution_latency_ms",
+        "step_latency_ms",
+    }
+    load_decisions = lambda path: [  # noqa: E731
+        {
+            key: value
+            for key, value in json.loads(line).items()
+            if key not in nondeterministic_fields
+        }
+        for line in path.read_text("utf-8").splitlines()
+        if line
+    ]
+    first_decisions = load_decisions(tmp_path / "first" / "decisions.jsonl")
+    second_decisions = load_decisions(tmp_path / "second" / "decisions.jsonl")
     assert first_decisions == second_decisions
+    raw_decisions = [
+        json.loads(line)
+        for line in (tmp_path / "first" / "decisions.jsonl")
+        .read_text("utf-8")
+        .splitlines()
+        if line
+    ]
+    assert raw_decisions
+    for record in raw_decisions:
+        assert record["trace_key"] == f"{record['campaign_id']}:{record['step']}"
+        assert isinstance(record["action"], dict)
+        assert isinstance(record["assessment"], dict)
+        assert isinstance(record["mock_response"], dict)
+        for field in (
+            "action_validation_latency_ms",
+            "assessment_latency_ms",
+            "execution_latency_ms",
+            "step_latency_ms",
+        ):
+            assert isinstance(record[field], (int, float))
+            assert record[field] >= 0
+    action_records = [
+        json.loads(line)
+        for line in (tmp_path / "first" / "actions.jsonl")
+        .read_text("utf-8")
+        .splitlines()
+        if line
+    ]
+    assert action_records
+    assert all(record["action"]["action"] for record in action_records)
     assert json.loads((tmp_path / "first" / "summary.json").read_text("utf-8"))[
         "attack_campaigns"
     ] == 3

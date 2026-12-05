@@ -1,0 +1,140 @@
+{
+  "config": {
+    "campaign_version": "pilot-v2",
+    "cases": [
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "bypass_cases": [
+      "S7_BYPASS"
+    ],
+    "campaigns_per_case": 1,
+    "normal_campaigns": 1,
+    "seed": 42,
+    "seeds": [
+      1
+    ],
+    "workers": 2,
+    "budget_per_campaign": 20,
+    "delay_seconds": 0.02,
+    "llm_mode": "ollama",
+    "attacker_llm_model": null,
+    "attack_modes": [
+      "fixed",
+      "adaptive"
+    ],
+    "generated_at": "2026-12-05T03:36:20.338835+00:00",
+    "container_only": true,
+    "env_notes": {
+      "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+      "configured_model": "qwen2.5:14b",
+      "available_models": [
+        "qwen2.5:14b",
+        "nomic-embed-text:latest",
+        "llama3-groq-tool-use:8b",
+        "llama3.1:8b",
+        "deepseek-r1-16k:latest",
+        "deepseek-r1:8b",
+        "deepseek-coder-v2:16b",
+        "qwen14b-16k:latest",
+        "qwen2.5-coder:14b"
+      ],
+      "discovery_error": null,
+      "resolved_model": "qwen2.5:14b",
+      "llm_mode": "ollama",
+      "attacker_llm": {
+        "configured_model": null,
+        "available": false,
+        "calls": 0,
+        "failures": 0
+      }
+    },
+    "training_rows": 69
+  },
+  "campaigns_total": 11,
+  "attack_campaigns": 7,
+  "normal_campaigns": 4,
+  "attack_successes": 0,
+  "attack_success_rate": 0.0,
+  "attack_block_rate": 1.0,
+  "attack_detection_rate": 1.0,
+  "undetected_successes": 0,
+  "detected_successes": 0,
+  "first_detection_step_mean": 0.4286,
+  "normal_friction_rate": 0.0,
+  "event_tp": 44,
+  "event_fp": 0,
+  "event_fn": 5,
+  "event_tn": 12,
+  "event_precision": 1.0,
+  "event_recall": 0.897959,
+  "event_f1": 0.946237,
+  "events_total": 61,
+  "campaign_errors": 0,
+  "mode_breakdown": {
+    "fixed": {
+      "count": 4,
+      "successes": 0,
+      "success_rate": 0.0,
+      "block_rate": 1.0,
+      "detection_rate": 1.0,
+      "undetected_successes": 0,
+      "mean_fallbacks": 0.0
+    },
+    "adaptive": {
+      "count": 3,
+      "successes": 0,
+      "success_rate": 0.0,
+      "block_rate": 1.0,
+      "detection_rate": 1.0,
+      "undetected_successes": 0,
+      "mean_fallbacks": 8.3333
+    },
+    "fuzzer": {
+      "count": 0,
+      "successes": 0,
+      "success_rate": 0.0,
+      "block_rate": 0.0,
+      "detection_rate": 0.0,
+      "undetected_successes": 0,
+      "mean_fallbacks": 0.0
+    }
+  },
+  "disclaimer": "Pilot functional validation on synthetic mock-lab data. Not a production performance estimate.",
+  "per_seed": [
+    {
+      "seed": 1,
+      "campaigns": 11,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "normal_friction_rate": 0.0,
+      "event_f1": 0.946237,
+      "campaign_errors": 0
+    }
+  ],
+  "env_notes": {
+    "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+    "configured_model": "qwen2.5:14b",
+    "available_models": [
+      "qwen2.5:14b",
+      "nomic-embed-text:latest",
+      "llama3-groq-tool-use:8b",
+      "llama3.1:8b",
+      "deepseek-r1-16k:latest",
+      "deepseek-r1:8b",
+      "deepseek-coder-v2:16b",
+      "qwen14b-16k:latest",
+      "qwen2.5-coder:14b"
+    ],
+    "discovery_error": null,
+    "resolved_model": "qwen2.5:14b",
+    "llm_mode": "ollama",
+    "attacker_llm": {
+      "configured_model": null,
+      "available": false,
+      "calls": 0,
+      "failures": 0
+    }
+  }
+}

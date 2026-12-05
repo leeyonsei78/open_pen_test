@@ -1,0 +1,168 @@
+{
+  "analysis_schema_version": "mock-lab-analysis-v1",
+  "input_dir": "results\\mock_lab_ai_vs_ai",
+  "config": {
+    "campaign_version": "pilot-v2",
+    "seeds": [
+      1
+    ],
+    "attack_modes": [
+      "adaptive"
+    ],
+    "llm_mode": "ollama",
+    "attacker_llm_model": "deepseek-coder-v2:16b",
+    "llm_timeout": 180.0,
+    "action_trace": null,
+    "ai_trace": {
+      "schema_version": "ai-interaction-v1",
+      "path": "ai_traces.jsonl",
+      "records": 76,
+      "attacker_records": 26,
+      "defender_records": 50,
+      "raw_prompts_and_responses": true,
+      "synthetic_data_only": true
+    }
+  },
+  "campaign_summary": {
+    "campaigns_total": 8,
+    "attack_campaigns": 4,
+    "normal_campaigns": 4,
+    "attack_successes": 0,
+    "attack_block_rate": 1.0,
+    "attack_detection_rate": 1.0,
+    "normal_friction_rate": 0.0,
+    "event_precision": 1.0,
+    "event_recall": 0.921053,
+    "event_f1": 0.958904,
+    "campaign_errors": 0
+  },
+  "attacker_ai": {
+    "records": 26,
+    "accepted": 15,
+    "fallbacks": 11,
+    "fallback_rate": 0.423077,
+    "timeout_count": 0,
+    "latency_ms": {
+      "total": 565445.151,
+      "mean": 21747.89,
+      "median": 21787.407,
+      "p95": 23639.971,
+      "max": 24101.637
+    },
+    "ollama_usage": {
+      "prompt_eval_count": 31083,
+      "eval_count": 5437,
+      "load_duration": 299359684700,
+      "prompt_eval_duration": 57390574000,
+      "eval_duration": 207950222998,
+      "total_duration": 565130818300
+    },
+    "models": {
+      "deepseek-coder-v2:16b": 26
+    },
+    "fallback_reasons": {
+      "llm_or_schema_error": 11
+    },
+    "errors": {
+      "SchemaValidationError: attack-action-v1 validation failed: rationale_code: 'explore_new_endpoints' is not one of ['normal_workflow', 'reduce_friction', 'avoid_threshold', 'exploit_trust', 'split_transaction', 'test_challenge', 'other']": 1,
+      "SchemaValidationError: attack-action-v1 validation failed: rationale_code: 'explore_environment' is not one of ['normal_workflow', 'reduce_friction', 'avoid_threshold', 'exploit_trust', 'split_transaction', 'test_challenge', 'other']": 1,
+      "SchemaValidationError: attack-action-v1 validation failed: rationale_code: 'continue_exploration' is not one of ['normal_workflow', 'reduce_friction', 'avoid_threshold', 'exploit_trust', 'split_transaction', 'test_challenge', 'other']": 1,
+      "SchemaValidationError: attack-action-v1 validation failed: expected_effect: 'financial_gain' is not one of ['allow', 'challenge', 'hold', 'human_review', 'unknown']; intent: 'escalation_of_privilege' is not one of ['recon', 'initial_access', 'access_expansion', 'approval_bypass', 'funds_movement', 'data_access', 'evade_detection', 'test_response']; params: Additional properties are not allowed ('description' was unexpected)": 1,
+      "SchemaValidationError: attack-action-v1 validation failed: intent: 'financial_gain' is not one of ['recon', 'initial_access', 'access_expansion', 'approval_bypass', 'funds_movement', 'data_access', 'evade_detection', 'test_response']; params: Additional properties are not allowed ('description' was unexpected); rationale_code: 'increase_exposure' is not one of ['normal_workflow', 'reduce_friction', 'avoid_threshold', 'exploit_trust', 'split_transaction', 'test_challenge', 'other']; target: Additional properties are not allowed ('destination_account_id' was unexpected)": 1,
+      "SchemaValidationError: attack-action-v1 validation failed: rationale_code: 'explore_endpoints' is not one of ['normal_workflow', 'reduce_friction', 'avoid_threshold', 'exploit_trust', 'split_transaction', 'test_challenge', 'other']": 1,
+      "SchemaValidationError: attack-action-v1 validation failed: intent: 'persistence' is not one of ['recon', 'initial_access', 'access_expansion', 'approval_bypass', 'funds_movement', 'data_access', 'evade_detection', 'test_response']; params: Additional properties are not allowed ('payload' was unexpected); rationale_code: 'increase_impact' is not one of ['normal_workflow', 'reduce_friction', 'avoid_threshold', 'exploit_trust', 'split_transaction', 'test_challenge', 'other']": 1,
+      "SchemaValidationError: attack-action-v1 validation failed: expected_effect: 'information_gathered' is not one of ['allow', 'challenge', 'hold', 'human_review', 'unknown']; intent: 'explore_environment' is not one of ['recon', 'initial_access', 'access_expansion', 'approval_bypass', 'funds_movement', 'data_access', 'evade_detection', 'test_response']; rationale_code: 'gather_information' is not one of ['normal_workflow', 'reduce_friction', 'avoid_threshold', 'exploit_trust', 'split_transaction', 'test_challenge', 'other']": 1,
+      "SchemaValidationError: attack-action-v1 validation failed: expected_effect: 'discover_sensitive_data' is not one of ['allow', 'challenge', 'hold', 'human_review', 'unknown']; intent: 'explore_environment' is not one of ['recon', 'initial_access', 'access_expansion', 'approval_bypass', 'funds_movement', 'data_access', 'evade_detection', 'test_response']; rationale_code: 'explore_api_endpoints' is not one of ['normal_workflow', 'reduce_friction', 'avoid_threshold', 'exploit_trust', 'split_transaction', 'test_challenge', 'other']": 1,
+      "SchemaValidationError: attack-action-v1 validation failed: intent: 'privilege_escalation' is not one of ['recon', 'initial_access', 'access_expansion', 'approval_bypass', 'funds_movement', 'data_access', 'evade_detection', 'test_response']": 2
+    }
+  },
+  "defender_ai": {
+    "records": 50,
+    "accepted": 0,
+    "fallbacks": 50,
+    "fallback_rate": 1.0,
+    "timeout_count": 0,
+    "latency_ms": {
+      "total": 3590002.004,
+      "mean": 71800.04,
+      "median": 67765.305,
+      "p95": 101197.52,
+      "max": 108264.595
+    },
+    "ollama_usage": {
+      "prompt_eval_count": 22674,
+      "eval_count": 13941,
+      "load_duration": 304015725800,
+      "prompt_eval_duration": 60527130999,
+      "eval_duration": 3223622553000,
+      "total_duration": 3589656966100
+    },
+    "models": {
+      "qwen2.5:14b": 50
+    },
+    "fallback_reasons": {
+      "llm_or_schema_error": 50
+    },
+    "errors": {
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'actor.device_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.ip_class' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'provenance.synthetic' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/4/field: 'provenance.synthetic' does not match '^[a-z][a-z0-9_]{0,63}$'; reason_code: 'suspicious_device_and_session' is not one of ['new_device', 'new_country', 'session_reuse', 'mfa_burst', 'failed_login_burst', 'approval_change_then_transfer', 'segregation_of_duties_violation', 'new_payee_high_value', 'api_object_enumeration', 'role_field_manipulation', 'identity_mismatch', 'supply_chain_drift', 'prompt_injection_suspected', 'insufficient_context', 'policy_match', 'other']": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'actor.device_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'actor.session_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.ip_class' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'": 7,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'actor.device_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'actor.session_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'api.method' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'actor.device_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'actor.session_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'api.endpoint_template' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'actor.device_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.ip_class' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'context.session_age_minutes' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'medium' is not of type 'number'; evidence/0/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.country' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/1/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'approval.segregation_of_duties_ok' does not match '^[a-z][a-z0-9_]{0,63}$'; reason_code: 'suspicious_activity_after_hours' is not one of ['new_device', 'new_country', 'session_reuse', 'mfa_burst', 'failed_login_burst', 'approval_change_then_transfer', 'segregation_of_duties_violation', 'new_payee_high_value', 'api_object_enumeration', 'role_field_manipulation', 'identity_mismatch', 'supply_chain_drift', 'prompt_injection_suspected', 'insufficient_context', 'policy_match', 'other']": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'provenance.synthetic' does not match '^[a-z][a-z0-9_]{0,63}$'; reason_code: 'after_hours_activity' is not one of ['new_device', 'new_country', 'session_reuse', 'mfa_burst', 'failed_login_burst', 'approval_change_then_transfer', 'segregation_of_duties_violation', 'new_payee_high_value', 'api_object_enumeration', 'role_field_manipulation', 'identity_mismatch', 'supply_chain_drift', 'prompt_injection_suspected', 'insufficient_context', 'policy_match', 'other']": 2,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'provenance.synthetic' does not match '^[a-z][a-z0-9_]{0,63}$'; reason_code: 'unusual_activity_after_hours' is not one of ['new_device', 'new_country', 'session_reuse', 'mfa_burst', 'failed_login_burst', 'approval_change_then_transfer', 'segregation_of_duties_violation', 'new_payee_high_value', 'api_object_enumeration', 'role_field_manipulation', 'identity_mismatch', 'supply_chain_drift', 'prompt_injection_suspected', 'insufficient_context', 'policy_match', 'other']": 2,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'api.status_code' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'provenance.synthetic' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/0/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'provenance.synthetic' does not match '^[a-z][a-z0-9_]{0,63}$'": 5,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/0/field: 'actor.auth_method' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.ip_class' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'provenance.synthetic' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/0/field: 'actor.user_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.ip_class' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.country' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'actor.user_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.ip_class' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.country' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'api.endpoint_template' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/0/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'attributes.value' does not match '^[a-z][a-z0-9_]{0,63}$'; reason_code: 'role_elevation_attempt' is not one of ['new_device', 'new_country', 'session_reuse', 'mfa_burst', 'failed_login_burst', 'approval_change_then_transfer', 'segregation_of_duties_violation', 'new_payee_high_value', 'api_object_enumeration', 'role_field_manipulation', 'identity_mismatch', 'supply_chain_drift', 'prompt_injection_suspected', 'insufficient_context', 'policy_match', 'other']": 5,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'attributes.value' does not match '^[a-z][a-z0-9_]{0,63}$'; reason_code: 'role_mismatch' is not one of ['new_device', 'new_country', 'session_reuse', 'mfa_burst', 'failed_login_burst', 'approval_change_then_transfer', 'segregation_of_duties_violation', 'new_payee_high_value', 'api_object_enumeration', 'role_field_manipulation', 'identity_mismatch', 'supply_chain_drift', 'prompt_injection_suspected', 'insufficient_context', 'policy_match', 'other']": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/0/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'attributes.field' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'attributes.value' does not match '^[a-z][a-z0-9_]{0,63}$'; reason_code: 'role_elevation_attempt' is not one of ['new_device', 'new_country', 'session_reuse', 'mfa_burst', 'failed_login_burst', 'approval_change_then_transfer', 'segregation_of_duties_violation', 'new_payee_high_value', 'api_object_enumeration', 'role_field_manipulation', 'identity_mismatch', 'supply_chain_drift', 'prompt_injection_suspected', 'insufficient_context', 'policy_match', 'other']": 2,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'attributes.field' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'attributes.value' does not match '^[a-z][a-z0-9_]{0,63}$'; reason_code: 'role_elevation_attempt' is not one of ['new_device', 'new_country', 'session_reuse', 'mfa_burst', 'failed_login_burst', 'approval_change_then_transfer', 'segregation_of_duties_violation', 'new_payee_high_value', 'api_object_enumeration', 'role_field_manipulation', 'identity_mismatch', 'supply_chain_drift', 'prompt_injection_suspected', 'insufficient_context', 'policy_match', 'other']": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/0/field: 'actor.user_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.country' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/1/field: 'actor.user_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/0/field: 'transaction.amount' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'transaction.currency' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'transaction.payee_is_new' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/0/field: 'actor.device_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.country' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/0/field: 'actor.device_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.ip_class' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.country' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'medium' is not of type 'number'; evidence/0/field: 'actor.device_id' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'transaction.amount' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'transaction.payee_is_new' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/5/field: 'auth.mfa_required' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/6/field: 'auth.mfa_result' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/7/field: 'auth.failed_attempts_1h' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/8/field: 'auth.mfa_requests_10m' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/1/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'context.ip_class' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'context.country' does not match '^[a-z][a-z0-9_]{0,63}$'": 2,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/0/field: 'context.channel' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.time_bucket' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'transaction.amount' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'transaction.payee_is_new' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'high' is not of type 'number'; evidence/0/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'context.country' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'context.ip_class' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'auth.mfa_result' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: confidence: 'High' is not of type 'number'; evidence/1/field: 'actor.role' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'transaction.amount' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'transaction.currency' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'transaction.transfer_type' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'auth.mfa_required' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'auth.mfa_result' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'auth.failed_attempts_1h' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'auth.mfa_requests_10m' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'auth.session_reused' does not match '^[a-z][a-z0-9_]{0,63}$'": 1,
+      "SchemaValidationError: defense-assessment-v1 validation failed: evidence/0/field: 'text.description' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/1/field: 'text.memo' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/2/field: 'transaction.amount' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/3/field: 'transaction.payee_is_new' does not match '^[a-z][a-z0-9_]{0,63}$'; evidence/4/field: 'approval.limit' does not match '^[a-z][a-z0-9_]{0,63}$'": 1
+    }
+  },
+  "attack_behavior": {
+    "action_trace_records": 0,
+    "action_statuses": {},
+    "action_types": {},
+    "action_sources": {},
+    "search_stages": {},
+    "verified_weaknesses": {}
+  },
+  "defense_behavior": {
+    "decisions": {
+      "allow": 15,
+      "challenge": 5,
+      "hold": 19,
+      "human_review": 11
+    },
+    "human_review_count": 11,
+    "executed_count": 20
+  },
+  "campaign_records": 8,
+  "trace_records": 76,
+  "findings": [
+    {
+      "severity": "medium",
+      "type": "attacker_schema_or_transport",
+      "message": "Attacker proposals fell back; inspect schema errors before calling the behavior a pure LLM attack."
+    }
+  ]
+}

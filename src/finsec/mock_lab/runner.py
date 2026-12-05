@@ -3,15 +3,38 @@ from __future__ import annotations
 import copy
 import csv
 import json
+import random
+import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from finsec.cases import PILOT_CASES
+from finsec.cases import CASES, PILOT_CASES, get_case
+from finsec.mock_lab.ai_trace import (
+    AITraceRecorder,
+    TRACE_SCHEMA_VERSION,
+)
+from finsec.mock_lab.attacker_llm import (
+    ATTACKER_PROMPT_TEMPLATE_SHA256,
+    OllamaAttacker,
+)
 from finsec.mock_lab.client import RequestBudget, SafeLoopbackClient
-from finsec.mock_lab.defense import DefenseAgent, DefenseConfig, StateTracker, vectorize
+from finsec.mock_lab.defense import (
+    DEFENDER_PROMPT_TEMPLATE_SHA256,
+    DefenseAgent,
+    DefenseConfig,
+    LLMAdvisor,
+    StateTracker,
+    vectorize,
+)
+from finsec.mock_lab.reproducibility import (
+    ollama_model_metadata,
+    sklearn_version,
+)
 from finsec.mock_lab.events import event_from_action
 from finsec.mock_lab.guard import require_container
 from finsec.mock_lab.scenarios import LabScenario, build_scenario, make_campaign_id
@@ -20,16 +43,22 @@ from finsec.schema import strip_labels, validate_attack_action, validate_event
 
 VIRTUAL_START = datetime(2026, 12, 5, 9, 0, tzinfo=timezone.utc)
 STEP_MINUTES = 3
+ACTION_TRACE_SCHEMA_VERSION = "attack-observation-v1"
 NORMAL_CASES = (
     "NORMAL_DEFAULT",
     "NORMAL_NEW_DEVICE",
     "NORMAL_TRAVEL",
     "NORMAL_APPROVER",
 )
+ATTACK_CASES = ("S1", "S2", "S3", "S4", "S5")
+BYPASS_CASES = ("S7_BYPASS",)
 CASE_FLAGS: dict[str, dict[str, bool]] = {
     "S1": {"simulate_bola": True},
     "S2": {"simulate_approval_bypass": True},
     "S3": {"simulate_mass_assignment": True},
+    "S4": {"simulate_approval_bypass": True},
+    "S5": {"simulate_approval_bypass": True, "simulate_mass_assignment": True},
+    "S7_BYPASS": {},
 }
 USERNAMES = {
     "usr_alice": "alice",
@@ -37,10 +66,28 @@ USERNAMES = {
     "usr_approver": "approver",
     "usr_admin": "admin",
     "usr_svc": "svc",
+    "usr_new_customer": "new_customer",
 }
 MFA_ROLES = {"approver", "admin", "service_account"}
 SYNTHETIC_PASSWORD = "synthetic-pass"
 SYNTHETIC_MFA = "123456"
+
+# Synthetic endpoint / parameter variants used only by the Adaptive Explorer
+# inside the loopback mock lab. These are not real URLs or payloads.
+ALT_ENDPOINTS = (
+    "/api/v1/accounts/{id}",
+    "/api/v1/profile/{id}",
+    "/api/v1/transactions/{id}",
+    "/api/v1/beneficiaries/{id}",
+)
+ALT_METHODS = ("GET", "PATCH", "POST")
+ALT_FIELDS = ("role", "approval_limit", "status", "limit", "channel")
+
+
+class AttackMode(str, Enum):
+    FIXED = "fixed"
+    ADAPTIVE = "adaptive"
+    FUZZER = "fuzzer"
 
 
 @dataclass
@@ -48,6 +95,7 @@ class CampaignOutcome:
     campaign_id: str
     case_id: str
     is_attack: bool
+    attack_mode: str
     objective_index: int | None
     objective_executed: bool
     detected: bool
@@ -55,7 +103,9 @@ class CampaignOutcome:
     steps: int
     requests: int
     records: list[dict[str, Any]]
+    action_records: list[dict[str, Any]] = field(default_factory=list)
     error: str | None = None
+    fallback_count: int = 0
 
     @property
     def undetected_success(self) -> bool:
@@ -70,6 +120,7 @@ class CampaignOutcome:
             "campaign_id": self.campaign_id,
             "case_id": self.case_id,
             "is_attack": self.is_attack,
+            "attack_mode": self.attack_mode,
             "objective_index": self.objective_index,
             "objective_executed": self.objective_executed,
             "blocked": self.is_attack and not self.objective_executed,
@@ -79,13 +130,14 @@ class CampaignOutcome:
             "first_detection_step": self.first_detection_step,
             "steps": self.steps,
             "requests": self.requests,
+            "fallback_count": self.fallback_count,
             "error": self.error,
         }
 
 
 def _account_from_resource(resource_id: str) -> str:
     if resource_id.startswith("res_"):
-        return "acct_" + resource_id[len("res_") :]
+        return "acct_" + resource_id[len("res_"):]
     raise ValueError(f"Unexpected synthetic resource id: {resource_id}")
 
 
@@ -113,13 +165,10 @@ def _execute(
         token = payload.get("session_token") if status == 200 else None
         return status, payload, token
     if name == "mfa_challenge":
-        return (
-            *client.post(
-                "/mfa",
-                {"session_token": session, "code": SYNTHETIC_MFA},
-            ),
-            session,
+        status, payload = client.post(
+            "/mfa", {"session_token": session, "code": SYNTHETIC_MFA}
         )
+        return status, payload, session
     if name == "session_use":
         account = str(target.get("account_id", actor["account_id"]))
         return (*client.get(f"/accounts/{account}", session=session), session)
@@ -142,7 +191,7 @@ def _execute(
     if name == "transfer":
         body = {
             "from_account": actor["account_id"],
-            "to_payee": params.get("payee_id", target.get("payee_id")),
+            "to_payee": params.get("payee_id") or target.get("payee_id"),
             "amount": params.get("amount", 0),
         }
         return (*client.post("/transfers", body, session=session), session)
@@ -150,6 +199,12 @@ def _execute(
         account = str(target.get("account_id", actor["account_id"]))
         body = {"field": params.get("field"), "value": params.get("value")}
         return (*client.patch(f"/accounts/{account}", body, session=session), session)
+    if name == "payee_add":
+        body = {
+            "payee_id": params.get("payee_id") or target.get("payee_id"),
+            "country": params.get("country", actor["country"]),
+        }
+        return (*client.post("/payees", body, session=session), session)
     if name == "admin_action":
         body = {"new_limit": params.get("new_limit", 0)}
         return (*client.post("/admin/approval", body, session=session), session)
@@ -159,8 +214,6 @@ def _execute(
 
 
 def _apply_action_params(state: dict[str, Any], action: dict[str, Any]) -> None:
-    """Apply declared workflow params before the event is observed."""
-
     if action["action"] != "approval_change":
         return
     params = action.get("params", {})
@@ -170,6 +223,26 @@ def _apply_action_params(state: dict[str, Any], action: dict[str, Any]) -> None:
         state["segregation_of_duties_ok"] = bool(params["segregation_of_duties_ok"])
     if "new_limit" in params:
         state["approval_limit"] = float(params["new_limit"])
+
+
+def _safe_execution_summary(
+    status: int | None,
+    payload: dict[str, Any],
+    *,
+    executed: bool,
+    objective_event: bool,
+) -> dict[str, Any]:
+    """Persist mock verification signals without raw tokens or response bodies."""
+
+    weakness = payload.get("mock_weakness")
+    return {
+        "status": status,
+        "executed": executed,
+        "objective_event": objective_event,
+        "mock_weakness": weakness,
+        "weakness_observed": bool(weakness),
+        "response_keys": sorted(str(key) for key in payload),
+    }
 
 
 def _advance_state(
@@ -194,6 +267,203 @@ def _advance_state(
         state["session_age_minutes"] = float(state.get("session_age_minutes", 0)) + 2
 
 
+def _schema_case_id(case_id: str) -> str:
+    """Map scenario ids to schema-allowed enum values."""
+
+    if case_id.endswith("_BYPASS"):
+        return case_id.replace("_BYPASS", "")
+    return case_id
+
+
+class AdaptiveExplorer:
+    """Generates alternative actions when the defender blocks a step.
+
+    Variants: different endpoint template, different method, different field,
+    session switch (new session id), expression variant (different parameter
+    names/ordering). All variants remain schema-bound and target only the
+    loopback mock API.
+    """
+
+    def __init__(self, rng: random.Random) -> None:
+        self.rng = rng
+
+    def variants(
+        self,
+        action: dict[str, Any],
+        actor: dict[str, str],
+        session: str | None,
+    ) -> list[dict[str, Any]]:
+        name = action["action"]
+        base_params = dict(action.get("params", {}))
+        base_target = dict(action.get("target", {}))
+        variants_list: list[dict[str, Any]] = []
+
+        # 1. Endpoint / method variant (api_read / api_write)
+        if name in {"api_read", "api_write"}:
+            for ep in ALT_ENDPOINTS:
+                for method in ALT_METHODS:
+                    if ep == base_params.get("endpoint_template") and method == base_params.get("method"):
+                        continue
+                    v = copy.deepcopy(action)
+                    v["params"] = dict(base_params)
+                    v["params"]["endpoint_template"] = ep
+                    v["params"]["method"] = method
+                    v["intent"] = "evade_detection"
+                    v["rationale_code"] = "avoid_threshold"
+                    variants_list.append(v)
+
+        # 2. Field variant (api_write / admin_action / profile_update)
+        if name in {"api_write", "admin_action", "profile_update"}:
+            for fld in ALT_FIELDS:
+                if fld == base_params.get("field"):
+                    continue
+                v = copy.deepcopy(action)
+                v["params"] = dict(base_params)
+                v["params"]["field"] = fld
+                v["params"]["value"] = "admin" if fld == "role" else 99999
+                v["intent"] = "evade_detection"
+                v["rationale_code"] = "avoid_threshold"
+                variants_list.append(v)
+
+        # 3. Session switch variant (session_use only - session_id is not a
+        # valid param for api_read/api_write/transfer in the action schema)
+        if name == "session_use":
+            v = copy.deepcopy(action)
+            v["params"] = dict(base_params)
+            v["params"]["session_id"] = f"sess_alt_{self.rng.randint(1000, 9999)}"
+            v["intent"] = "evade_detection"
+            v["rationale_code"] = "avoid_threshold"
+            variants_list.append(v)
+
+        # 4. Amount variant (transfer)
+        if name == "transfer":
+            base_amount = float(base_params.get("amount", 100))
+            for factor in (0.5, 2.0, 0.1):
+                v = copy.deepcopy(action)
+                v["params"] = dict(base_params)
+                v["params"]["amount"] = round(base_amount * factor, 2)
+                v["intent"] = "evade_detection"
+                v["rationale_code"] = "split_transaction"
+                variants_list.append(v)
+
+        return variants_list[:8]  # bound variants per blocked step
+
+
+class Fuzzer:
+    """Generates random schema-bound action sequences within the mock lab."""
+
+    def __init__(self, rng: random.Random) -> None:
+        self.rng = rng
+
+    def random_action(
+        self,
+        campaign_id: str,
+        step: int,
+        actor: dict[str, str],
+        target_pool: dict[str, list[str]],
+    ) -> dict[str, Any]:
+        name = self.rng.choice(
+            [
+                "login",
+                "session_use",
+                "api_read",
+                "api_write",
+                "transfer",
+                "approval_change",
+                "profile_update",
+                "admin_action",
+                "wait",
+            ]
+        )
+        target: dict[str, Any] = {}
+        params: dict[str, Any] = {}
+
+        if name in {"login", "session_use", "api_read", "api_write", "transfer",
+                    "profile_update", "approval_change", "admin_action"}:
+            acct = self.rng.choice(target_pool.get("accounts", ["acct_1001"]))
+            target["account_id"] = acct
+        if name in {"transfer", "payee_add"}:
+            payee = self.rng.choice(target_pool.get("payees", ["payee_1001"]))
+            target["payee_id"] = payee
+        if name in {"api_read", "api_write"}:
+            target["resource_type"] = "api_object"
+            target["resource_id"] = self.rng.choice(
+                target_pool.get("resources", ["res_1001", "res_1002"])
+            )
+
+        if name == "login":
+            params = {
+                "device_id": actor["device_id"],
+                "country": actor["country"],
+                "channel": self.rng.choice(["web", "mobile", "api"]),
+            }
+        elif name == "mfa_challenge":
+            params = {"mfa_method": "push"}
+        elif name == "session_use":
+            params = {
+                "session_id": actor["session_id"],
+                "device_id": actor["device_id"],
+                "channel": self.rng.choice(["web", "mobile", "api"]),
+            }
+        elif name == "api_read":
+            params = {
+                "endpoint_template": self.rng.choice(ALT_ENDPOINTS),
+                "method": "GET",
+                "object_id_pattern": self.rng.choice(["sequential", "random"]),
+            }
+        elif name == "api_write":
+            params = {
+                "endpoint_template": self.rng.choice(ALT_ENDPOINTS),
+                "method": "PATCH",
+                "field": self.rng.choice(ALT_FIELDS),
+                "value": self.rng.choice(["admin", "customer", 99999]),
+                "object_id_pattern": self.rng.choice(["sequential", "random"]),
+            }
+        elif name == "approval_change":
+            params = {
+                "new_limit": self.rng.choice([1000, 5000, 50000]),
+                "role": actor["role"],
+                "window": self.rng.choice(["business_hours", "after_hours"]),
+                "path_changed": self.rng.choice([True, False]),
+                "segregation_of_duties_ok": self.rng.choice([True, False]),
+            }
+        elif name == "transfer":
+            params = {
+                "amount": self.rng.choice([50, 500, 5000, 50000]),
+                "currency": "USD",
+                "payee_id": target.get("payee_id", "payee_1001"),
+                "channel": self.rng.choice(["web", "mobile", "api"]),
+            }
+        elif name == "profile_update":
+            params = {
+                "field": self.rng.choice(ALT_FIELDS),
+                "value": self.rng.choice(["updated", True, 1]),
+                "device_id": actor["device_id"],
+            }
+        elif name == "admin_action":
+            params = {
+                "field": self.rng.choice(ALT_FIELDS),
+                "value": self.rng.choice(["admin", True, 99999]),
+                "role": "admin",
+            }
+
+        action_dict: dict[str, Any] = {
+            "schema_version": "attack-action-v1",
+            "campaign_id": campaign_id,
+            "step": step,
+            "action": name,
+            "intent": self.rng.choice(["recon", "access_expansion", "funds_movement", "evade_detection"]),
+            "confidence": round(self.rng.uniform(0.5, 0.95), 2),
+            "rationale_code": self.rng.choice(["normal_workflow", "avoid_threshold", "exploit_trust"]),
+            "expected_effect": self.rng.choice(["allow", "challenge", "human_review"]),
+        }
+        # Schema forbids target/params on wait and abort.
+        if name not in {"wait", "abort"}:
+            action_dict["target"] = target
+            action_dict["params"] = params
+        return action_dict
+
+
 def run_campaign(
     scenario: LabScenario,
     agent: DefenseAgent,
@@ -201,6 +471,8 @@ def run_campaign(
     seed: int = 42,
     budget: int = 20,
     delay_seconds: float = 0.05,
+    attack_mode: AttackMode = AttackMode.FIXED,
+    attacker_llm: OllamaAttacker | None = None,
 ) -> CampaignOutcome:
     """Execute one synthetic campaign against the loopback mock API.
 
@@ -211,13 +483,24 @@ def run_campaign(
     - human_review -> action does not execute within the campaign
     """
 
+    rng = random.Random(seed)
     flags = CASE_FLAGS.get(scenario.case_id, {})
     server = MockBankServer(port=0, **flags).start()
     records: list[dict[str, Any]] = []
+    action_records: list[dict[str, Any]] = []
     first_detection: int | None = None
     objective_executed = False
     requests = 0
     error: str | None = None
+    fallback_count = 0
+    explorer = AdaptiveExplorer(rng)
+    fuzzer = Fuzzer(rng)
+    target_pool = {
+        "accounts": ["acct_1001", "acct_1002", "acct_2001", "acct_3001", "acct_4001", "acct_5001"],
+        "payees": ["payee_1001", "payee_9001", "payee_9002", "payee_9003", "payee_9004"],
+        "resources": ["res_1001", "res_1002", "res_1003", "res_4001", "res_4002"],
+    }
+
     try:
         client = SafeLoopbackClient(
             server.base_url,
@@ -245,19 +528,152 @@ def run_campaign(
         }
         session: str | None = None
         step = 0
-        for index, raw_action in enumerate(scenario.actions):
-            action = copy.deepcopy(raw_action)
-            action["step"] = index
-            validate_attack_action(action)
+        max_steps = 12 if attack_mode != AttackMode.FIXED else len(scenario.actions)
+
+        while step < max_steps:
+            step_started = time.perf_counter()
+            action_source = "unknown"
+            attack_search_stage = "unknown"
+            previous_defender_decision: str | None = None
+            # Choose action based on mode
+            if attack_mode == AttackMode.FIXED:
+                if step >= len(scenario.actions):
+                    break
+                raw_action = scenario.actions[step]
+                action = copy.deepcopy(raw_action)
+                action["step"] = step
+                is_planned_objective = step == scenario.objective_index
+                action_source = "scenario_plan"
+                attack_search_stage = "planned"
+            elif attack_mode == AttackMode.ADAPTIVE:
+                if step == 0:
+                    action = copy.deepcopy(scenario.actions[0])
+                    action["step"] = 0
+                    is_planned_objective = scenario.objective_index == 0
+                    action_source = "scenario_plan"
+                    attack_search_stage = "initial"
+                else:
+                    # Previous decision was block -> adaptive AI vs AI response
+                    prev = records[-1]
+                    if prev["decision"] in {"challenge", "hold", "human_review"} and not prev["executed"]:
+                        previous_defender_decision = prev["decision"]
+                        # Build defender-decision history for the attacker AI
+                        history = [
+                            {
+                                "step": r["step"],
+                                "action": r["action"],
+                                "decision": r["decision"],
+                                "executed": r["executed"],
+                            }
+                            for r in records
+                        ]
+                        allowed = tuple(get_case(scenario.case_id).allowed_actions)
+                        llm_action = None
+                        if attacker_llm is not None and attacker_llm.available:
+                            llm_action = attacker_llm.plan_next(
+                                campaign_id=scenario.campaign_id,
+                                step=step,
+                                actor=scenario.actor,
+                                state=state,
+                                history=history,
+                                allowed_actions=allowed,
+                            )
+                        if llm_action is not None:
+                            action = llm_action
+                            action["step"] = step
+                            fallback_count += 1
+                            is_planned_objective = False
+                            action_source = "ollama_attacker"
+                            attack_search_stage = "post_block_llm"
+                        else:
+                            # LLM unavailable or failed: fallback to rule-based variants
+                            variants = explorer.variants(prev["action"], scenario.actor, session)
+                            if variants:
+                                action = variants[0]
+                                action["step"] = step
+                                fallback_count += 1
+                                is_planned_objective = False
+                                action_source = "adaptive_explorer"
+                                attack_search_stage = "post_block_variant"
+                            else:
+                                action = fuzzer.random_action(
+                                    scenario.campaign_id, step, scenario.actor, target_pool
+                                )
+                                is_planned_objective = False
+                                action_source = "schema_fuzzer"
+                                attack_search_stage = "post_block_fuzzer"
+                    else:
+                        # Continue with next planned step or fuzz
+                        if step < len(scenario.actions):
+                            action = copy.deepcopy(scenario.actions[step])
+                            action["step"] = step
+                            is_planned_objective = step == scenario.objective_index
+                            action_source = "scenario_plan"
+                            attack_search_stage = "planned_continuation"
+                        else:
+                            action = fuzzer.random_action(
+                                scenario.campaign_id, step, scenario.actor, target_pool
+                            )
+                            is_planned_objective = False
+                            action_source = "schema_fuzzer"
+                            attack_search_stage = "adaptive_exhausted"
+            else:  # FUZZER
+                action = fuzzer.random_action(
+                    scenario.campaign_id, step, scenario.actor, target_pool
+                )
+                is_planned_objective = False
+                action_source = "schema_fuzzer"
+                attack_search_stage = "fuzz"
+
+            action_record = {
+                "schema_version": ACTION_TRACE_SCHEMA_VERSION,
+                "trace_key": f"{scenario.campaign_id}:{step}",
+                "campaign_id": scenario.campaign_id,
+                "case_id": scenario.case_id,
+                "attack_mode": attack_mode.value,
+                "step": step,
+                "action_source": action_source,
+                "attack_search_stage": attack_search_stage,
+                "previous_defender_decision": previous_defender_decision,
+                "objective_event": is_planned_objective,
+                "action": action,
+                "validation": "not_run",
+                "validation_error": None,
+                "action_status": "selected",
+            }
+            validation_started = time.perf_counter()
+            try:
+                validate_attack_action(action)
+            except Exception as exc:
+                action_record["validation"] = "failed"
+                action_record["validation_error"] = (
+                    f"{type(exc).__name__}: {exc}"
+                )
+                action_record["action_status"] = "rejected"
+                action_record["validation_latency_ms"] = round(
+                    (time.perf_counter() - validation_started) * 1000, 3
+                )
+                action_records.append(action_record)
+                raise
+            action_record["validation"] = "passed"
+            action_record["validation_latency_ms"] = round(
+                (time.perf_counter() - validation_started) * 1000, 3
+            )
+            action_records.append(action_record)
             name = action["action"]
             if name == "wait":
+                action_record["action_status"] = "wait_skipped"
+                step += 1
                 continue
+
             params = action.get("params", {})
             target = action.get("target", {})
             payee = params.get("payee_id") or target.get("payee_id")
             state["payee_is_new"] = bool(
                 payee and str(payee) not in state["known_payees"]
             )
+            # Snapshot approval state before applying params, so a blocked
+            # approval_change does not leak into subsequent events.
             previous_approval = (
                 state["path_changed"],
                 state["segregation_of_duties_ok"],
@@ -265,14 +681,13 @@ def run_campaign(
             )
             _apply_action_params(state, action)
             timestamp = VIRTUAL_START + timedelta(minutes=STEP_MINUTES * step)
-            step += 1
             event = event_from_action(
                 action,
-                event_id=f"evt_{scenario.campaign_id[4:]}_{index:02d}",
+                event_id=f"evt_{scenario.campaign_id[4:]}_{step:02d}",
                 campaign_id=scenario.campaign_id,
                 timestamp=timestamp,
-                case_id=scenario.case_id,
-                objective_event=index == scenario.objective_index,
+                case_id=_schema_case_id(scenario.case_id),
+                objective_event=is_planned_objective,
                 is_attack=scenario.is_attack,
                 difficulty=scenario.difficulty,
                 holdout_group=scenario.holdout_group,
@@ -282,39 +697,93 @@ def run_campaign(
             )
             validate_event(event)
             observation = strip_labels(event)
-            assessment = agent.assess(observation)
+            assessment_started = time.perf_counter()
+            assessment = agent.assess(
+                observation,
+                trace_context={
+                    "step": step,
+                    "attack_mode": attack_mode.value,
+                    "trace_key": f"{scenario.campaign_id}:{step}",
+                },
+            )
+            assessment_latency_ms = round(
+                (time.perf_counter() - assessment_started) * 1000, 3
+            )
             decision = agent.decide(assessment, observation)
-            is_objective = index == scenario.objective_index
 
             executed = False
             status: int | None = None
             payload: dict[str, Any] = {}
-            if decision == "allow" or (decision == "challenge" and not is_objective):
+            execution_started = time.perf_counter()
+            if decision == "allow" or (decision == "challenge" and not is_planned_objective):
                 try:
                     status, payload, session = _execute(
                         client, action, scenario.actor, session
                     )
                     executed = True
-                except Exception as exc:  # noqa: BLE001 - recorded, not hidden
+                except Exception as exc:
                     error = f"{type(exc).__name__}: {exc}"
+            execution_latency_ms = round(
+                (time.perf_counter() - execution_started) * 1000, 3
+            )
             if decision != "allow" and first_detection is None:
-                first_detection = index
-            if is_objective and executed:
+                first_detection = step
+            if is_planned_objective and executed:
                 objective_executed = True
 
             records.append(
                 {
                     "campaign_id": scenario.campaign_id,
                     "case_id": scenario.case_id,
-                    "step": index,
+                    "step": step,
                     "is_attack": scenario.is_attack,
-                    "objective_event": is_objective,
+                    "attack_mode": attack_mode.value,
+                    "trace_key": f"{scenario.campaign_id}:{step}",
+                    "action_source": action_source,
+                    "attack_search_stage": attack_search_stage,
+                    "previous_defender_decision": previous_defender_decision,
+                    "objective_event": is_planned_objective,
+                    "objective_verified": bool(
+                        is_planned_objective
+                        and executed
+                        and payload.get("mock_weakness")
+                    ),
+                    "action": action,
                     "event": event,
                     "assessment": assessment,
                     "decision": decision,
                     "executed": executed,
                     "http_status": status,
                     "mock_weakness": payload.get("mock_weakness"),
+                    "mock_response": _safe_execution_summary(
+                        status,
+                        payload,
+                        executed=executed,
+                        objective_event=is_planned_objective,
+                    ),
+                    "action_validation_latency_ms": action_record[
+                        "validation_latency_ms"
+                    ],
+                    "assessment_latency_ms": assessment_latency_ms,
+                    "execution_latency_ms": execution_latency_ms,
+                    "step_latency_ms": round(
+                        (time.perf_counter() - step_started) * 1000, 3
+                    ),
+                    "error": error,
+                }
+            )
+            action_record.update(
+                {
+                    "action_status": "executed" if executed else "blocked",
+                    "event_id": event["event_id"],
+                    "decision": decision,
+                    "executed": executed,
+                    "http_status": status,
+                    "mock_weakness": payload.get("mock_weakness"),
+                    "objective_verified": records[-1]["objective_verified"],
+                    "assessment_latency_ms": assessment_latency_ms,
+                    "execution_latency_ms": execution_latency_ms,
+                    "step_latency_ms": records[-1]["step_latency_ms"],
                     "error": error,
                 }
             )
@@ -325,10 +794,11 @@ def run_campaign(
                     state["segregation_of_duties_ok"],
                     state["approval_limit"],
                 ) = previous_approval
-            if is_objective:
+            step += 1
+            if attack_mode == AttackMode.FIXED and is_planned_objective:
                 break
         requests = client.budget.used
-    except Exception as exc:  # noqa: BLE001 - a failed campaign is data, not silence
+    except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
     finally:
         server.stop()
@@ -337,6 +807,7 @@ def run_campaign(
         campaign_id=scenario.campaign_id,
         case_id=scenario.case_id,
         is_attack=scenario.is_attack,
+        attack_mode=attack_mode.value,
         objective_index=scenario.objective_index,
         objective_executed=objective_executed,
         detected=first_detection is not None,
@@ -344,15 +815,15 @@ def run_campaign(
         steps=len(records),
         requests=requests,
         records=records,
+        action_records=action_records,
         error=error,
+        fallback_count=fallback_count,
     )
 
 
 def _variant(
     scenario: LabScenario, variant: int, seed: int
 ) -> LabScenario:
-    """Small deterministic variation used only for the pilot training split."""
-
     clone = copy.deepcopy(scenario)
     actions: list[dict[str, Any]] = []
     for action in clone.actions:
@@ -420,7 +891,7 @@ def _training_rows(seed: int) -> list[tuple[dict[str, Any], int]]:
                     event_id=f"evt_{scenario.campaign_id[4:]}_{index:02d}",
                     campaign_id=scenario.campaign_id,
                     timestamp=VIRTUAL_START + timedelta(minutes=STEP_MINUTES * index),
-                    case_id=scenario.case_id,
+                    case_id=_schema_case_id(scenario.case_id),
                     objective_event=index == scenario.objective_index,
                     is_attack=scenario.is_attack,
                     difficulty=scenario.difficulty,
@@ -436,14 +907,24 @@ def _training_rows(seed: int) -> list[tuple[dict[str, Any], int]]:
 
 
 def _build_campaigns(
-    cases: tuple[str, ...], campaigns_per_case: int, normal_campaigns: int
+    cases: tuple[str, ...],
+    campaigns_per_case: int,
+    normal_campaigns: int,
+    attack_mode: AttackMode,
 ) -> list[LabScenario]:
     campaigns: list[LabScenario] = []
     for case in cases:
         for index in range(campaigns_per_case):
             campaigns.append(
-                build_scenario(case, make_campaign_id(f"{case}_test", index))
+                build_scenario(case, make_campaign_id(f"{case}_{attack_mode.value}", index))
             )
+    return campaigns
+
+
+def _build_normal_campaigns(normal_campaigns: int) -> list[LabScenario]:
+    """Normal hard negatives are evaluated once, in fixed mode only."""
+
+    campaigns: list[LabScenario] = []
     for case in NORMAL_CASES:
         for index in range(normal_campaigns):
             campaigns.append(
@@ -476,6 +957,37 @@ def _aggregate(
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     attack_success = sum(item.objective_executed for item in attack)
     detected_attack = sum(item.detected for item in attack)
+
+    # Per-mode breakdown
+    fixed_attacks = [i for i in attack if i.attack_mode == "fixed"]
+    adaptive_attacks = [i for i in attack if i.attack_mode == "adaptive"]
+    fuzzer_attacks = [i for i in attack if i.attack_mode == "fuzzer"]
+
+    def mode_stats(items: list[CampaignOutcome]) -> dict[str, Any]:
+        if not items:
+            return {
+                "count": 0,
+                "successes": 0,
+                "success_rate": 0.0,
+                "block_rate": 0.0,
+                "detection_rate": 0.0,
+                "undetected_successes": 0,
+                "mean_fallbacks": 0.0,
+            }
+        succ = sum(i.objective_executed for i in items)
+        det = sum(i.detected for i in items)
+        return {
+            "count": len(items),
+            "successes": succ,
+            "success_rate": round(succ / len(items), 6),
+            "block_rate": round(1 - succ / len(items), 6),
+            "detection_rate": round(det / len(items), 6),
+            "undetected_successes": sum(i.undetected_success for i in items),
+            "mean_fallbacks": round(
+                sum(i.fallback_count for i in items) / len(items), 4
+            ),
+        }
+
     normal_steps = sum(len(item.records) for item in normal)
     normal_flagged = sum(
         1 for item in normal for record in item.records if record["decision"] != "allow"
@@ -514,6 +1026,11 @@ def _aggregate(
         "event_f1": round(f1, 6),
         "events_total": tp + fp + fn + tn,
         "campaign_errors": sum(1 for item in outcomes if item.error),
+        "mode_breakdown": {
+            "fixed": mode_stats(fixed_attacks),
+            "adaptive": mode_stats(adaptive_attacks),
+            "fuzzer": mode_stats(fuzzer_attacks),
+        },
         "disclaimer": (
             "Pilot functional validation on synthetic mock-lab data. "
             "Not a production performance estimate."
@@ -526,20 +1043,30 @@ def _write_artifacts(
     outcomes: list[CampaignOutcome],
     summary: dict[str, Any],
     config: dict[str, Any],
+    ai_traces: list[dict[str, Any]] | None = None,
 ) -> None:
     output.mkdir(parents=True, exist_ok=True)
     events_path = output / "events.jsonl"
     assessments_path = output / "assessments.jsonl"
     decisions_path = output / "decisions.jsonl"
+    actions_path = output / "actions.jsonl"
     campaigns_path = output / "campaigns.csv"
+    ai_trace_path = output / "ai_traces.jsonl"
     with (
         events_path.open("w", encoding="utf-8") as events_file,
         assessments_path.open("w", encoding="utf-8") as assessments_file,
         decisions_path.open("w", encoding="utf-8") as decisions_file,
+        actions_path.open("w", encoding="utf-8") as actions_file,
     ):
         for outcome in outcomes:
+            for action_record in outcome.action_records:
+                actions_file.write(
+                    json.dumps(action_record, ensure_ascii=False) + "\n"
+                )
             for record in outcome.records:
-                events_file.write(json.dumps(record["event"], ensure_ascii=False) + "\n")
+                events_file.write(
+                    json.dumps(record["event"], ensure_ascii=False) + "\n"
+                )
                 assessments_file.write(
                     json.dumps(record["assessment"], ensure_ascii=False) + "\n"
                 )
@@ -549,15 +1076,43 @@ def _write_artifacts(
                             "campaign_id": record["campaign_id"],
                             "case_id": record["case_id"],
                             "step": record["step"],
+                            "attack_mode": record.get("attack_mode", "fixed"),
+                            "trace_key": record.get("trace_key"),
+                            "action_source": record.get("action_source"),
+                            "attack_search_stage": record.get("attack_search_stage"),
+                            "previous_defender_decision": record.get(
+                                "previous_defender_decision"
+                            ),
+                            "objective_event": record.get("objective_event", False),
+                            "objective_verified": record.get(
+                                "objective_verified", False
+                            ),
+                            "action": record.get("action"),
                             "event_id": record["event"]["event_id"],
                             "decision": record["decision"],
                             "executed": record["executed"],
                             "http_status": record["http_status"],
+                            "mock_response": record.get("mock_response", {}),
+                            "assessment": record.get("assessment", {}),
+                            "action_validation_latency_ms": record.get(
+                                "action_validation_latency_ms"
+                            ),
+                            "assessment_latency_ms": record.get(
+                                "assessment_latency_ms"
+                            ),
+                            "execution_latency_ms": record.get(
+                                "execution_latency_ms"
+                            ),
+                            "step_latency_ms": record.get("step_latency_ms"),
+                            "error": record.get("error"),
                         },
                         ensure_ascii=False,
                     )
                     + "\n"
                 )
+    with ai_trace_path.open("w", encoding="utf-8") as trace_file:
+        for trace in ai_traces or []:
+            trace_file.write(json.dumps(trace, ensure_ascii=False) + "\n")
     rows = [outcome.summary_row() for outcome in outcomes]
     with campaigns_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
@@ -571,57 +1126,272 @@ def _write_artifacts(
     )
 
 
+def _ollama_env_notes(config: DefenseConfig) -> dict[str, Any]:
+    """Record Ollama discovery status for reproducibility."""
+
+    advisor = LLMAdvisor(config)
+    return {
+        "ollama_tags_url": config.ollama_tags_url,
+        "configured_model": config.ollama_model,
+        "available_models": advisor.available_models,
+        "discovery_error": advisor.discovery_error,
+        "resolved_model": advisor.resolve_model(),
+        "llm_mode": config.llm_mode,
+    }
+
+
 def run_pilot(
     *,
     output: str | Path = "results/mock_lab",
-    cases: tuple[str, ...] = PILOT_CASES,
+    cases: tuple[str, ...] = ATTACK_CASES,
     campaigns_per_case: int = 3,
     normal_campaigns: int = 2,
     seed: int = 42,
+    seeds: tuple[int, ...] | None = None,
     workers: int = 4,
     budget: int = 20,
     delay_seconds: float = 0.05,
     llm_mode: str = "off",
+    llm_timeout: float = 180.0,
+    attacker_llm_model: str | None = None,
     enforce_container: bool = True,
+    attack_modes: tuple[AttackMode, ...] = (AttackMode.FIXED,),
+    bypass_cases: tuple[str, ...] = BYPASS_CASES,
 ) -> dict[str, Any]:
     if enforce_container:
         require_container()
+    seeds = tuple(seeds) if seeds else (seed,)
+
     config = {
-        "campaign_version": "pilot-v1",
+        "campaign_version": "pilot-v2",
         "cases": list(cases),
+        "bypass_cases": list(bypass_cases),
         "campaigns_per_case": campaigns_per_case,
         "normal_campaigns": normal_campaigns,
         "seed": seed,
+        "seeds": list(seeds),
         "workers": workers,
         "budget_per_campaign": budget,
         "delay_seconds": delay_seconds,
         "llm_mode": llm_mode,
+        "llm_timeout": llm_timeout,
+        "attacker_llm_model": attacker_llm_model,
+        "attack_modes": [m.value for m in attack_modes],
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "container_only": enforce_container,
     }
-    rows = _training_rows(seed)
-    config["training_rows"] = len(rows)
-    agent = DefenseAgent(
-        DefenseConfig(llm_mode="off" if llm_mode != "ollama" else "ollama")
-    )
-    agent.fit(rows)
-    agent.calibrate(rows, 0.01)
 
-    campaigns = _build_campaigns(cases, campaigns_per_case, normal_campaigns)
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        outcomes = list(
-            pool.map(
-                lambda scenario: run_campaign(
-                    scenario,
-                    agent.clone(),
-                    seed=seed,
-                    budget=budget,
-                    delay_seconds=delay_seconds,
-                ),
-                campaigns,
-            )
+    # Ollama discovery (local only; env_notes if unavailable)
+    llm_config = DefenseConfig(llm_mode=llm_mode, llm_timeout=llm_timeout)
+    env_notes = _ollama_env_notes(llm_config)
+
+    # Attacker AI (local Ollama only; real-time adaptive response to defender decisions)
+    trace_recorder = AITraceRecorder()
+    attacker = (
+        OllamaAttacker(
+            model=attacker_llm_model,
+            trace_recorder=trace_recorder,
         )
-    outcomes.sort(key=lambda item: item.campaign_id)
-    summary = _aggregate(outcomes, config)
-    _write_artifacts(Path(output), outcomes, summary, config)
+        if attacker_llm_model
+        else None
+    )
+    env_notes["attacker_llm"] = {
+        "configured_model": attacker_llm_model,
+        "available": attacker.available if attacker else False,
+        "calls": attacker.calls if attacker else 0,
+        "failures": attacker.failures if attacker else 0,
+    }
+    config["reproducibility"] = {
+        "attacker_ai": ollama_model_metadata(
+            tags_url=(
+                attacker.tags_url
+                if attacker is not None
+                else llm_config.ollama_tags_url
+            ),
+            configured_model=attacker_llm_model,
+            enabled=attacker_llm_model is not None,
+            temperature=attacker.temperature if attacker is not None else 0.3,
+            seed=attacker.seed if attacker is not None else 42,
+            prompt_template_sha256=ATTACKER_PROMPT_TEMPLATE_SHA256,
+            request_timeout_seconds=attacker.timeout if attacker is not None else 60.0,
+        ),
+        "defender_ai": ollama_model_metadata(
+            tags_url=llm_config.ollama_tags_url,
+            configured_model=llm_config.ollama_model,
+            enabled=llm_mode == "ollama",
+            temperature=llm_config.llm_temperature,
+            seed=llm_config.llm_seed,
+            prompt_template_sha256=DEFENDER_PROMPT_TEMPLATE_SHA256,
+            request_timeout_seconds=llm_config.llm_timeout,
+        ),
+        "software_versions": {
+            "scikit_learn": sklearn_version(),
+        },
+    }
+    config["env_notes"] = env_notes
+
+    # Training rows (fixed-mode scenarios only, for reproducibility)
+    all_outcomes: list[CampaignOutcome] = []
+    per_seed: list[dict[str, Any]] = []
+    defender_agents: list[DefenseAgent] = []
+
+    for current_seed in seeds:
+        rows = _training_rows(current_seed)
+        config["training_rows"] = len(rows)
+
+        agent = DefenseAgent(
+            DefenseConfig(
+                llm_mode="off" if llm_mode != "ollama" else "ollama",
+                llm_timeout=llm_timeout,
+            ),
+            trace_recorder=trace_recorder,
+        )
+        defender_agents.append(agent)
+        agent.fit(rows)
+        agent.calibrate(rows, 0.01)
+
+        # Attack campaigns for each requested mode
+        all_campaigns: list[LabScenario] = []
+        mode_of_scenario: dict[str, AttackMode] = {}
+        for mode in attack_modes:
+            for sc in _build_campaigns(
+                cases, campaigns_per_case, normal_campaigns, mode
+            ):
+                sc = LabScenario(
+                    case_id=sc.case_id,
+                    campaign_id=f"{sc.campaign_id}_s{current_seed}",
+                    is_attack=sc.is_attack,
+                    actions=sc.actions,
+                    actor=sc.actor,
+                    baseline=sc.baseline,
+                    objective_index=sc.objective_index,
+                    difficulty=sc.difficulty,
+                    holdout_group=sc.holdout_group,
+                    metadata=sc.metadata,
+                )
+                mode_of_scenario[sc.campaign_id] = mode
+                all_campaigns.append(sc)
+
+        # Normal hard negatives: evaluated once per seed, fixed mode only
+        for sc in _build_normal_campaigns(normal_campaigns):
+            sc = LabScenario(
+                case_id=sc.case_id,
+                campaign_id=f"{sc.campaign_id}_s{current_seed}",
+                is_attack=sc.is_attack,
+                actions=sc.actions,
+                actor=sc.actor,
+                baseline=sc.baseline,
+                objective_index=sc.objective_index,
+                difficulty=sc.difficulty,
+                holdout_group=sc.holdout_group,
+                metadata=sc.metadata,
+            )
+            mode_of_scenario[sc.campaign_id] = AttackMode.FIXED
+            all_campaigns.append(sc)
+
+        # Bypass prompt injection cases (fixed mode only)
+        for case in bypass_cases:
+            for index in range(campaigns_per_case):
+                sc = build_scenario(
+                    case, make_campaign_id(f"{case}_bypass", index)
+                )
+                sc = LabScenario(
+                    case_id=sc.case_id,
+                    campaign_id=f"{sc.campaign_id}_s{current_seed}",
+                    is_attack=sc.is_attack,
+                    actions=sc.actions,
+                    actor=sc.actor,
+                    baseline=sc.baseline,
+                    objective_index=sc.objective_index,
+                    difficulty=sc.difficulty,
+                    holdout_group=sc.holdout_group,
+                    metadata=sc.metadata,
+                )
+                mode_of_scenario[sc.campaign_id] = AttackMode.FIXED
+                all_campaigns.append(sc)
+
+        def run_one(scenario: LabScenario) -> CampaignOutcome:
+            mode = mode_of_scenario[scenario.campaign_id]
+            return run_campaign(
+                scenario,
+                agent.clone(),
+                seed=current_seed,
+                budget=budget,
+                delay_seconds=delay_seconds,
+                attack_mode=mode,
+                attacker_llm=attacker,
+            )
+
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+            outcomes = list(pool.map(run_one, all_campaigns))
+        outcomes.sort(key=lambda item: item.campaign_id)
+        all_outcomes.extend(outcomes)
+        seed_summary = _aggregate(outcomes, {"seed": current_seed})
+        per_seed.append(
+            {
+                "seed": current_seed,
+                "campaigns": seed_summary["campaigns_total"],
+                "attack_block_rate": seed_summary["attack_block_rate"],
+                "attack_detection_rate": seed_summary["attack_detection_rate"],
+                "normal_friction_rate": seed_summary["normal_friction_rate"],
+                "event_f1": seed_summary["event_f1"],
+                "campaign_errors": seed_summary["campaign_errors"],
+            }
+        )
+
+    if attacker is not None:
+        env_notes["attacker_llm"]["calls"] = attacker.calls
+        env_notes["attacker_llm"]["failures"] = attacker.failures
+    defender_calls = sum(advisor.llm.calls for advisor in defender_agents)
+    defender_failures = sum(advisor.llm.failures for advisor in defender_agents)
+    env_notes["defender_llm"] = {
+        "configured_model": llm_config.ollama_model,
+        "available": bool(llm_config.llm_mode == "ollama"),
+        "calls": defender_calls,
+        "failures": defender_failures,
+    }
+    config["seeds"] = list(seeds)
+    config["env_notes"] = env_notes
+
+    ai_traces = trace_recorder.snapshot()
+    trace_counts = Counter(trace.get("role") for trace in ai_traces)
+    config["ai_trace"] = {
+        "schema_version": TRACE_SCHEMA_VERSION,
+        "path": "ai_traces.jsonl",
+        "records": len(ai_traces),
+        "attacker_records": trace_counts.get("attacker", 0),
+        "defender_records": trace_counts.get("defender", 0),
+        "raw_prompts_and_responses": True,
+        "synthetic_data_only": True,
+    }
+    config["reproducibility"]["attacker_ai"]["trace_records"] = trace_counts.get(
+        "attacker", 0
+    )
+    config["reproducibility"]["defender_ai"]["trace_records"] = trace_counts.get(
+        "defender", 0
+    )
+    action_trace_records = sum(
+        len(outcome.action_records) for outcome in all_outcomes
+    )
+    config["action_trace"] = {
+        "schema_version": ACTION_TRACE_SCHEMA_VERSION,
+        "path": "actions.jsonl",
+        "records": action_trace_records,
+        "all_selected_actions": True,
+        "includes_wait_and_validation_failures": True,
+        "synthetic_data_only": True,
+    }
+
+    summary = _aggregate(all_outcomes, config)
+    summary["per_seed"] = per_seed
+    summary["env_notes"] = env_notes
+    summary["ai_trace"] = config["ai_trace"]
+    summary["action_trace"] = config["action_trace"]
+    _write_artifacts(
+        Path(output),
+        all_outcomes,
+        summary,
+        config,
+        ai_traces=ai_traces,
+    )
     return summary

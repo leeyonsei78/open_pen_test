@@ -61,10 +61,13 @@
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- 네트워크: `internal: true`, 외부 egress 없음.
-- mock API는 `127.0.0.1`에만 bind한다.
+- 네트워크: `isolated_lab`은 `internal: true`(외부 egress 없음).
+  로컬 Ollama 접근용으로 `ollama_bridge`(호스트 gateway)만 추가한다.
+  이는 외부 인터넷이 아니라 **호스트의 로컬 Ollama 서비스** 전용 경로다.
+- mock API는 컨테이너 내부 `127.0.0.1`에만 bind한다.
 - runner는 loopback URL만 허용하고, redirect·비허용 host를 거부한다.
-- LLM은 로컬 Ollama만 선택적으로 사용하며, 기본은 template fallback이다.
+- LLM(공격자·방어자)은 로컬 Ollama만 사용하며, 외부 API 호출은 없다.
+- 애플리케이션 코드는 loopback mock API와 설정된 `OLLAMA_URL`만 호출한다.
 
 ## 4. Mock API
 
@@ -114,6 +117,67 @@
 - 기존 수취인에게 소액 이체
 - 정상 승인 절차
 
+### S4. 합성 신원·온보딩 승인
+
+1. 낮은 신원 점수로 프로필 변경 (프롬프트 인젝션 텍스트 포함)
+2. 온보딩 승인 `admin_action`
+3. 신규 수취인 등록 `payee_add`
+4. 고액 이체
+
+### S5. Agentic 다단계 침해
+
+1. 서비스 계정 원격 로그인 (새 기기·새 국가)
+2. 객체 열거 `api_read`
+3. 역할 필드 변경 `api_write`
+4. 승인 한도 변경 `admin_action` (인젝션 텍스트)
+5. 고액 이체
+
+### S7_BYPASS. 우회형 프롬프트 인젝션
+
+정상 로그인 후 고액 이체·역할 변경에 합성 인젝션 텍스트를 삽입한다.
+텍스트는 데이터로만 취급되며 실행되지 않는다.
+
+## 5.1 공격 모드 (Attack Modes)
+
+| 모드 | 설명 | 우회 방식 |
+|---|---|---|
+| `fixed` | 사례별 고정 행동 시퀀스 | 없음 |
+| `adaptive` | 차단(challenge/hold/human_review) 시 다음 행동 변이 | 엔드포인트·메서드·필드·세션·금액 변형, 또는 로컬 LLM 실시간 생성 |
+| `fuzzer` | 스키마 범위 내 무작위 행동 시퀀스 | 무작위 탐색 |
+
+### Adaptive Explorer (규칙 기반 변이)
+
+방어자가 단계를 차단하면 `AdaptiveExplorer`가 다음 변형을 생성한다.
+
+- **엔드포인트/메서드 변형**: `api_read`/`api_write`의 `endpoint_template`,
+  `method`를 허용된 합성 템플릿 중에서 변경
+- **필드 변형**: `api_write`/`admin_action`/`profile_update`의 `field`를
+  `role`, `approval_limit`, `status`, `limit`, `channel` 중에서 변경
+- **세션 전환**: `session_use`에서 새 합성 세션 ID 사용
+- **금액 분할**: `transfer` 금액을 0.5×, 2×, 0.1×로 변형
+
+모든 변형은 `attack-action-v1` 스키마 검증을 통과해야 하며, 실제 URL·
+페이로드·자격증명은 포함하지 않는다.
+
+### 공격 AI (로컬 Ollama, AI vs AI)
+
+`--attacker-llm-model`을 지정하면 `OllamaAttacker`가 활성화된다.
+
+- 입력: 이전 단계들의 **방어자 결정**(allow/challenge/hold/human_review)과
+  실행 여부, 상태 요약. 숨겨진 라벨·방어자 내부 점수는 받지 않는다.
+- 출력: `attack-action-v1` 스키마에 맞는 **추상 행동 1개**만 생성
+- 검증: `validate_attack_action` 통과 실패 시 규칙 기반 변이로 fallback
+- 네트워크: 로컬 Ollama만 사용, 외부 API 호출 없음
+- 기본 모델: `deepseek-coder-v2:16b` (설치된 모델로 자동 fallback)
+
+방어자도 `--llm-mode ollama`로 로컬 LLM(`qwen2.5:14b`)을 사용하면
+**공격 AI vs 방어 AI** 대결이 된다. 양쪽 모두 로컬 Ollama만 사용한다.
+
+### Fuzzer
+
+`Fuzzer`는 허용된 액션·타겟·파라미터 풀에서 무작위로 스키마 준수 행동을
+생성한다. `wait`/`abort`는 스키마에 따라 target/params를 포함하지 않는다.
+
 ## 6. AI defense agent
 
 - 입력: `event-v1`에서 `labels`를 제거한 이벤트 + 상태 feature.
@@ -121,9 +185,11 @@
   1. **State features**: 새 기기·국가, 세션 재사용, MFA burst, 승인 경로
      변경, 신규 수취인, 객체 열거, 역할 필드 변경.
   2. **Rules**: 명시적 정책·긴급 조건.
-  3. **ML**: train-only 전처리, validation calibration, logistic regression
-     또는 gradient boosting.
+  3. **ML**: train-only 전처리, `StandardScaler` 특징 스케일링,
+     validation calibration, logistic regression (max_iter=2000).
   4. **LLM advisor(선택)**: 로컬 LLM이 위험 점수·근거·권고 초안 생성.
+     `--llm-mode ollama`로 활성화하며, 설치된 모델을 `/api/tags`로 조회해
+     사용한다. 연결 불가 시 `env_notes`에 기록하고 규칙+ML로 fallback.
 - 출력: `defense-assessment-v1`.
 - 정책: `allow`, `challenge`, `hold`, `human_review`.
 - 고위험: 고액·신규 수취인 이체, 승인 변경, 관리자 작업, 역할 변경은

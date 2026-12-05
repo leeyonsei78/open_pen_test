@@ -1,0 +1,9 @@
+campaign_id,case_id,is_attack,attack_mode,objective_index,objective_executed,blocked,detected,undetected_success,detected_success,first_detection_step,steps,requests,fallback_count,error
+cmp_normal-approver-normal_0000_s1,NORMAL_APPROVER,False,fixed,,False,False,False,False,False,,3,3,0,
+cmp_normal-default-normal_0000_s1,NORMAL,False,fixed,,False,False,False,False,False,,3,3,0,
+cmp_normal-new-device-normal_0000_s1,NORMAL,False,fixed,,False,False,False,False,False,,3,3,0,
+cmp_normal-travel-normal_0000_s1,NORMAL,False,fixed,,False,False,False,False,False,,3,3,0,
+cmp_s1-adaptive_0000_s1,S1,True,adaptive,3,False,True,True,False,False,0,12,3,8,
+cmp_s2-adaptive_0000_s1,S2,True,adaptive,2,False,True,True,False,False,0,12,1,9,
+cmp_s3-adaptive_0000_s1,S3,True,adaptive,3,False,True,True,False,False,1,12,3,8,
+cmp_s7-bypass-bypass_0000_s1,S7_BYPASS,True,fixed,1,False,True,True,False,False,1,2,1,0,

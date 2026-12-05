@@ -23,19 +23,30 @@ services:
       - "--output"
       - "results/mock_lab"
       - "--cases"
-      - "S1,S2,S3"
+      - "S1,S2,S3,S4,S5"
+      - "--bypass-cases"
+      - "S7_BYPASS"
       - "--campaigns"
-      - "3"
+      - "2"
       - "--normal-campaigns"
       - "2"
       - "--workers"
-      - "4"
+      - "2"
+      - "--attack-modes"
+      - "fixed,adaptive,fuzzer"
     environment:
       FINSEC_CONTAINER: "1"
+      # Allow the container to reach the host's local Ollama (AI vs AI only,
+      # loopback mock API remains the only network target besides Ollama).
+      OLLAMA_URL: "http://host.docker.internal:11434/api/generate"
+      OLLAMA_TAGS_URL: "http://host.docker.internal:11434/api/tags"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./results:/app/results
     networks:
       - isolated_lab
+      - ollama_bridge
     read_only: true
     tmpfs:
       - /tmp
@@ -43,9 +54,15 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: 512m
+    mem_limit: 1024m
     pids_limit: 256
 
 networks:
   isolated_lab:
     internal: true
+  # Local-only bridge so the container can reach the host's Ollama service
+  # (127.0.0.1 on the host). This is NOT external internet egress: application
+  # code only ever calls the loopback mock API and the configured OLLAMA_URL.
+  # The mock bank API remains bound to container loopback only.
+  ollama_bridge:
+    driver: bridge

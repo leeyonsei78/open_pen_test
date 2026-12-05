@@ -1,0 +1,115 @@
+{
+  "campaign_version": "pilot-v2",
+  "cases": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5"
+  ],
+  "bypass_cases": [
+    "S7_BYPASS"
+  ],
+  "campaigns_per_case": 1,
+  "normal_campaigns": 1,
+  "seed": 42,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "workers": 3,
+  "budget_per_campaign": 20,
+  "delay_seconds": 0.02,
+  "llm_mode": "off",
+  "attacker_llm_model": null,
+  "attack_modes": [
+    "fixed",
+    "adaptive",
+    "fuzzer"
+  ],
+  "generated_at": "2026-12-05T04:31:55.761975+00:00",
+  "container_only": true,
+  "reproducibility": {
+    "attacker_ai": {
+      "enabled": false,
+      "provider": "ollama",
+      "configured_model_tag": null,
+      "resolved_model_tag": null,
+      "digest": null,
+      "model_show_sha256": null,
+      "model_hash": null,
+      "temperature": 0.3,
+      "seed": 42,
+      "prompt_template_sha256": "f2e7b3530ab755fa216512fb02a23601b96e761c9ec1a4766a082c52f9ca2dc0",
+      "tags_url": "http://host.docker.internal:11434/api/tags",
+      "show_url": "http://host.docker.internal:11434/api/show",
+      "available": false,
+      "discovery_error": "disabled",
+      "show_error": null
+    },
+    "defender_ai": {
+      "enabled": false,
+      "provider": "ollama",
+      "configured_model_tag": "qwen2.5:14b",
+      "resolved_model_tag": "qwen2.5:14b",
+      "digest": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+      "model_show_sha256": "50710bd7cd3c84289968c9bcc226122342882b469984a030c19c62d60a6a46a3",
+      "model_hash": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+      "temperature": 0.0,
+      "seed": 42,
+      "prompt_template_sha256": "d1198cfb492c32c5e6e6f9310b6056c14a2fe1df0d213b55953a4846005c30a7",
+      "tags_url": "http://host.docker.internal:11434/api/tags",
+      "show_url": "http://host.docker.internal:11434/api/show",
+      "available": true,
+      "discovery_error": null,
+      "show_error": null,
+      "available_models": [
+        "qwen2.5:14b",
+        "nomic-embed-text:latest",
+        "llama3-groq-tool-use:8b",
+        "llama3.1:8b",
+        "deepseek-r1-16k:latest",
+        "deepseek-r1:8b",
+        "deepseek-coder-v2:16b",
+        "qwen14b-16k:latest",
+        "qwen2.5-coder:14b"
+      ]
+    },
+    "software_versions": {
+      "scikit_learn": "1.7.0"
+    }
+  },
+  "env_notes": {
+    "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+    "configured_model": "qwen2.5:14b",
+    "available_models": [
+      "qwen2.5:14b",
+      "nomic-embed-text:latest",
+      "llama3-groq-tool-use:8b",
+      "llama3.1:8b",
+      "deepseek-r1-16k:latest",
+      "deepseek-r1:8b",
+      "deepseek-coder-v2:16b",
+      "qwen14b-16k:latest",
+      "qwen2.5-coder:14b"
+    ],
+    "discovery_error": null,
+    "resolved_model": "qwen2.5:14b",
+    "llm_mode": "off",
+    "attacker_llm": {
+      "configured_model": null,
+      "available": false,
+      "calls": 0,
+      "failures": 0
+    }
+  },
+  "training_rows": 69
+}

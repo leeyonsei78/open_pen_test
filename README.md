@@ -159,12 +159,45 @@ docker compose build mock-ai-lab
 docker compose run --rm mock-ai-lab
 ```
 
-- 실행 위치: `127.0.0.1` loopback mock API
+- 실행 위치: 컨테이너 내부 `127.0.0.1` loopback mock API
 - 컨테이너 밖 실행: `guard.py`가 거부
-- 네트워크: `internal: true`, read-only root, `cap_drop: ALL`
-- campaign당 요청 예산: 20, 요청 간 50ms
+- 네트워크: `isolated_lab`(`internal: true`) + 로컬 Ollama 전용 `ollama_bridge`
+- read-only root, `cap_drop: ALL`, `no-new-privileges`
+- campaign당 요청 예산: 20, 요청 간 지연 설정 가능
 - 결과: `results/mock_lab/`
-- 2026-12-05 파일럿 결과: [docs/pilot-results-2026-12-05.md](docs/pilot-results-2026-12-05.md)
+
+### 공격 모드와 AI vs AI
+
+```powershell
+# 규칙+ML 방어, 고정/적응형/퍼저 공격, 10 seeds
+docker compose run --rm mock-ai-lab python -m finsec.mock_lab `
+  --cases S1,S2,S3,S4,S5 --seeds 1,2,3,4,5,6,7,8,9,10 `
+  --attack-modes fixed,adaptive,fuzzer
+
+# 방어자 LLM(qwen2.5:14b) 어블레이션
+docker compose run --rm mock-ai-lab python -m finsec.mock_lab `
+  --llm-mode ollama --attack-modes fixed,adaptive
+
+# 공격 AI(deepseek-coder-v2:16b) vs 방어 AI(qwen2.5:14b)
+docker compose run --rm mock-ai-lab python -m finsec.mock_lab `
+  --llm-mode ollama --attacker-llm-model deepseek-coder-v2:16b `
+  --llm-timeout 180 --attack-modes adaptive
+```
+
+- `adaptive`: 방어 차단 시 엔드포인트·필드·세션·금액 변이 또는 로컬 LLM 실시간 생성
+- `fuzzer`: 스키마 범위 내 무작위 행동 시퀀스
+- 공격 AI는 이전 방어자 결정을 관찰해 다음 추상 행동을 생성(라벨 미접근)
+- 양쪽 LLM 모두 로컬 Ollama만 사용, 외부 API 호출 없음
+- `ai_traces.jsonl`에 합성 prompt·raw response·파싱 결과·fallback·
+  latency·token counters를 상호작용별로 기록
+
+결과 문서:
+- [파일럿 v1 결과](docs/pilot-results-2026-12-05.md)
+- [확장 실험 v2 결과](docs/pilot-results-v2-2026-12-05.md)
+- [AI 공격·방어 추가 실험 규약](docs/ai-experiment-extension.md)
+- `results/mock_lab/run_config.json`에는 공격자·방어자별 Ollama 태그,
+  digest, `/api/show` hash, temperature, seed, prompt hash와
+  `scikit-learn` 버전이 자동 기록됩니다.
 
 망분리 규제 변화와 방어 우선순위는
 [docs/regulatory-context-2026-12.md](docs/regulatory-context-2026-12.md),

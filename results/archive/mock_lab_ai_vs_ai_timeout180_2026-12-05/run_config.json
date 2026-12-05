@@ -1,0 +1,133 @@
+{
+  "campaign_version": "pilot-v2",
+  "cases": [
+    "S1",
+    "S2",
+    "S3"
+  ],
+  "bypass_cases": [
+    "S7_BYPASS"
+  ],
+  "campaigns_per_case": 1,
+  "normal_campaigns": 1,
+  "seed": 42,
+  "seeds": [
+    1
+  ],
+  "workers": 1,
+  "budget_per_campaign": 20,
+  "delay_seconds": 0.02,
+  "llm_mode": "ollama",
+  "llm_timeout": 180.0,
+  "attacker_llm_model": "deepseek-coder-v2:16b",
+  "attack_modes": [
+    "adaptive"
+  ],
+  "generated_at": "2026-12-05T05:38:08.477242+00:00",
+  "container_only": true,
+  "reproducibility": {
+    "attacker_ai": {
+      "enabled": true,
+      "provider": "ollama",
+      "configured_model_tag": "deepseek-coder-v2:16b",
+      "resolved_model_tag": "deepseek-coder-v2:16b",
+      "digest": "63fb193b3a9b4322a18e8c6b250ca2e70a5ff531e962dbf95ba089b2566f2fa5",
+      "model_show_sha256": "bbf9df7da7117d096fb6f229ed5a2af91422dcf01131197b70a30094f314149d",
+      "model_hash": "63fb193b3a9b4322a18e8c6b250ca2e70a5ff531e962dbf95ba089b2566f2fa5",
+      "temperature": 0.3,
+      "seed": 42,
+      "prompt_template_sha256": "f2e7b3530ab755fa216512fb02a23601b96e761c9ec1a4766a082c52f9ca2dc0",
+      "request_timeout_seconds": 60.0,
+      "tags_url": "http://host.docker.internal:11434/api/tags",
+      "show_url": "http://host.docker.internal:11434/api/show",
+      "available": true,
+      "discovery_error": null,
+      "show_error": null,
+      "available_models": [
+        "qwen2.5:14b",
+        "nomic-embed-text:latest",
+        "llama3-groq-tool-use:8b",
+        "llama3.1:8b",
+        "deepseek-r1-16k:latest",
+        "deepseek-r1:8b",
+        "deepseek-coder-v2:16b",
+        "qwen14b-16k:latest",
+        "qwen2.5-coder:14b"
+      ],
+      "trace_records": 26
+    },
+    "defender_ai": {
+      "enabled": true,
+      "provider": "ollama",
+      "configured_model_tag": "qwen2.5:14b",
+      "resolved_model_tag": "qwen2.5:14b",
+      "digest": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+      "model_show_sha256": "50710bd7cd3c84289968c9bcc226122342882b469984a030c19c62d60a6a46a3",
+      "model_hash": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+      "temperature": 0.0,
+      "seed": 42,
+      "prompt_template_sha256": "d1198cfb492c32c5e6e6f9310b6056c14a2fe1df0d213b55953a4846005c30a7",
+      "request_timeout_seconds": 180.0,
+      "tags_url": "http://host.docker.internal:11434/api/tags",
+      "show_url": "http://host.docker.internal:11434/api/show",
+      "available": true,
+      "discovery_error": null,
+      "show_error": null,
+      "available_models": [
+        "qwen2.5:14b",
+        "nomic-embed-text:latest",
+        "llama3-groq-tool-use:8b",
+        "llama3.1:8b",
+        "deepseek-r1-16k:latest",
+        "deepseek-r1:8b",
+        "deepseek-coder-v2:16b",
+        "qwen14b-16k:latest",
+        "qwen2.5-coder:14b"
+      ],
+      "trace_records": 50
+    },
+    "software_versions": {
+      "scikit_learn": "1.7.0"
+    }
+  },
+  "env_notes": {
+    "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+    "configured_model": "qwen2.5:14b",
+    "available_models": [
+      "qwen2.5:14b",
+      "nomic-embed-text:latest",
+      "llama3-groq-tool-use:8b",
+      "llama3.1:8b",
+      "deepseek-r1-16k:latest",
+      "deepseek-r1:8b",
+      "deepseek-coder-v2:16b",
+      "qwen14b-16k:latest",
+      "qwen2.5-coder:14b"
+    ],
+    "discovery_error": null,
+    "resolved_model": "qwen2.5:14b",
+    "llm_mode": "ollama",
+    "attacker_llm": {
+      "configured_model": "deepseek-coder-v2:16b",
+      "available": true,
+      "calls": 26,
+      "failures": 11
+    },
+    "defender_llm": {
+      "configured_model": "qwen2.5:14b",
+      "available": true,
+      "calls": 50,
+      "failures": 50
+    }
+  },
+  "training_rows": 69,
+  "ai_trace": {
+    "schema_version": "ai-interaction-v1",
+    "path": "ai_traces.jsonl",
+    "records": 76,
+    "attacker_records": 26,
+    "defender_records": 50,
+    "raw_prompts_and_responses": true,
+    "synthetic_data_only": true
+  }
+}

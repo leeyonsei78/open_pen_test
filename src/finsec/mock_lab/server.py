@@ -239,6 +239,9 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
             if method == "POST" and path == "/admin/approval":
                 self._approval()
                 return
+            if method == "POST" and path == "/payees":
+                self._payee_add()
+                return
             if path.startswith("/accounts/"):
                 account_id = path.rsplit("/", 1)[-1]
                 if method == "GET":
@@ -452,6 +455,35 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
                     "path_changed": bool(body.get("path_changed")),
                     "synthetic": True,
                 },
+            )
+
+        def _payee_add(self) -> None:
+            username = self._session_user()
+            body = self._body()
+            if username is None:
+                server.state.record(
+                    method="POST", path="/payees", user=None, status=401
+                )
+                self._send(401, {"error": "missing_session"})
+                return
+            payee_id = str(body.get("payee_id", ""))
+            if not payee_id.startswith("payee_"):
+                server.state.record(
+                    method="POST", path="/payees", user=username, status=400
+                )
+                self._send(400, {"error": "invalid_payee_id"})
+                return
+            with server.state.lock:
+                server.state.payees[payee_id] = {
+                    "owner": username,
+                    "new": True,
+                }
+            server.state.record(
+                method="POST", path="/payees", user=username, status=200
+            )
+            self._send(
+                200,
+                {"status": "payee_added", "payee_id": payee_id, "synthetic": True},
             )
 
         def _transfer(self) -> None:
