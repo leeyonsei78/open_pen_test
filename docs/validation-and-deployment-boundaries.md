@@ -69,6 +69,12 @@ python -m finsec.mock_lab.portal --results-root results
 docker compose --profile portal up --build portal
 ```
 
+Docker portal의 개요 화면에는 `기본 공격`, `미지 공격·low-and-slow`,
+`적응형 공격 탐색` 버튼이 있다. 버튼은 외부 입력을 받지 않고 사전 정의된
+합성 profile 하나만 실행하며, 한 번에 하나의 profile만 허용한다. 호스트에서
+직접 실행한 Python portal은 결과 모니터링 전용이고, 버튼으로 실험을 시작하려면
+Docker portal을 사용한다.
+
 LLM matrix는 위 실행에서 `--llm-mode ollama`와 사전 설치한 로컬 모델을
 명시해 별도로 수행한다. 모델이 없거나 schema/fallback이 발생하면 해당
 결과를 순수 LLM 성능으로 보고하지 않는다.

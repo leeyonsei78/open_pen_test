@@ -135,7 +135,7 @@ services:
     ports:
       - "127.0.0.1:8765:8765"
     volumes:
-      - ./results:/app/results:ro
+      - ./results:/app/results
     # Docker internal networks cannot publish a host port on some engines.
     # The portal has no outbound client code and is still host-loopback mapped.
     networks: [portal_host]
