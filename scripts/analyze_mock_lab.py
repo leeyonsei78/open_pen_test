@@ -192,6 +192,12 @@ def analyze(input_dir: Path) -> dict[str, Any]:
             "llm_mode": config.get("llm_mode"),
             "attacker_llm_model": config.get("attacker_llm_model"),
             "llm_timeout": config.get("llm_timeout"),
+            "llm_gate_mode": config.get("llm_gate_mode"),
+            "llm_boundary_margin": config.get("llm_boundary_margin"),
+            "llm_placement": config.get("llm_placement"),
+            "training_cases": config.get("training_cases"),
+            "time_regime": config.get("time_regime"),
+            "service_topology": config.get("service_topology"),
             "action_trace": config.get("action_trace"),
             "ai_trace": config.get("ai_trace"),
         },
@@ -213,6 +219,11 @@ def analyze(input_dir: Path) -> dict[str, Any]:
         },
         "attacker_ai": attacker,
         "defender_ai": defender,
+        "holdout_breakdown": summary.get("holdout_breakdown", {}),
+        "scenario_breakdown": summary.get("scenario_breakdown", {}),
+        "subgroup_breakdown": summary.get("subgroup_breakdown", {}),
+        "confidence_intervals": summary.get("confidence_intervals", {}),
+        "evaluation_contract": summary.get("evaluation_contract", {}),
         "attack_behavior": {
             "action_trace_records": len(actions_log),
             "action_statuses": dict(
@@ -254,6 +265,21 @@ def _markdown(report: dict[str, Any]) -> str:
         lines.append(f"| {key} | {value} |")
     lines.extend(
         [
+            "",
+            "## Holdout·subgroup·신뢰구간",
+            "",
+            "```json",
+            json.dumps(
+                {
+                    "holdout_breakdown": report["holdout_breakdown"],
+                    "subgroup_breakdown": report["subgroup_breakdown"],
+                    "confidence_intervals": report["confidence_intervals"],
+                    "evaluation_contract": report["evaluation_contract"],
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            "```",
             "",
             "## AI latency와 fallback",
             "",

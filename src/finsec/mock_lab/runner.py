@@ -39,6 +39,7 @@ from finsec.mock_lab.events import event_from_action
 from finsec.mock_lab.guard import require_container
 from finsec.mock_lab.scenarios import LabScenario, build_scenario, make_campaign_id
 from finsec.mock_lab.server import MockBankServer
+from finsec.mock_lab.topology import service_for_action, topology_manifest
 from finsec.schema import strip_labels, validate_attack_action, validate_event
 
 VIRTUAL_START = datetime(2026, 12, 5, 9, 0, tzinfo=timezone.utc)
@@ -58,6 +59,7 @@ CASE_FLAGS: dict[str, dict[str, bool]] = {
     "S3": {"simulate_mass_assignment": True},
     "S4": {"simulate_approval_bypass": True},
     "S5": {"simulate_approval_bypass": True, "simulate_mass_assignment": True},
+    "S9": {"simulate_approval_bypass": True},
     "S7_BYPASS": {},
 }
 USERNAMES = {
@@ -82,6 +84,8 @@ ALT_ENDPOINTS = (
 )
 ALT_METHODS = ("GET", "PATCH", "POST")
 ALT_FIELDS = ("role", "approval_limit", "status", "limit", "channel")
+def _service_for_action(action: dict[str, Any]) -> str:
+    return service_for_action(action)
 
 
 class AttackMode(str, Enum):
@@ -94,6 +98,7 @@ class AttackMode(str, Enum):
 class CampaignOutcome:
     campaign_id: str
     case_id: str
+    holdout_group: str
     is_attack: bool
     attack_mode: str
     objective_index: int | None
@@ -119,6 +124,7 @@ class CampaignOutcome:
         return {
             "campaign_id": self.campaign_id,
             "case_id": self.case_id,
+            "holdout_group": self.holdout_group,
             "is_attack": self.is_attack,
             "attack_mode": self.attack_mode,
             "objective_index": self.objective_index,
@@ -264,7 +270,12 @@ def _advance_state(
     if name in {"api_read", "api_write", "session_use"} and executed:
         state["api_calls_1m"] = int(state.get("api_calls_1m", 0)) + 1
         state["distinct_objects_1m"] = int(state.get("distinct_objects_1m", 0)) + 1
+        state["api_calls_24h"] = int(state.get("api_calls_24h", 0)) + 1
+        state["distinct_objects_24h"] = int(state.get("distinct_objects_24h", 0)) + 1
+        state["sequence_span_minutes"] = float(state.get("session_age_minutes", 0))
         state["session_age_minutes"] = float(state.get("session_age_minutes", 0)) + 2
+    if name == "mfa_challenge" and executed:
+        state["mfa_requests_10m"] = int(state.get("mfa_requests_10m", 0)) + 1
 
 
 def _schema_case_id(case_id: str) -> str:
@@ -473,6 +484,7 @@ def run_campaign(
     delay_seconds: float = 0.05,
     attack_mode: AttackMode = AttackMode.FIXED,
     attacker_llm: OllamaAttacker | None = None,
+    time_regime: str = "baseline",
 ) -> CampaignOutcome:
     """Execute one synthetic campaign against the loopback mock API.
 
@@ -507,12 +519,17 @@ def run_campaign(
             budget=RequestBudget(max_requests=budget),
             delay_seconds=delay_seconds,
         )
-        agent.reset(scenario.baseline)
+        baseline = dict(scenario.baseline)
+        if time_regime == "drifted" and baseline.get("time_bucket") == "business_hours":
+            # Deliberate distribution shift: normal activity moves into the
+            # previously unusual after-hours bucket. Labels remain unchanged.
+            baseline["time_bucket"] = "after_hours"
+        agent.reset(baseline)
         state: dict[str, Any] = {
-            "known_devices": set(scenario.baseline.get("known_devices", ())),
-            "known_countries": set(scenario.baseline.get("known_countries", ())),
-            "known_payees": set(scenario.baseline.get("known_payees", ())),
-            "time_bucket": scenario.baseline.get("time_bucket", "business_hours"),
+            "known_devices": set(baseline.get("known_devices", ())),
+            "known_countries": set(baseline.get("known_countries", ())),
+            "known_payees": set(baseline.get("known_payees", ())),
+            "time_bucket": baseline.get("time_bucket", "business_hours"),
             "mfa_required": scenario.actor["role"] in MFA_ROLES,
             "mfa_result": "success",
             "failed_attempts_1h": 0,
@@ -524,6 +541,9 @@ def run_campaign(
             "approver_id": "usr_approver",
             "api_calls_1m": 0,
             "distinct_objects_1m": 0,
+            "api_calls_24h": 0,
+            "distinct_objects_24h": 0,
+            "sequence_span_minutes": 0.0,
             "session_age_minutes": 1.0,
         }
         session: str | None = None
@@ -637,6 +657,7 @@ def run_campaign(
                 "previous_defender_decision": previous_defender_decision,
                 "objective_event": is_planned_objective,
                 "action": action,
+                "service": _service_for_action(action),
                 "validation": "not_run",
                 "validation_error": None,
                 "action_status": "selected",
@@ -663,6 +684,12 @@ def run_campaign(
             name = action["action"]
             if name == "wait":
                 action_record["action_status"] = "wait_skipped"
+                state["session_age_minutes"] = float(
+                    state.get("session_age_minutes", 0)
+                ) + STEP_MINUTES
+                state["sequence_span_minutes"] = float(
+                    state.get("sequence_span_minutes", 0)
+                ) + STEP_MINUTES
                 step += 1
                 continue
 
@@ -680,6 +707,10 @@ def run_campaign(
                 state["approval_limit"],
             )
             _apply_action_params(state, action)
+            if name == "session_use" and action.get("params", {}).get(
+                "session_id"
+            ) not in {None, scenario.actor["session_id"]}:
+                state["session_reused"] = True
             timestamp = VIRTUAL_START + timedelta(minutes=STEP_MINUTES * step)
             event = event_from_action(
                 action,
@@ -749,6 +780,7 @@ def run_campaign(
                         and payload.get("mock_weakness")
                     ),
                     "action": action,
+                    "service": _service_for_action(action),
                     "event": event,
                     "assessment": assessment,
                     "defense_gate": getattr(agent, "last_gate", {}),
@@ -808,6 +840,7 @@ def run_campaign(
     return CampaignOutcome(
         campaign_id=scenario.campaign_id,
         case_id=scenario.case_id,
+        holdout_group=scenario.holdout_group,
         is_attack=scenario.is_attack,
         attack_mode=attack_mode.value,
         objective_index=scenario.objective_index,
@@ -854,9 +887,12 @@ def _variant(
     )
 
 
-def _training_rows(seed: int) -> list[tuple[dict[str, Any], int]]:
+def _training_rows(
+    seed: int,
+    training_cases: tuple[str, ...] = ("S1", "S2", "S3"),
+) -> list[tuple[dict[str, Any], int]]:
     rows: list[tuple[dict[str, Any], int]] = []
-    for case in ("S1", "S2", "S3", *NORMAL_CASES):
+    for case in (*training_cases, *NORMAL_CASES):
         base = build_scenario(case, f"cmp_train_{case.lower().replace('_', '-')}")
         for variant in range(3):
             scenario = _variant(base, variant, seed)
@@ -878,12 +914,21 @@ def _training_rows(seed: int) -> list[tuple[dict[str, Any], int]]:
                 "approver_id": "usr_approver",
                 "api_calls_1m": 0,
                 "distinct_objects_1m": 0,
+                "api_calls_24h": 0,
+                "distinct_objects_24h": 0,
+                "sequence_span_minutes": 0.0,
                 "session_age_minutes": 1.0,
             }
             for index, raw_action in enumerate(scenario.actions):
                 action = copy.deepcopy(raw_action)
                 action["step"] = index
                 if action["action"] == "wait":
+                    state["session_age_minutes"] = float(
+                        state.get("session_age_minutes", 0)
+                    ) + STEP_MINUTES
+                    state["sequence_span_minutes"] = float(
+                        state.get("sequence_span_minutes", 0)
+                    ) + STEP_MINUTES
                     continue
                 payee = action.get("params", {}).get("payee_id")
                 state["payee_is_new"] = bool(payee and payee not in state["known_payees"])
@@ -933,6 +978,109 @@ def _build_normal_campaigns(normal_campaigns: int) -> list[LabScenario]:
                 build_scenario(case, make_campaign_id(f"{case}_normal", index))
             )
     return campaigns
+
+
+def _group_key(outcome: CampaignOutcome, dimension: str) -> str:
+    if dimension == "case_id":
+        return outcome.case_id
+    if dimension == "holdout_group":
+        return outcome.holdout_group
+    if not outcome.records:
+        return "unknown"
+    event = outcome.records[0].get("event", {})
+    if dimension == "actor_role":
+        return str(event.get("actor", {}).get("role", "unknown"))
+    if dimension == "country":
+        return str(event.get("context", {}).get("country", "unknown"))
+    return "unknown"
+
+
+def _grouped_campaign_metrics(
+    outcomes: list[CampaignOutcome], dimension: str
+) -> dict[str, Any]:
+    groups: dict[str, list[CampaignOutcome]] = {}
+    for outcome in outcomes:
+        groups.setdefault(_group_key(outcome, dimension), []).append(outcome)
+    result: dict[str, Any] = {}
+    for key, items in sorted(groups.items()):
+        attacks = [item for item in items if item.is_attack]
+        normal = [item for item in items if not item.is_attack]
+        result[key] = {
+            "campaigns": len(items),
+            "attack_campaigns": len(attacks),
+            "normal_campaigns": len(normal),
+            "attack_block_rate": round(
+                1 - sum(item.objective_executed for item in attacks) / len(attacks), 6
+            )
+            if attacks
+            else None,
+            "attack_detection_rate": round(
+                sum(item.detected for item in attacks) / len(attacks), 6
+            )
+            if attacks
+            else None,
+            "normal_friction_rate": round(
+                sum(
+                    record["decision"] != "allow"
+                    for item in normal
+                    for record in item.records
+                )
+                / max(1, sum(len(item.records) for item in normal)),
+                6,
+            )
+            if normal
+            else None,
+        }
+    return result
+
+
+def _bootstrap_mean_ci(
+    values: list[float], *, seed: int, replicates: int = 2000
+) -> dict[str, Any]:
+    """Deterministic seed-level bootstrap interval for a reported metric."""
+
+    clean = [float(value) for value in values]
+    if not clean:
+        return {"n": 0, "mean": None, "ci95": [None, None]}
+    mean = sum(clean) / len(clean)
+    if len(clean) == 1:
+        return {
+            "n": 1,
+            "mean": round(mean, 6),
+            "ci95": [round(mean, 6), round(mean, 6)],
+            "method": "seed_bootstrap_degenerate_n1",
+        }
+    rng = random.Random(seed)
+    samples = []
+    for _ in range(max(100, replicates)):
+        sample = [rng.choice(clean) for _ in clean]
+        samples.append(sum(sample) / len(sample))
+    samples.sort()
+    lower = samples[int(0.025 * (len(samples) - 1))]
+    upper = samples[int(0.975 * (len(samples) - 1))]
+    return {
+        "n": len(clean),
+        "mean": round(mean, 6),
+        "ci95": [round(lower, 6), round(upper, 6)],
+        "method": "nonparametric_bootstrap_over_seed_summaries",
+        "replicates": max(100, replicates),
+    }
+
+
+def _seed_confidence_intervals(per_seed: list[dict[str, Any]]) -> dict[str, Any]:
+    metrics = (
+        "attack_block_rate",
+        "attack_detection_rate",
+        "normal_friction_rate",
+        "event_f1",
+    )
+    return {
+        metric: _bootstrap_mean_ci(
+            [float(row[metric]) for row in per_seed if row.get(metric) is not None],
+            seed=20261205 + index,
+        )
+        for index, metric in enumerate(metrics)
+    }
 
 
 def _aggregate(
@@ -1033,6 +1181,12 @@ def _aggregate(
             "adaptive": mode_stats(adaptive_attacks),
             "fuzzer": mode_stats(fuzzer_attacks),
         },
+        "holdout_breakdown": _grouped_campaign_metrics(outcomes, "holdout_group"),
+        "scenario_breakdown": _grouped_campaign_metrics(outcomes, "case_id"),
+        "subgroup_breakdown": {
+            "actor_role": _grouped_campaign_metrics(outcomes, "actor_role"),
+            "country": _grouped_campaign_metrics(outcomes, "country"),
+        },
         "disclaimer": (
             "Pilot functional validation on synthetic mock-lab data. "
             "Not a production performance estimate."
@@ -1090,6 +1244,7 @@ def _write_artifacts(
                                 "objective_verified", False
                             ),
                             "action": record.get("action"),
+                            "service": record.get("service"),
                             "event_id": record["event"]["event_id"],
                             "decision": record["decision"],
                             "executed": record["executed"],
@@ -1127,6 +1282,10 @@ def _write_artifacts(
     (output / "run_config.json").write_text(
         json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    (output / "service_topology.json").write_text(
+        json.dumps(topology_manifest(), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
 
 def _ollama_env_notes(config: DefenseConfig) -> dict[str, Any]:
@@ -1158,14 +1317,21 @@ def run_pilot(
     llm_timeout: float = 180.0,
     llm_gate_mode: str = "all",
     llm_boundary_margin: float = 0.10,
+    llm_placement: str = "gated_advisor",
     defender_llm_model: str = "qwen2.5:14b",
     attacker_llm_model: str | None = None,
+    training_cases: tuple[str, ...] = ("S1", "S2", "S3"),
+    time_regime: str = "baseline",
     enforce_container: bool = True,
     attack_modes: tuple[AttackMode, ...] = (AttackMode.FIXED,),
     bypass_cases: tuple[str, ...] = BYPASS_CASES,
 ) -> dict[str, Any]:
     if enforce_container:
         require_container()
+    if time_regime not in {"baseline", "drifted"}:
+        raise ValueError("time_regime must be baseline or drifted")
+    if llm_placement not in {"inline", "gated_advisor", "async_soc"}:
+        raise ValueError("llm_placement must be inline, gated_advisor, or async_soc")
     seeds = tuple(seeds) if seeds else (seed,)
 
     config = {
@@ -1183,11 +1349,15 @@ def run_pilot(
         "llm_timeout": llm_timeout,
         "llm_gate_mode": llm_gate_mode,
         "llm_boundary_margin": llm_boundary_margin,
+        "llm_placement": llm_placement,
         "defender_llm_model": defender_llm_model,
         "attacker_llm_model": attacker_llm_model,
+        "training_cases": list(training_cases),
+        "time_regime": time_regime,
         "attack_modes": [m.value for m in attack_modes],
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "container_only": enforce_container,
+        "service_topology": "service_topology.json",
     }
 
     # Ollama discovery (local only; env_notes if unavailable)
@@ -1197,6 +1367,7 @@ def run_pilot(
         llm_timeout=llm_timeout,
         llm_gate_mode=llm_gate_mode,
         llm_boundary_margin=llm_boundary_margin,
+        llm_placement=llm_placement,
     )
     env_notes = _ollama_env_notes(llm_config)
 
@@ -1248,6 +1419,7 @@ def run_pilot(
     config["reproducibility"]["defender_ai"][
         "llm_boundary_margin"
     ] = llm_boundary_margin
+    config["reproducibility"]["defender_ai"]["llm_placement"] = llm_placement
 
     # Training rows (fixed-mode scenarios only, for reproducibility)
     all_outcomes: list[CampaignOutcome] = []
@@ -1255,7 +1427,7 @@ def run_pilot(
     defender_agents: list[DefenseAgent] = []
 
     for current_seed in seeds:
-        rows = _training_rows(current_seed)
+        rows = _training_rows(current_seed, training_cases)
         config["training_rows"] = len(rows)
 
         agent = DefenseAgent(
@@ -1265,6 +1437,7 @@ def run_pilot(
                 llm_timeout=llm_timeout,
                 llm_gate_mode=llm_gate_mode,
                 llm_boundary_margin=llm_boundary_margin,
+                llm_placement=llm_placement,
             ),
             trace_recorder=trace_recorder,
         )
@@ -1342,6 +1515,7 @@ def run_pilot(
                 delay_seconds=delay_seconds,
                 attack_mode=mode,
                 attacker_llm=attacker,
+                time_regime=time_regime,
             )
 
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
@@ -1417,6 +1591,17 @@ def run_pilot(
 
     summary = _aggregate(all_outcomes, config)
     summary["per_seed"] = per_seed
+    summary["confidence_intervals"] = _seed_confidence_intervals(per_seed)
+    summary["evaluation_contract"] = {
+        "scenario_family_holdout": True,
+        "unseen_cases": [
+            case for case in cases if case in {"S6", "S7", "S8", "S9"}
+        ],
+        "time_drift_regime": time_regime,
+        "subgroup_dimensions": ["actor_role", "country"],
+        "low_and_slow_case": "S9" in cases,
+        "synthetic_data_only": True,
+    }
     summary["env_notes"] = env_notes
     summary["ai_trace"] = config["ai_trace"]
     summary["action_trace"] = config["action_trace"]

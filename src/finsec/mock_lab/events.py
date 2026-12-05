@@ -41,8 +41,8 @@ def event_from_action(
         "account_id": actor["account_id"],
         "role": actor["role"],
         "auth_method": "session_token" if name not in {"login", "mfa_challenge"} else "password",
-        "device_id": actor["device_id"],
-        "session_id": actor["session_id"],
+        "device_id": str(params.get("device_id", actor["device_id"])),
+        "session_id": str(params.get("session_id", actor["session_id"])),
     }
     context_block: dict[str, Any] = {
         "country": country,
@@ -134,6 +134,9 @@ def event_from_action(
             "status_code": 200,
             "calls_1m": int(state.get("api_calls_1m", 1)),
             "distinct_objects_1m": int(state.get("distinct_objects_1m", 1)),
+            "calls_24h": int(state.get("api_calls_24h", 1)),
+            "distinct_objects_24h": int(state.get("distinct_objects_24h", 1)),
+            "sequence_span_minutes": float(state.get("sequence_span_minutes", 0)),
         }
 
     if name == "admin_action":

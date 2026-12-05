@@ -18,6 +18,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--output", default="results/mock_lab")
     parser.add_argument("--cases", default="S1,S2,S3,S4,S5")
+    parser.add_argument(
+        "--training-cases",
+        default="S1,S2,S3",
+        help="Comma-separated attack cases used to fit/calibrate ML; keep holdouts out.",
+    )
+    parser.add_argument(
+        "--time-regime",
+        choices=["baseline", "drifted"],
+        default="baseline",
+        help="Evaluation time distribution; drifted moves normal activity to after-hours.",
+    )
     parser.add_argument("--bypass-cases", default="S7_BYPASS")
     parser.add_argument("--campaigns", type=int, default=3)
     parser.add_argument("--normal-campaigns", type=int, default=2)
@@ -68,6 +79,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Risk distance around policy thresholds that triggers the gated LLM.",
     )
     parser.add_argument(
+        "--llm-placement",
+        choices=["inline", "gated_advisor", "async_soc"],
+        default="gated_advisor",
+        help="Where the defensive LLM is evaluated in the synthetic pipeline.",
+    )
+    parser.add_argument(
         "--attack-modes",
         default="fixed,adaptive,fuzzer",
         help="Comma-separated attack modes: fixed,adaptive,fuzzer",
@@ -78,6 +95,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     cases = tuple(item.strip() for item in args.cases.split(",") if item.strip())
+    training_cases = tuple(
+        item.strip() for item in args.training_cases.split(",") if item.strip()
+    )
     bypass_cases = tuple(
         item.strip() for item in args.bypass_cases.split(",") if item.strip()
     )
@@ -94,6 +114,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     summary = run_pilot(
         output=Path(args.output),
         cases=cases,
+        training_cases=training_cases,
+        time_regime=args.time_regime,
         bypass_cases=bypass_cases,
         campaigns_per_case=args.campaigns,
         normal_campaigns=args.normal_campaigns,
@@ -106,6 +128,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         llm_timeout=args.llm_timeout,
         llm_gate_mode=args.llm_gate_mode,
         llm_boundary_margin=args.llm_boundary_margin,
+        llm_placement=args.llm_placement,
         defender_llm_model=args.defender_llm_model,
         attacker_llm_model=args.attacker_llm_model,
         attack_modes=attack_modes,

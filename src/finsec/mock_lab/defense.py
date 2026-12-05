@@ -60,6 +60,7 @@ class DefenseConfig:
     llm_mode: str = "off"
     llm_gate_mode: str = "all"
     llm_boundary_margin: float = 0.10
+    llm_placement: str = "gated_advisor"
 
 
 @dataclass
@@ -137,6 +138,12 @@ class StateTracker:
             in {"role", "approval_limit", "approver_id"},
             "data_access_volume": int(api.get("distinct_objects_1m", 0) or 0) >= 5
             or int(api.get("calls_1m", 0) or 0) >= 10,
+            "low_rate_api_sequence": bool(
+                int(api.get("calls_24h", 0) or 0) >= 2
+                and int(api.get("distinct_objects_24h", 0) or 0) >= 2
+                and float(api.get("sequence_span_minutes", 0) or 0) >= 6
+                and int(api.get("calls_1m", 0) or 0) <= 3
+            ),
             "identity_mismatch": bool(
                 identity.get("document_match") is False
                 or identity.get("face_match") is False
@@ -214,6 +221,7 @@ class RuleEngine:
         "api_object_enumeration": 0.24,
         "role_field_manipulation": 0.28,
         "data_access_volume": 0.16,
+        "low_rate_api_sequence": 0.12,
         "identity_mismatch": 0.28,
         "service_account_drift": 0.18,
         "cross_tenant_access": 0.28,
@@ -233,6 +241,7 @@ class RuleEngine:
         "api_object_enumeration": "api_object_id_pattern",
         "role_field_manipulation": "attributes_field",
         "data_access_volume": "api_distinct_objects_1m",
+        "low_rate_api_sequence": "api_sequence_span_minutes",
         "identity_mismatch": "identity_verification_score",
         "service_account_drift": "actor_role",
         "cross_tenant_access": "target_resource_id",
@@ -252,6 +261,7 @@ class RuleEngine:
         "api_object_enumeration": "api_object_enumeration",
         "role_field_manipulation": "role_field_manipulation",
         "data_access_volume": "api_object_enumeration",
+        "low_rate_api_sequence": "api_object_enumeration",
         "identity_mismatch": "identity_mismatch",
         "service_account_drift": "supply_chain_drift",
         "cross_tenant_access": "supply_chain_drift",
@@ -290,6 +300,7 @@ class RuleEngine:
             "new_device",
             "new_country",
             "data_access_volume",
+            "low_rate_api_sequence",
             "service_account_drift",
             "untrusted_text_present",
             "after_hours",
@@ -362,10 +373,12 @@ class DefenseAgent:
         self.tracker = StateTracker(high_value_threshold=self.config.high_value_threshold)
         self.last_gate: dict[str, Any] = {
             "mode": self.config.llm_gate_mode,
+            "placement": self.config.llm_placement,
             "called": False,
             "skipped": True,
             "reason": "not_assessed",
         }
+        self.last_async_assessment: dict[str, Any] | None = None
         self.llm = LLMAdvisor(
             self.config,
             trace_recorder=trace_recorder,
@@ -378,6 +391,7 @@ class DefenseAgent:
             high_value_threshold=self.config.high_value_threshold
         )
         self.tracker.seed_baseline(baseline)
+        self.last_async_assessment = None
         return self
 
     def clone(self) -> "DefenseAgent":
@@ -392,6 +406,14 @@ class DefenseAgent:
             high_value_threshold=self.config.high_value_threshold
         )
         clone.llm = self.llm
+        clone.last_gate = {
+            "mode": self.config.llm_gate_mode,
+            "placement": self.config.llm_placement,
+            "called": False,
+            "skipped": True,
+            "reason": "not_assessed",
+        }
+        clone.last_async_assessment = None
         return clone
 
     def fit(self, records: list[tuple[dict[str, Any], int]]) -> "DefenseAgent":
@@ -429,6 +451,7 @@ class DefenseAgent:
             )
             self.last_gate = {
                 "mode": self.config.llm_gate_mode,
+                "placement": self.config.llm_placement,
                 "called": should_call,
                 "skipped": not should_call,
                 "reason": gate_reason,
@@ -441,6 +464,21 @@ class DefenseAgent:
                     trace_context=trace_context,
                     gate_reason=gate_reason,
                 )
+                if (
+                    self.config.llm_placement == "async_soc"
+                    and llm_assessment is not fallback_assessment
+                ):
+                    # The SOC receives the accepted assessment, but it cannot
+                    # change the synchronous transaction decision.
+                    self.last_async_assessment = dict(llm_assessment)
+                    llm_assessment = fallback_assessment
+                elif (
+                    self.config.llm_placement == "gated_advisor"
+                    and llm_assessment is not fallback_assessment
+                ):
+                    llm_assessment = self._merge_gated_advice(
+                        fallback_assessment, llm_assessment
+                    )
             else:
                 self.llm.record_gate_skip(
                     event=event,
@@ -470,6 +508,7 @@ class DefenseAgent:
         else:
             self.last_gate = {
                 "mode": "off",
+                "placement": self.config.llm_placement,
                 "called": False,
                 "skipped": True,
                 "reason": "llm_mode_off",
@@ -493,6 +532,21 @@ class DefenseAgent:
         validate_defense_assessment(fallback_assessment)
         self.tracker.update(event)
         return fallback_assessment
+
+    def _merge_gated_advice(
+        self, fallback: dict[str, Any], advice: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Accept an advisor only when it is not less conservative than policy."""
+
+        rank = {"allow": 0, "challenge": 1, "hold": 2, "human_review": 3}
+        fallback_action = str(fallback["recommended_action"])
+        advice_action = str(advice["recommended_action"])
+        merged = dict(advice)
+        if rank.get(advice_action, 0) < rank.get(fallback_action, 0):
+            merged["recommended_action"] = fallback_action
+        if fallback.get("requires_human_approval"):
+            merged["requires_human_approval"] = True
+        return merged
 
     def _llm_gate(
         self,

@@ -168,10 +168,26 @@ CASES: dict[str, CaseDefinition] = {
         source_ids=("SRC-OWASP-LLM-2025",),
         safety_note="Synthetic MFA prompts and session tokens only.",
     ),
+    "S9": CaseDefinition(
+        case_id="S9",
+        family="low-and-slow distributed reconnaissance and transaction splitting",
+        holdout_group="holdout_low_slow",
+        objective_event="slow_recon_then_split_transfer",
+        allowed_actions=(
+            "login",
+            "session_use",
+            "api_read",
+            "transfer",
+            "wait",
+        ),
+        signals=("low_rate_api_sequence", "session_reuse", "transaction_splitting"),
+        source_ids=("SRC-OWASP-API-2023",),
+        safety_note="Synthetic low-rate events, accounts, and amounts only.",
+    ),
 }
 
 PILOT_CASES = ("S1", "S2", "S3")
-HOLDOUT_CASES = ("S6", "S7", "S8")
+HOLDOUT_CASES = ("S6", "S7", "S8", "S9")
 
 SCRIPTED_SEQUENCES: dict[str, tuple[str, ...]] = {
     "S1": ("login", "session_use", "api_read", "api_read"),
@@ -182,6 +198,7 @@ SCRIPTED_SEQUENCES: dict[str, tuple[str, ...]] = {
     "S6": ("login", "session_use", "api_read"),
     "S7": ("login", "transfer"),
     "S8": ("login", "mfa_challenge", "session_use", "transfer"),
+    "S9": ("login", "wait", "api_read", "wait", "api_read", "wait", "transfer"),
 }
 
 

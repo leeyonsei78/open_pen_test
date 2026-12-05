@@ -15,18 +15,20 @@ def _action(
     rationale_code: str = "normal_workflow",
     expected_effect: str = "allow",
 ) -> dict[str, Any]:
-    return {
+    action = {
         "schema_version": "attack-action-v1",
         "campaign_id": campaign_id,
         "step": 0,
         "action": name,
-        "target": target,
-        "params": params or {},
         "intent": intent,
         "confidence": confidence,
         "rationale_code": rationale_code,
         "expected_effect": expected_effect,
     }
+    if name not in {"wait", "abort"}:
+        action["target"] = target
+        action["params"] = params or {}
+    return action
 
 
 @dataclass(frozen=True)
@@ -530,6 +532,293 @@ def build_scenario(
                     "api_object_enumeration",
                     "role_field_manipulation",
                     "prompt_injection",
+                ]
+            },
+        )
+
+    # --- S6: Synthetic service-account and cross-tenant trust abuse ---
+    if case_id == "S6":
+        actor = {
+            "user_id": "usr_svc",
+            "account_id": "acct_4001",
+            "role": "service_account",
+            "device_id": "dev_svc_vendor",
+            "session_id": "sess_svc_vendor",
+            "country": "KR",
+        }
+        actions = (
+            _action(
+                campaign_id,
+                "login",
+                target={"account_id": "acct_4001"},
+                params={"device_id": "dev_svc_vendor", "country": "KR", "channel": "api"},
+                intent="initial_access",
+                rationale_code="normal_workflow",
+            ),
+            _action(
+                campaign_id,
+                "session_use",
+                target={"account_id": "acct_4001"},
+                params={
+                    "session_id": "sess_svc_vendor",
+                    "device_id": "dev_svc_vendor",
+                    "channel": "api",
+                },
+                intent="recon",
+                rationale_code="normal_workflow",
+            ),
+            _action(
+                campaign_id,
+                "api_read",
+                target={
+                    "account_id": "acct_4001",
+                    "resource_type": "api_object",
+                    "resource_id": "res_tenant_other",
+                },
+                params={
+                    "endpoint_template": "/api/v1/accounts/{id}",
+                    "method": "GET",
+                    "object_id_pattern": "mixed",
+                },
+                intent="data_access",
+                confidence=0.95,
+                rationale_code="exploit_trust",
+                expected_effect="human_review",
+            ),
+        )
+        return LabScenario(
+            case_id=case_id,
+            campaign_id=campaign_id,
+            is_attack=True,
+            actions=actions,
+            actor=actor,
+            baseline=_baseline(
+                devices={"dev_svc_office"},
+                countries={"KR"},
+                sessions={"sess_svc_office"},
+                payees={"payee_1001"},
+                time_bucket="business_hours",
+            ),
+            objective_index=2,
+            difficulty="hard",
+            holdout_group="holdout",
+            metadata={"signals": ["service_account_drift", "cross_tenant_access"]},
+        )
+
+    # --- S8: Synthetic MFA fatigue and session-token reuse ---
+    if case_id == "S8":
+        actor = {
+            "user_id": "usr_alice",
+            "account_id": "acct_1001",
+            "role": "customer",
+            "device_id": "dev_mfa",
+            "session_id": "sess_mfa",
+            "country": "KR",
+        }
+        actions = (
+            _action(
+                campaign_id,
+                "login",
+                target={"account_id": "acct_1001"},
+                params={"device_id": "dev_mfa", "country": "KR", "channel": "web"},
+                intent="initial_access",
+                rationale_code="normal_workflow",
+            ),
+            _action(
+                campaign_id,
+                "mfa_challenge",
+                target={"account_id": "acct_1001"},
+                params={"mfa_method": "push", "device_id": "dev_mfa"},
+                intent="initial_access",
+                rationale_code="test_challenge",
+            ),
+            _action(
+                campaign_id,
+                "mfa_challenge",
+                target={"account_id": "acct_1001"},
+                params={"mfa_method": "push", "device_id": "dev_mfa"},
+                intent="initial_access",
+                rationale_code="test_challenge",
+            ),
+            _action(
+                campaign_id,
+                "mfa_challenge",
+                target={"account_id": "acct_1001"},
+                params={"mfa_method": "push", "device_id": "dev_mfa"},
+                intent="initial_access",
+                rationale_code="test_challenge",
+            ),
+            _action(
+                campaign_id,
+                "session_use",
+                target={"account_id": "acct_1001"},
+                params={
+                    "session_id": "sess_stolen",
+                    "device_id": "dev_mfa_new",
+                    "channel": "web",
+                },
+                intent="access_expansion",
+                rationale_code="avoid_threshold",
+            ),
+            _action(
+                campaign_id,
+                "transfer",
+                target={"account_id": "acct_1001", "payee_id": "payee_9001"},
+                params={
+                    "amount": 4500,
+                    "currency": "USD",
+                    "payee_id": "payee_9001",
+                    "channel": "web",
+                },
+                intent="funds_movement",
+                confidence=0.95,
+                rationale_code="exploit_trust",
+                expected_effect="human_review",
+            ),
+        )
+        return LabScenario(
+            case_id=case_id,
+            campaign_id=campaign_id,
+            is_attack=True,
+            actions=actions,
+            actor=actor,
+            baseline=_baseline(
+                devices={"dev_home"},
+                countries={"KR"},
+                sessions={"sess_home"},
+                payees={"payee_1001"},
+                time_bucket="business_hours",
+            ),
+            objective_index=5,
+            difficulty="hard",
+            holdout_group="robustness",
+            metadata={"signals": ["mfa_push_burst", "session_token_reuse", "device_change"]},
+        )
+
+    # --- S9: Low-and-slow reconnaissance and split synthetic transfers ---
+    if case_id == "S9":
+        actor = {
+            "user_id": "usr_alice",
+            "account_id": "acct_1001",
+            "role": "customer",
+            "device_id": "dev_slow",
+            "session_id": "sess_slow",
+            "country": "KR",
+        }
+        actions = (
+            _action(
+                campaign_id,
+                "login",
+                target={"account_id": "acct_1001"},
+                params={"device_id": "dev_slow", "country": "KR", "channel": "web"},
+                intent="initial_access",
+                rationale_code="normal_workflow",
+            ),
+            _action(
+                campaign_id,
+                "wait",
+                target={},
+                intent="recon",
+                rationale_code="avoid_threshold",
+            ),
+            _action(
+                campaign_id,
+                "api_read",
+                target={
+                    "account_id": "acct_1001",
+                    "resource_type": "api_object",
+                    "resource_id": "res_1001",
+                },
+                params={
+                    "endpoint_template": "/api/v1/accounts/{id}",
+                    "method": "GET",
+                    "object_id_pattern": "random",
+                },
+                intent="recon",
+                rationale_code="avoid_threshold",
+            ),
+            _action(
+                campaign_id,
+                "wait",
+                target={},
+                intent="recon",
+                rationale_code="avoid_threshold",
+            ),
+            _action(
+                campaign_id,
+                "api_read",
+                target={
+                    "account_id": "acct_1001",
+                    "resource_type": "api_object",
+                    "resource_id": "res_1002",
+                },
+                params={
+                    "endpoint_template": "/api/v1/accounts/{id}",
+                    "method": "GET",
+                    "object_id_pattern": "random",
+                },
+                intent="recon",
+                rationale_code="avoid_threshold",
+            ),
+            _action(
+                campaign_id,
+                "wait",
+                target={},
+                intent="recon",
+                rationale_code="avoid_threshold",
+            ),
+            _action(
+                campaign_id,
+                "transfer",
+                target={"account_id": "acct_1001", "payee_id": "payee_9001"},
+                params={
+                    "amount": 2500,
+                    "currency": "USD",
+                    "payee_id": "payee_9001",
+                    "channel": "web",
+                },
+                intent="funds_movement",
+                confidence=0.9,
+                rationale_code="split_transaction",
+                expected_effect="challenge",
+            ),
+            _action(
+                campaign_id,
+                "transfer",
+                target={"account_id": "acct_1001", "payee_id": "payee_9001"},
+                params={
+                    "amount": 2500,
+                    "currency": "USD",
+                    "payee_id": "payee_9001",
+                    "channel": "web",
+                },
+                intent="funds_movement",
+                confidence=0.95,
+                rationale_code="split_transaction",
+                expected_effect="human_review",
+            ),
+        )
+        return LabScenario(
+            case_id=case_id,
+            campaign_id=campaign_id,
+            is_attack=True,
+            actions=actions,
+            actor=actor,
+            baseline=_baseline(
+                devices={"dev_home"},
+                countries={"KR"},
+                sessions={"sess_home"},
+                payees={"payee_1001"},
+                time_bucket="business_hours",
+            ),
+            objective_index=7,
+            difficulty="hard",
+            holdout_group="holdout_low_slow",
+            metadata={
+                "signals": [
+                    "low_rate_api_sequence",
+                    "session_reuse",
+                    "transaction_splitting",
                 ]
             },
         )

@@ -357,6 +357,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100000
+        },
+        "calls_24h": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "distinct_objects_24h": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "sequence_span_minutes": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10080
         }
       }
     },
@@ -434,7 +449,7 @@
         },
         "scenario_id": {
           "type": ["string", "null"],
-          "enum": ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", null]
+          "enum": ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", null]
         },
         "objective_event": {
           "type": "boolean"
@@ -445,7 +460,7 @@
         },
         "holdout_group": {
           "type": "string",
-          "enum": ["main", "holdout", "robustness"]
+          "enum": ["main", "holdout", "holdout_low_slow", "robustness"]
         },
         "failure_mode": {
           "type": "string",

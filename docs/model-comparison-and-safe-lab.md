@@ -98,5 +98,20 @@ password·token을 대상으로 테스트하지 않는다. “미사용” 또�
 - 서비스별 trace ID와 campaign ID를 공통 correlation key로 사용
 - 테스트 종료 후 컨테이너·합성 인증 자료 폐기
 
+구현된 topology는 `src/finsec/mock_lab/topology.py`와 각 run의
+`service_topology.json`에 기록한다. Docker Compose의 `synthetic-*` 노드는
+health/metadata 전용 내부 노드이며, 실제 action 실행은 deterministic
+mock runner가 담당한다. 이 분리는 현재 재현성을 유지하면서 향후 서비스별
+컨테이너 네트워크 지연·장애 ablation을 추가할 수 있게 한다.
+
 이 구조로 gateway·auth service·transaction decision point·async SOC 중
 어느 위치가 탐지 지연과 정상 마찰의 균형이 좋은지 비교할 수 있다.
+
+## 공개 데이터와 통계 보고
+
+외부 검증은 `scripts/validate_public_dataset.py`로 다운로드하지 않은
+로컬 파일에만 적용한다. source ID, license/terms, input SHA-256과
+시간순 train/test split을 기록하며, public-data 결과를 synthetic 결과와
+합치지 않는다. mock-lab 반복 실행은 `--seeds`를 사용하고
+`summary.json`의 `confidence_intervals`에 seed-level bootstrap 95% CI를
+남긴다. 시드 1개 결과는 CI가 퇴화하므로 확정적 통계 결론에 사용하지 않는다.

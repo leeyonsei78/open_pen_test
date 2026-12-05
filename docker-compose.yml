@@ -57,6 +57,95 @@ services:
     mem_limit: 1024m
     pids_limit: 256
 
+  # Logical multi-service nodes. They expose health/metadata only; all
+  # transaction and attack behavior remains schema-bound synthetic behavior in
+  # mock-ai-lab. No host ports are published.
+  synthetic-auth:
+    build: .
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "auth"]
+    networks: [isolated_lab]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  synthetic-api-gateway:
+    build: .
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "api_gateway"]
+    networks: [isolated_lab]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  synthetic-account:
+    build: .
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "account"]
+    networks: [isolated_lab]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  synthetic-payee:
+    build: .
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "payee"]
+    networks: [isolated_lab]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  synthetic-approval:
+    build: .
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "approval"]
+    networks: [isolated_lab]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  synthetic-transaction:
+    build: .
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "transaction"]
+    networks: [isolated_lab]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  synthetic-audit-soc:
+    build: .
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "audit_soc"]
+    networks: [isolated_lab]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  # Optional local portal: docker compose --profile portal up portal
+  # The published port is explicitly bound to the host loopback interface.
+  portal:
+    profiles: ["portal"]
+    build: .
+    working_dir: /app
+    command:
+      - "python"
+      - "-m"
+      - "finsec.mock_lab.portal"
+      - "--results-root"
+      - "/app/results"
+      - "--host"
+      - "0.0.0.0"
+      - "--allow-container-bind"
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - ./results:/app/results:ro
+    # Docker internal networks cannot publish a host port on some engines.
+    # The portal has no outbound client code and is still host-loopback mapped.
+    networks: [portal_host]
+    environment:
+      FINSEC_CONTAINER: "1"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
 networks:
   isolated_lab:
     internal: true
@@ -65,4 +154,6 @@ networks:
   # code only ever calls the loopback mock API and the configured OLLAMA_URL.
   # The mock bank API remains bound to container loopback only.
   ollama_bridge:
+    driver: bridge
+  portal_host:
     driver: bridge

@@ -52,6 +52,9 @@ def run_one(
     llm_timeout: float,
     gate_mode: str,
     boundary_margin: float,
+    training_cases: str,
+    time_regime: str,
+    placement: str,
 ) -> dict[str, Any]:
     output = output_root / _slug(model)
     output.mkdir(parents=True, exist_ok=True)
@@ -71,6 +74,10 @@ def run_one(
         cases,
         "--bypass-cases",
         bypass_cases,
+        "--training-cases",
+        training_cases,
+        "--time-regime",
+        time_regime,
         "--campaigns",
         str(campaigns),
         "--normal-campaigns",
@@ -91,6 +98,8 @@ def run_one(
         gate_mode,
         "--llm-boundary-margin",
         str(boundary_margin),
+        "--llm-placement",
+        placement,
         "--defender-llm-model",
         model,
     ]
@@ -138,6 +147,15 @@ def main() -> None:
     parser.add_argument("--llm-timeout", type=float, default=180.0)
     parser.add_argument("--gate-mode", choices=("all", "boundary"), default="boundary")
     parser.add_argument("--boundary-margin", type=float, default=0.10)
+    parser.add_argument("--training-cases", default="S1,S2,S3")
+    parser.add_argument(
+        "--time-regime", choices=("baseline", "drifted"), default="baseline"
+    )
+    parser.add_argument(
+        "--placement",
+        choices=("inline", "gated_advisor", "async_soc"),
+        default="gated_advisor",
+    )
     args = parser.parse_args()
 
     args.output_root.mkdir(parents=True, exist_ok=True)
@@ -157,6 +175,9 @@ def main() -> None:
             "llm_timeout": args.llm_timeout,
             "gate_mode": args.gate_mode,
             "boundary_margin": args.boundary_margin,
+            "training_cases": args.training_cases,
+            "time_regime": args.time_regime,
+            "placement": args.placement,
         },
         "models": [model.strip() for model in args.models.split(",") if model.strip()],
         "runs": [],
@@ -179,6 +200,9 @@ def main() -> None:
                 llm_timeout=args.llm_timeout,
                 gate_mode=args.gate_mode,
                 boundary_margin=args.boundary_margin,
+                training_cases=args.training_cases,
+                time_regime=args.time_regime,
+                placement=args.placement,
             )
         )
         (args.output_root / "matrix_manifest.json").write_text(

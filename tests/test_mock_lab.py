@@ -13,6 +13,7 @@ from finsec.mock_lab.defense import (
 )
 from finsec.mock_lab.guard import require_container
 from finsec.mock_lab.runner import AttackMode, run_campaign, run_pilot
+from finsec.mock_lab.portal import create_server
 from finsec.mock_lab.scenarios import build_scenario
 from finsec.schema import (
     SchemaValidationError,
@@ -135,6 +136,21 @@ def test_s1_objective_is_blocked_by_stateful_rules() -> None:
     )
     assert outcome.detected is True
     assert outcome.objective_executed is False
+
+
+@pytest.mark.parametrize("case_id", ["S6", "S8", "S9"])
+def test_unseen_holdout_scenarios_are_schema_bound(case_id: str) -> None:
+    scenario = build_scenario(case_id, f"cmp_{case_id.lower()}-holdout_0001")
+    outcome = run_campaign(
+        scenario, DefenseAgent(DefenseConfig()), delay_seconds=0.0
+    )
+    assert outcome.error is None
+    assert outcome.holdout_group in {"holdout", "robustness", "holdout_low_slow"}
+    assert outcome.records
+    if case_id == "S9":
+        assert any(
+            row["action"]["action"] == "wait" for row in outcome.action_records
+        )
 
 
 def test_normal_campaign_has_no_friction() -> None:
@@ -279,3 +295,31 @@ def test_pilot_is_deterministic(tmp_path: Path) -> None:
     assert json.loads((tmp_path / "first" / "summary.json").read_text("utf-8"))[
         "attack_campaigns"
     ] == 3
+
+
+def test_pilot_reports_holdout_subgroups_and_seed_ci(tmp_path: Path) -> None:
+    summary = run_pilot(
+        output=tmp_path / "holdout",
+        cases=("S6", "S9"),
+        bypass_cases=(),
+        campaigns_per_case=1,
+        normal_campaigns=1,
+        seeds=(1, 2),
+        workers=1,
+        delay_seconds=0.0,
+        enforce_container=False,
+        attack_modes=(AttackMode.FIXED,),
+        time_regime="drifted",
+    )
+    assert summary["evaluation_contract"]["scenario_family_holdout"] is True
+    assert "holdout_low_slow" in summary["holdout_breakdown"]
+    assert "actor_role" in summary["subgroup_breakdown"]
+    assert summary["confidence_intervals"]["event_f1"]["n"] == 2
+    assert (tmp_path / "holdout" / "service_topology.json").exists()
+
+
+def test_portal_is_local_only(tmp_path: Path) -> None:
+    (tmp_path / "run").mkdir()
+    (tmp_path / "run" / "summary.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError):
+        create_server(tmp_path, host="0.0.0.0", port=0)
