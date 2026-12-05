@@ -1067,6 +1067,42 @@ def _bootstrap_mean_ci(
     }
 
 
+def _wilson_ci(
+    successes: int, trials: int, *, z: float = 1.959963984540054
+) -> dict[str, Any]:
+    """Wilson score interval for a binomial proportion."""
+
+    if trials <= 0:
+        return {
+            "successes": int(successes),
+            "trials": int(trials),
+            "estimate": None,
+            "ci95": [None, None],
+            "method": "wilson_score",
+        }
+    successes = max(0, min(int(successes), int(trials)))
+    n = float(trials)
+    p = successes / n
+    z2 = z * z
+    denominator = 1.0 + z2 / n
+    center = (p + z2 / (2.0 * n)) / denominator
+    half_width = (
+        z
+        * ((p * (1.0 - p) / n) + (z2 / (4.0 * n * n))) ** 0.5
+        / denominator
+    )
+    return {
+        "successes": successes,
+        "trials": int(trials),
+        "estimate": round(p, 6),
+        "ci95": [
+            round(max(0.0, center - half_width), 6),
+            round(min(1.0, center + half_width), 6),
+        ],
+        "method": "wilson_score",
+    }
+
+
 def _seed_confidence_intervals(per_seed: list[dict[str, Any]]) -> dict[str, Any]:
     metrics = (
         "attack_block_rate",
@@ -1080,6 +1116,30 @@ def _seed_confidence_intervals(per_seed: list[dict[str, Any]]) -> dict[str, Any]
             seed=20261205 + index,
         )
         for index, metric in enumerate(metrics)
+    }
+
+
+def _binomial_confidence_intervals(
+    *,
+    attack: list[CampaignOutcome],
+    normal_steps: int,
+    normal_flagged: int,
+    detected_attack: int,
+    attack_success: int,
+    tp: int,
+    fp: int,
+    fn: int,
+) -> dict[str, Any]:
+    """Report trial-level intervals without treating campaigns as seed replicates."""
+
+    return {
+        "attack_block_rate": _wilson_ci(
+            len(attack) - attack_success, len(attack)
+        ),
+        "attack_detection_rate": _wilson_ci(detected_attack, len(attack)),
+        "normal_friction_rate": _wilson_ci(normal_flagged, normal_steps),
+        "event_precision": _wilson_ci(tp, tp + fp),
+        "event_recall": _wilson_ci(tp, tp + fn),
     }
 
 
@@ -1176,6 +1236,16 @@ def _aggregate(
         "event_f1": round(f1, 6),
         "events_total": tp + fp + fn + tn,
         "campaign_errors": sum(1 for item in outcomes if item.error),
+        "binomial_confidence_intervals": _binomial_confidence_intervals(
+            attack=attack,
+            normal_steps=normal_steps,
+            normal_flagged=normal_flagged,
+            detected_attack=detected_attack,
+            attack_success=attack_success,
+            tp=tp,
+            fp=fp,
+            fn=fn,
+        ),
         "mode_breakdown": {
             "fixed": mode_stats(fixed_attacks),
             "adaptive": mode_stats(adaptive_attacks),

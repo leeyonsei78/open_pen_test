@@ -315,6 +315,9 @@ def test_pilot_reports_holdout_subgroups_and_seed_ci(tmp_path: Path) -> None:
     assert "holdout_low_slow" in summary["holdout_breakdown"]
     assert "actor_role" in summary["subgroup_breakdown"]
     assert summary["confidence_intervals"]["event_f1"]["n"] == 2
+    assert summary["binomial_confidence_intervals"]["attack_block_rate"]["method"] == (
+        "wilson_score"
+    )
     assert (tmp_path / "holdout" / "service_topology.json").exists()
 
 

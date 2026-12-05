@@ -217,6 +217,9 @@ def analyze(input_dir: Path) -> dict[str, Any]:
                 "campaign_errors",
             )
         },
+        "binomial_confidence_intervals": summary.get(
+            "binomial_confidence_intervals", {}
+        ),
         "attacker_ai": attacker,
         "defender_ai": defender,
         "holdout_breakdown": summary.get("holdout_breakdown", {}),
@@ -274,6 +277,9 @@ def _markdown(report: dict[str, Any]) -> str:
                     "holdout_breakdown": report["holdout_breakdown"],
                     "subgroup_breakdown": report["subgroup_breakdown"],
                     "confidence_intervals": report["confidence_intervals"],
+                    "binomial_confidence_intervals": report[
+                        "binomial_confidence_intervals"
+                    ],
                     "evaluation_contract": report["evaluation_contract"],
                 },
                 ensure_ascii=False,
