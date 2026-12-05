@@ -13,3 +13,5 @@ htmlcov/
 results/dataset.csv
 results/prediction_logs.csv
 results/ollama_smoke/
+results/portal_runs/
+results/portal_demo/
