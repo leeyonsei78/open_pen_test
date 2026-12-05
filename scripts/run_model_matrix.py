@@ -94,6 +94,7 @@ def run_one(
         "--defender-llm-model",
         model,
     ]
+    code_commit = _git_commit()
     started = dt.datetime.now(dt.timezone.utc)
     completed = subprocess.run(command, check=False)
     ended = dt.datetime.now(dt.timezone.utc)
@@ -104,7 +105,7 @@ def run_one(
         "started_at": started.isoformat(),
         "ended_at": ended.isoformat(),
         "returncode": completed.returncode,
-        "git_commit": _git_commit(),
+        "git_commit": code_commit,
         "summary": _summary(output),
     }
     (output / "matrix_run.json").write_text(
