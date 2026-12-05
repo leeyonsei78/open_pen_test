@@ -751,6 +751,7 @@ def run_campaign(
                     "action": action,
                     "event": event,
                     "assessment": assessment,
+                    "defense_gate": getattr(agent, "last_gate", {}),
                     "decision": decision,
                     "executed": executed,
                     "http_status": status,
@@ -777,6 +778,7 @@ def run_campaign(
                     "action_status": "executed" if executed else "blocked",
                     "event_id": event["event_id"],
                     "decision": decision,
+                    "defense_gate": getattr(agent, "last_gate", {}),
                     "executed": executed,
                     "http_status": status,
                     "mock_weakness": payload.get("mock_weakness"),
@@ -1093,7 +1095,8 @@ def _write_artifacts(
                             "executed": record["executed"],
                             "http_status": record["http_status"],
                             "mock_response": record.get("mock_response", {}),
-                            "assessment": record.get("assessment", {}),
+                    "assessment": record.get("assessment", {}),
+                            "defense_gate": record.get("defense_gate", {}),
                             "action_validation_latency_ms": record.get(
                                 "action_validation_latency_ms"
                             ),
@@ -1153,6 +1156,9 @@ def run_pilot(
     delay_seconds: float = 0.05,
     llm_mode: str = "off",
     llm_timeout: float = 180.0,
+    llm_gate_mode: str = "all",
+    llm_boundary_margin: float = 0.10,
+    defender_llm_model: str = "qwen2.5:14b",
     attacker_llm_model: str | None = None,
     enforce_container: bool = True,
     attack_modes: tuple[AttackMode, ...] = (AttackMode.FIXED,),
@@ -1175,6 +1181,9 @@ def run_pilot(
         "delay_seconds": delay_seconds,
         "llm_mode": llm_mode,
         "llm_timeout": llm_timeout,
+        "llm_gate_mode": llm_gate_mode,
+        "llm_boundary_margin": llm_boundary_margin,
+        "defender_llm_model": defender_llm_model,
         "attacker_llm_model": attacker_llm_model,
         "attack_modes": [m.value for m in attack_modes],
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -1182,7 +1191,13 @@ def run_pilot(
     }
 
     # Ollama discovery (local only; env_notes if unavailable)
-    llm_config = DefenseConfig(llm_mode=llm_mode, llm_timeout=llm_timeout)
+    llm_config = DefenseConfig(
+        ollama_model=defender_llm_model,
+        llm_mode=llm_mode,
+        llm_timeout=llm_timeout,
+        llm_gate_mode=llm_gate_mode,
+        llm_boundary_margin=llm_boundary_margin,
+    )
     env_notes = _ollama_env_notes(llm_config)
 
     # Attacker AI (local Ollama only; real-time adaptive response to defender decisions)
@@ -1229,6 +1244,10 @@ def run_pilot(
         },
     }
     config["env_notes"] = env_notes
+    config["reproducibility"]["defender_ai"]["llm_gate_mode"] = llm_gate_mode
+    config["reproducibility"]["defender_ai"][
+        "llm_boundary_margin"
+    ] = llm_boundary_margin
 
     # Training rows (fixed-mode scenarios only, for reproducibility)
     all_outcomes: list[CampaignOutcome] = []
@@ -1241,8 +1260,11 @@ def run_pilot(
 
         agent = DefenseAgent(
             DefenseConfig(
+                ollama_model=defender_llm_model,
                 llm_mode="off" if llm_mode != "ollama" else "ollama",
                 llm_timeout=llm_timeout,
+                llm_gate_mode=llm_gate_mode,
+                llm_boundary_margin=llm_boundary_margin,
             ),
             trace_recorder=trace_recorder,
         )
@@ -1355,12 +1377,23 @@ def run_pilot(
 
     ai_traces = trace_recorder.snapshot()
     trace_counts = Counter(trace.get("role") for trace in ai_traces)
+    defender_trace_rows = [
+        trace for trace in ai_traces if trace.get("role") == "defender"
+    ]
     config["ai_trace"] = {
         "schema_version": TRACE_SCHEMA_VERSION,
         "path": "ai_traces.jsonl",
         "records": len(ai_traces),
         "attacker_records": trace_counts.get("attacker", 0),
         "defender_records": trace_counts.get("defender", 0),
+        "defender_calls": sum(
+            bool(trace.get("gate_called")) for trace in defender_trace_rows
+        )
+        if any("gate_called" in trace for trace in defender_trace_rows)
+        else trace_counts.get("defender", 0),
+        "defender_gate_skips": sum(
+            bool(trace.get("gate_skipped")) for trace in defender_trace_rows
+        ),
         "raw_prompts_and_responses": True,
         "synthetic_data_only": True,
     }

@@ -36,6 +36,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Local Ollama model for adaptive attack AI (e.g. deepseek-coder-v2:16b). None = rule-based adaptive/fuzzer.",
     )
     parser.add_argument(
+        "--defender-llm-model",
+        default="qwen2.5:14b",
+        help="Local Ollama model for the defensive advisor.",
+    )
+    parser.add_argument(
         "--llm-mode",
         choices=["off", "ollama"],
         default="off",
@@ -46,6 +51,21 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=180.0,
         help="Per-request timeout in seconds for the local Ollama defender.",
+    )
+    parser.add_argument(
+        "--llm-gate-mode",
+        choices=["all", "boundary"],
+        default="all",
+        help=(
+            "Defender LLM gate: all events, or boundary/high-risk/non-allow "
+            "events only."
+        ),
+    )
+    parser.add_argument(
+        "--llm-boundary-margin",
+        type=float,
+        default=0.10,
+        help="Risk distance around policy thresholds that triggers the gated LLM.",
     )
     parser.add_argument(
         "--attack-modes",
@@ -84,6 +104,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         delay_seconds=max(0, args.delay_ms) / 1000.0,
         llm_mode=args.llm_mode,
         llm_timeout=args.llm_timeout,
+        llm_gate_mode=args.llm_gate_mode,
+        llm_boundary_margin=args.llm_boundary_margin,
+        defender_llm_model=args.defender_llm_model,
         attacker_llm_model=args.attacker_llm_model,
         attack_modes=attack_modes,
     )

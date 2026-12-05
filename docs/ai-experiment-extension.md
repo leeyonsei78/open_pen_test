@@ -85,7 +85,10 @@ Evidence는 현재 event의 실제 field만 인용해야 하며, `allow` 외의 
    latency, fallback, 검증 finding을 요약한다.
 9. `python scripts/build_mock_lab_dashboard.py --input <output>`로
    발표·논문용 standalone 관찰 화면을 생성한다.
-10. campaign 오류가 0인 경우에만 성능 수치를 논문 표에 사용한다.
+10. 모델을 바꿀 때는 `scripts/run_model_matrix.py`로 동일 조건을
+    고정하고 모델별 디렉터리를 분리한다.
+11. campaign 오류가 0이고, AI schema acceptance/fallback을 확인한 경우에만
+    순수 AI 성능 수치를 논문 표에 사용한다.
 
 예:
 
@@ -95,6 +98,18 @@ docker compose run --rm mock-ai-lab python -m finsec.mock_lab `
   --output results/mock_lab_ai_vs_ai `
   --cases S1,S2,S3 --bypass-cases S7_BYPASS `
   --seeds 1 --workers 1 --attack-modes adaptive `
-  --llm-mode ollama --llm-timeout 180 `
+  --llm-mode ollama --llm-timeout 180 --llm-gate-mode boundary `
+  --defender-llm-model qwen2.5:14b `
   --attacker-llm-model deepseek-coder-v2:16b
+```
+
+모델 matrix 예:
+
+```powershell
+python scripts/run_model_matrix.py `
+  --models qwen2.5:14b,deepseek-r1:8b,llama3.1:8b `
+  --output-root results/model_matrix_boundary `
+  --gate-mode boundary --seeds 1
+python scripts/compare_model_matrix.py `
+  --input results/model_matrix_boundary
 ```

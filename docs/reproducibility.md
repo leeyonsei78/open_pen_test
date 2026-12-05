@@ -50,6 +50,9 @@ Ollama 모드는 분석 텍스트와 분석시간을 바꿀 수 있으나 탐지
 - `actions.jsonl`에는 `wait`와 검증 실패를 포함한 공격 action 선택을
   별도로 보존한다. `decisions.jsonl`에는 action과 연결된 방어 판단,
   실행·mock weakness 검증, 단계별 latency를 보존한다.
+- `decisions.jsonl`과 `ai_traces.jsonl`에는 이벤트별 LLM gate 호출 여부,
+  skip 여부, gate 사유를 보존한다. `boundary`는 rules+ML의
+  non-allow/high-risk/threshold-boundary 이벤트만 LLM에 전달한다.
 - 재실행 명령과 결과 동결 시각
 
 LLM 원출력과 프롬프트 인젝션 테스트 텍스트는 합성 데이터만 사용하며,
@@ -67,6 +70,7 @@ mock-lab 실행 시 `run_config.json`의 `reproducibility` 아래에 공격자·
 - `model_hash` (digest 우선, 없으면 `/api/show` hash)
 - `temperature`, `seed`
 - Ollama request timeout
+- 방어 LLM model tag와 gate mode(`all`/`boundary`), boundary margin
 - 프롬프트 템플릿 SHA-256
 - `scikit_learn` 버전
 

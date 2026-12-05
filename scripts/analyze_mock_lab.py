@@ -66,14 +66,30 @@ def _role_summary(traces: list[dict[str, Any]], role: str) -> dict[str, Any]:
         for row in rows
         if row.get("error")
     )
+    has_gate_fields = any(
+        "gate_called" in row or "gate_skipped" in row for row in rows
+    )
+    calls = (
+        sum(bool(row.get("gate_called")) for row in rows)
+        if has_gate_fields
+        else len(rows)
+    )
+    gate_skips = (
+        sum(bool(row.get("gate_skipped")) for row in rows)
+        if has_gate_fields
+        else 0
+    )
+    fallbacks = sum(bool(row.get("fallback")) for row in rows)
     return {
         "records": len(rows),
+        "calls": calls,
+        "gate_skips": gate_skips,
         "accepted": sum(bool(row.get("accepted")) for row in rows),
-        "fallbacks": sum(bool(row.get("fallback")) for row in rows),
+        "fallbacks": fallbacks,
         "fallback_rate": round(
-            sum(bool(row.get("fallback")) for row in rows) / len(rows), 6
+            fallbacks / calls, 6
         )
-        if rows
+        if calls
         else 0.0,
         "timeout_count": sum(
             "timeout" in str(row.get("error", "")).lower() for row in rows
@@ -89,6 +105,9 @@ def _role_summary(traces: list[dict[str, Any]], role: str) -> dict[str, Any]:
         "models": dict(Counter(str(row.get("model")) for row in rows)),
         "fallback_reasons": dict(
             Counter(str(row.get("fallback_reason")) for row in rows if row.get("fallback"))
+        ),
+        "gate_reasons": dict(
+            Counter(str(row.get("gate_reason")) for row in rows if row.get("gate_reason"))
         ),
         "errors": dict(errors),
     }
@@ -238,13 +257,14 @@ def _markdown(report: dict[str, Any]) -> str:
             "",
             "## AI latency와 fallback",
             "",
-            "| 역할 | 호출 | fallback | timeout | mean ms | p95 ms |",
-            "|---|---:|---:|---:|---:|---:|",
+            "| 역할 | 호출 | gate skip | fallback | timeout | mean ms | p95 ms |",
+            "|---|---:|---:|---:|---:|---:|---:|",
         ]
     )
     for role, item in (("attacker", attacker), ("defender", defender)):
         lines.append(
-            f"| {role} | {item['records']} | {item['fallbacks']} | "
+            f"| {role} | {item['calls']} | {item['gate_skips']} | "
+            f"{item['fallbacks']} | "
             f"{item['timeout_count']} | {item['latency_ms']['mean']} | "
             f"{item['latency_ms']['p95']} |"
         )

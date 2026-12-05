@@ -1,0 +1,102 @@
+# 모델 비교와 안전한 멀티서비스 mock-lab 계획
+
+## 결론
+
+모델을 바꾸어 동일 조건에서 비교하는 것은 논문과 산업 적용 모두에
+유의미하다. 다만 모델 크기나 이름만 비교하지 않고, **안전성·유효성·
+신뢰성·지연·운영 비용**을 함께 평가해야 한다. 현재 qwen2.5:14b
+AI-vs-AI 실행에서는 방어 응답 50건이 모두 schema fallback이었으므로,
+큰 모델이 더 좋은 방어 모델이라는 결론은 아직 낼 수 없다.
+
+## 고정 조건
+
+모델 비교에서 다음은 고정한다.
+
+- 동일한 synthetic scenarios, seed, campaign budget, normal hard negatives
+- 동일한 train/validation/test 또는 scenario-family holdout
+- 동일한 prompt template, temperature, seed, timeout, gate policy
+- 동일한 rules+ML baseline과 human-approval semantics
+- 한 번에 defender model만 변경
+- Ollama tag, digest, `/api/show` SHA-256, software version 기록
+
+`scripts/run_model_matrix.py`는 위 조건을 고정하고 모델별 별도 출력
+디렉터리와 matrix manifest를 생성한다. 기본 비교 후보는 설치 여부를 먼저
+확인한 뒤 `qwen2.5:14b`, `deepseek-r1:8b`, `llama3.1:8b`이다.
+
+## 비교 지표
+
+### 방어 효과
+
+- attack block rate와 objective execution rate
+- detection rate, precision, recall, F1
+- normal-transaction friction/block rate
+- unseen scenario, drift, subgroup별 성능
+
+### AI 신뢰성
+
+- schema acceptance rate
+- evidence grounding 통과율
+- fallback rate와 fallback reason
+- gate call rate와 skip reason
+- prompt/eval token 및 Ollama duration
+
+### 운영 효율
+
+- 평균·p50·p95·최대 latency
+- 모델 load/cold-start와 warm latency
+- 분석가 검토 시간
+- transaction path에서의 추가 지연
+- 재시도·timeout·동시성에 따른 실패율
+
+모델 선택은 단일 F1 최고값이 아니라, baseline보다 안전성이 낮아지지 않으면서
+호출률·fallback·p95 latency를 사전 등록한 운영 한계 안에 넣는지로 판단한다.
+
+## 호출 위치 비교
+
+세 위치를 별도 ablation으로 비교한다.
+
+1. **Inline rules+ML**: 로그인·API·거래 직전의 빠른 정책 차단
+2. **Gated LLM advisor**: rules+ML이 non-allow, high-risk 또는 threshold
+   boundary로 판단한 이벤트의 설명·증거·대응 추천
+3. **Async SOC triage**: 거래를 기다리게 하지 않고 캠페인·세션 단위로
+   공격 패턴을 요약하고 analyst queue에 전달
+
+고위험 거래 승인이나 irreversible action은 LLM이 직접 수행하지 않는다.
+LLM 장애 시 rules+ML과 human approval 정책으로 되돌아간다.
+
+## 공격자가 장기간 수집하는 상황의 synthetic 시나리오
+
+실제 사이트를 공격하는 대신 다음 행동을 schema-bound mock action으로
+생성한다.
+
+- low-and-slow API object enumeration
+- device/session/country 변경을 섞은 credential misuse
+- challenge 관찰 후 endpoint·field·amount 변이
+- approval path 변경 후 funds movement
+- transaction splitting과 payee discovery
+- prompt-injection text가 포함된 untrusted event
+- 기존 scenario에 없던 holdout sequence
+
+각 campaign에는 무엇을 관찰했는지, 다음 action을 선택한 이유, 방어 판단,
+mock 실행 결과, weakness 검증 여부를 연결해 기록한다.
+
+## 외부 또는 “미사용 승인 사이트”에 대한 범위
+
+본 프로젝트에서는 실제 금융 사이트, 공용 IP, 제3자 서비스, 실제 계정·
+password·token을 대상으로 테스트하지 않는다. “미사용” 또는 구두 승인은
+실험의 안전성과 재현성을 보장하지 않으며, 외부 시스템의 데이터·설정·
+법적 조건이 논문 결과를 오염시킬 수 있다.
+
+대신 다음 조건의 **합성 멀티서비스 랩**을 사용한다.
+
+- Docker internal network 또는 loopback만 사용
+- synthetic users, payees, balances, MFA codes, sessions, tokens
+- auth service, API gateway, account service, payee/transfer service,
+  approval service, audit/SOC collector를 별도 mock service로 구성
+- 외부 egress 차단과 loopback target guard 유지
+- 모든 요청은 `event-v1`/`attack-action-v1`로 기록
+- 서비스별 trace ID와 campaign ID를 공통 correlation key로 사용
+- 테스트 종료 후 컨테이너·합성 인증 자료 폐기
+
+이 구조로 gateway·auth service·transaction decision point·async SOC 중
+어느 위치가 탐지 지연과 정상 마찰의 균형이 좋은지 비교할 수 있다.

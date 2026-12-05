@@ -160,6 +160,32 @@ def test_defender_prompt_formats_evidence_schema() -> None:
     assert "{event_id, field, value}" in prompt
 
 
+def test_boundary_llm_gate_is_deterministic_and_label_free() -> None:
+    agent = DefenseAgent(
+        DefenseConfig(llm_gate_mode="boundary", llm_boundary_margin=0.10)
+    )
+    assert agent._llm_gate(
+        {},
+        {"recommended_action": "allow", "risk_score": 0.05},
+        {},
+    ) == (False, "low_risk_allow")
+    assert agent._llm_gate(
+        {},
+        {"recommended_action": "allow", "risk_score": 0.32},
+        {},
+    ) == (True, "risk_boundary")
+    assert agent._llm_gate(
+        {},
+        {"recommended_action": "challenge", "risk_score": 0.10},
+        {},
+    ) == (True, "non_allow_recommendation")
+    assert agent._llm_gate(
+        {"event_type": "transfer", "transaction": {"amount": 50000}},
+        {"recommended_action": "allow", "risk_score": 0.05},
+        {},
+    ) == (True, "high_risk_event")
+
+
 def test_llm_assessment_updates_state_tracker() -> None:
     class FakeAdvisor:
         def advise(

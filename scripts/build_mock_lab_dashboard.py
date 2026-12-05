@@ -104,7 +104,7 @@ details {{ margin:5px 0; }} summary {{ cursor:pointer; color:var(--blue); }}
 <section class="panel"><h2>공격·방어 event timeline</h2>
   <p class="muted">공격 행동 → 방어 판단 → mock 실행·검증을 event 기준으로 연결합니다.</p>
   <div class="scroll"><table><thead><tr>
-    <th>campaign/step</th><th>공격 행동·출처</th><th>방어 판단·근거</th>
+    <th>campaign/step</th><th>공격 행동·출처</th><th>방어 판단·근거</th><th>LLM gate</th>
     <th>실행/검증</th><th>latency</th>
   </tr></thead><tbody id="timeline"></tbody></table></div>
 </section>
@@ -171,13 +171,16 @@ function renderTimeline() {{
         ${{esc(row.action_source)}}<br><span class="muted">${{esc(row.attack_search_stage)}}</span></td>
       <td><b>${{esc(row.decision)}}</b><br>risk ${{esc(assess.risk_score)}} /
         ${{esc(assess.reason_code)}}<br>${{esc(assess.recommended_action)}}</td>
+      <td>${{row.defense_gate && row.defense_gate.skipped ? "LLM skipped" :
+        (row.defense_gate && row.defense_gate.called ? "LLM called" : "LLM off")}}
+        <br>${{esc((row.defense_gate||{{}}).reason)}}</td>
       <td>${{row.executed ? "executed" : "blocked"}} /
         ${{verified ? '<span class="bad">mock weakness verified</span>' : "not verified"}}
         <br>${{esc(mock.mock_weakness)}}</td>
       <td>step ${{esc(row.step_latency_ms)}} ms<br>def ${{esc(row.assessment_latency_ms)}} ms<br>
         exec ${{esc(row.execution_latency_ms)}} ms</td>
     </tr>`;
-  }}).join("") || '<tr><td colspan="5">기록 없음</td></tr>';
+  }}).join("") || '<tr><td colspan="6">기록 없음</td></tr>';
 }}
 function renderActions() {{
   const campaign = $("campaign").value;
@@ -204,11 +207,13 @@ function renderActions() {{
 function renderTraces() {{
   $("traces").innerHTML = traces.filter(match).map(row => {{
     const usage = row.ollama_usage || {{}};
-    const accepted = row.accepted ? '<span class="ok">accepted</span>' :
+    const accepted = row.gate_skipped ? '<span class="muted">gate skipped</span>' :
+      row.accepted ? '<span class="ok">accepted</span>' :
       '<span class="bad">fallback</span>';
     return `<tr>
       <td>${{esc(row.role)}}</td><td>${{esc(row.campaign_id)}}<br>step ${{esc(row.step)}}</td>
-      <td>${{esc(row.model)}}</td><td>${{accepted}}<br>${{esc(row.fallback_reason)}}</td>
+      <td>${{esc(row.model)}}</td><td>${{accepted}}<br>${{esc(row.fallback_reason)}}<br>
+        ${{esc(row.gate_reason)}}</td>
       <td>${{esc(row.latency_ms)}} ms<br>eval ${{esc(usage.eval_count)}}</td>
       <td><details><summary>prompt/response</summary>
         <pre>${{esc(jsonText({{prompt:row.prompt,response_raw:row.response_raw,

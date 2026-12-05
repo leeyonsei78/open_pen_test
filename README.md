@@ -180,7 +180,8 @@ docker compose run --rm mock-ai-lab python -m finsec.mock_lab `
 
 # 공격 AI(deepseek-coder-v2:16b) vs 방어 AI(qwen2.5:14b)
 docker compose run --rm mock-ai-lab python -m finsec.mock_lab `
-  --llm-mode ollama --attacker-llm-model deepseek-coder-v2:16b `
+  --llm-mode ollama --defender-llm-model qwen2.5:14b `
+  --llm-gate-mode boundary --attacker-llm-model deepseek-coder-v2:16b `
   --llm-timeout 180 --attack-modes adaptive
 ```
 
@@ -190,6 +191,19 @@ docker compose run --rm mock-ai-lab python -m finsec.mock_lab `
 - 양쪽 LLM 모두 로컬 Ollama만 사용, 외부 API 호출 없음
 - `ai_traces.jsonl`에 합성 prompt·raw response·파싱 결과·fallback·
   latency·token counters를 상호작용별로 기록
+- `actions.jsonl`과 `decisions.jsonl`에 공격 action 전체, 방어 LLM gate,
+  실행·검증·latency를 기록
+- 외부 사이트 대신 Docker internal network의 합성 멀티서비스 랩만 사용
+
+### 방어 모델 동일 조건 비교
+
+```powershell
+python scripts/run_model_matrix.py `
+  --models qwen2.5:14b,deepseek-r1:8b,llama3.1:8b `
+  --output-root results/model_matrix_boundary --gate-mode boundary
+python scripts/compare_model_matrix.py `
+  --input results/model_matrix_boundary
+```
 
 결과 문서:
 - [파일럿 v1 결과](docs/pilot-results-2026-12-05.md)

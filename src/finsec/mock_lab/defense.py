@@ -58,6 +58,8 @@ class DefenseConfig:
     llm_seed: int = 42
     llm_timeout: float = 180.0
     llm_mode: str = "off"
+    llm_gate_mode: str = "all"
+    llm_boundary_margin: float = 0.10
 
 
 @dataclass
@@ -358,6 +360,12 @@ class DefenseAgent:
         self.rules = RuleEngine()
         self.ml = MLDefenseModel()
         self.tracker = StateTracker(high_value_threshold=self.config.high_value_threshold)
+        self.last_gate: dict[str, Any] = {
+            "mode": self.config.llm_gate_mode,
+            "called": False,
+            "skipped": True,
+            "reason": "not_assessed",
+        }
         self.llm = LLMAdvisor(
             self.config,
             trace_recorder=trace_recorder,
@@ -416,11 +424,31 @@ class DefenseAgent:
             fallback_assessment["requires_human_approval"] = False
         # Optional LLM advisor (local Ollama only); falls back to rules+ML.
         if self.config.llm_mode == "ollama":
-            llm_assessment = self.llm.advise(
-                event,
-                fallback_assessment,
-                trace_context=trace_context,
+            should_call, gate_reason = self._llm_gate(
+                event, fallback_assessment, features
             )
+            self.last_gate = {
+                "mode": self.config.llm_gate_mode,
+                "called": should_call,
+                "skipped": not should_call,
+                "reason": gate_reason,
+                "boundary_margin": self.config.llm_boundary_margin,
+            }
+            if should_call:
+                llm_assessment = self.llm.advise(
+                    event,
+                    fallback_assessment,
+                    trace_context=trace_context,
+                    gate_reason=gate_reason,
+                )
+            else:
+                self.llm.record_gate_skip(
+                    event=event,
+                    fallback_assessment=fallback_assessment,
+                    trace_context=trace_context,
+                    gate_reason=gate_reason,
+                )
+                llm_assessment = fallback_assessment
             if llm_assessment is not fallback_assessment:
                 # Ensure LLM output is schema-valid; evidence grounded.
                 problems = check_evidence(
@@ -439,6 +467,13 @@ class DefenseAgent:
                 validate_defense_assessment(llm_assessment)
                 self.tracker.update(event)
                 return llm_assessment
+        else:
+            self.last_gate = {
+                "mode": "off",
+                "called": False,
+                "skipped": True,
+                "reason": "llm_mode_off",
+            }
         problems = check_evidence(fallback_assessment, {event["event_id"]: event})
         if problems:
             valid = {
@@ -458,6 +493,39 @@ class DefenseAgent:
         validate_defense_assessment(fallback_assessment)
         self.tracker.update(event)
         return fallback_assessment
+
+    def _llm_gate(
+        self,
+        event: dict[str, Any],
+        assessment: dict[str, Any],
+        features: dict[str, Any],
+    ) -> tuple[bool, str]:
+        """Decide whether an LLM call is justified by the rules+ML result.
+
+        The gate is intentionally deterministic and uses no hidden evaluation
+        labels. ``all`` reproduces the historical every-event condition;
+        ``boundary`` calls only for non-allow decisions, high-risk events, or
+        risk scores close to a policy threshold.
+        """
+
+        mode = self.config.llm_gate_mode
+        if mode == "all":
+            return True, "all_events"
+        if mode != "boundary":
+            return False, "gate_disabled"
+        if assessment["recommended_action"] != "allow":
+            return True, "non_allow_recommendation"
+        if self._high_risk(event):
+            return True, "high_risk_event"
+        thresholds = (0.35, 0.60, 0.80)
+        risk = float(assessment["risk_score"])
+        if min(abs(risk - threshold) for threshold in thresholds) <= (
+            self.config.llm_boundary_margin
+        ):
+            return True, "risk_boundary"
+        if features.get("identity_mismatch") or features.get("cross_tenant_access"):
+            return True, "sensitive_feature"
+        return False, "low_risk_allow"
 
     def _fallback_assessment(
         self,
@@ -616,6 +684,7 @@ class LLMAdvisor:
         fallback: dict[str, Any],
         *,
         trace_context: dict[str, Any] | None = None,
+        gate_reason: str = "all_events",
     ) -> dict[str, Any]:
         if self.config.llm_mode != "ollama":
             return fallback
@@ -638,6 +707,7 @@ class LLMAdvisor:
                 fallback_reason="model_unavailable",
                 error="Ollama model unavailable",
                 trace_context=trace_context,
+                gate_reason=gate_reason,
             )
             return fallback
         payload = json.dumps(
@@ -690,6 +760,7 @@ class LLMAdvisor:
                 accepted=True,
                 fallback_assessment=fallback,
                 trace_context=trace_context,
+                gate_reason=gate_reason,
             )
             return candidate
         except (
@@ -715,8 +786,67 @@ class LLMAdvisor:
                 fallback_reason="llm_or_schema_error",
                 error=f"{type(exc).__name__}: {exc}",
                 trace_context=trace_context,
+                gate_reason=gate_reason,
             )
             return fallback
+
+    def record_gate_skip(
+        self,
+        *,
+        event: dict[str, Any],
+        fallback_assessment: dict[str, Any],
+        trace_context: dict[str, Any] | None,
+        gate_reason: str,
+    ) -> None:
+        """Record a deterministic no-call decision without fabricating an LLM response."""
+
+        started = time.perf_counter()
+        self.trace_recorder.record(
+            {
+                "role": "defender",
+                "campaign_id": event.get("campaign_id"),
+                "step": (
+                    trace_context.get("step")
+                    if trace_context is not None
+                    else None
+                ),
+                "trace_key": (
+                    trace_context.get(
+                        "trace_key",
+                        f"{event.get('campaign_id')}:{trace_context.get('step')}",
+                    )
+                    if trace_context is not None
+                    else None
+                ),
+                "event_id": event.get("event_id"),
+                "trace_context": trace_context or {},
+                "model": self.config.ollama_model,
+                "endpoint": self.config.ollama_url,
+                "prompt": None,
+                "prompt_sha256": None,
+                "response_raw": None,
+                "response_sha256": None,
+                "response_json": None,
+                "fallback_assessment": fallback_assessment,
+                "request_options": {
+                    "temperature": self.config.llm_temperature,
+                    "seed": self.config.llm_seed,
+                    "format": "json",
+                    "timeout_seconds": self.config.llm_timeout,
+                    "gate_mode": self.config.llm_gate_mode,
+                    "boundary_margin": self.config.llm_boundary_margin,
+                },
+                "ollama_usage": {},
+                "accepted": None,
+                "fallback": False,
+                "fallback_reason": "llm_gate_skipped",
+                "gate_called": False,
+                "gate_skipped": True,
+                "gate_reason": gate_reason,
+                "error": None,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+            }
+        )
 
     def _record_trace(
         self,
@@ -733,6 +863,7 @@ class LLMAdvisor:
         trace_context: dict[str, Any] | None = None,
         fallback_reason: str | None = None,
         error: str | None = None,
+        gate_reason: str = "all_events",
     ) -> None:
         self.trace_recorder.record(
             {
@@ -761,6 +892,8 @@ class LLMAdvisor:
                     "seed": self.config.llm_seed,
                     "format": "json",
                     "timeout_seconds": self.config.llm_timeout,
+                    "gate_mode": self.config.llm_gate_mode,
+                    "boundary_margin": self.config.llm_boundary_margin,
                 },
                 **response_metadata(raw_response),
                 "response_json": response_json,
@@ -769,6 +902,9 @@ class LLMAdvisor:
                 "accepted": accepted,
                 "fallback": not accepted,
                 "fallback_reason": fallback_reason,
+                "gate_called": True,
+                "gate_skipped": False,
+                "gate_reason": gate_reason,
                 "error": error,
                 "latency_ms": round(
                     (time.perf_counter() - started) * 1000, 3
