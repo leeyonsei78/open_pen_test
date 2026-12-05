@@ -214,6 +214,13 @@ def analyze(input_dir: Path) -> dict[str, Any]:
                 "event_precision",
                 "event_recall",
                 "event_f1",
+                "event_pr_auc",
+                "event_mcc",
+                "event_fpr",
+                "event_fnr",
+                "alert_events",
+                "alert_rate",
+                "alerts_per_1000_events",
                 "campaign_errors",
             )
         },

@@ -47,11 +47,17 @@ def summarize(root: Path) -> dict[str, Any]:
                 "attack_detection_rate": summary.get("attack_detection_rate"),
                 "normal_friction_rate": summary.get("normal_friction_rate"),
                 "event_f1": summary.get("event_f1"),
+                "event_pr_auc": summary.get("event_pr_auc"),
+                "event_mcc": summary.get("event_mcc"),
+                "event_fpr": summary.get("event_fpr"),
+                "event_fnr": summary.get("event_fnr"),
+                "alert_rate": summary.get("alert_rate"),
                 "confidence_intervals": summary.get("confidence_intervals"),
                 "holdout_breakdown": summary.get("holdout_breakdown"),
                 "subgroup_breakdown": summary.get("subgroup_breakdown"),
                 "defender_records": len(defender),
                 "defender_calls": calls,
+                "defender_accepted": sum(bool(row.get("accepted")) for row in defender),
                 "defender_gate_skips": skips,
                 "defender_fallbacks": fallbacks,
                 "defender_fallback_rate": (
@@ -88,14 +94,15 @@ def main() -> None:
         encoding="utf-8",
     )
     print(f"Comparison written to {output}")
-    print("| model | campaigns | block | detect | F1 | calls | skips | fallback | mean ms | p95 ms |")
-    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    print("| model | campaigns | block | detect | PR-AUC | F1 | calls | accepted | skips | fallback | mean ms | p95 ms |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     for row in report["models"]:
         print(
             f"| {row['model']} | {row['campaigns']} | "
             f"{row['attack_block_rate']} | {row['attack_detection_rate']} | "
-            f"{row['event_f1']} | {row['defender_calls']} | "
-            f"{row['defender_gate_skips']} | {row['defender_fallback_rate']} | "
+            f"{row['event_pr_auc']} | {row['event_f1']} | {row['defender_calls']} | "
+            f"{row['defender_accepted']} | {row['defender_gate_skips']} | "
+            f"{row['defender_fallback_rate']} | "
             f"{row['defender_mean_latency_ms']} | {row['defender_p95_latency_ms']} |"
         )
 

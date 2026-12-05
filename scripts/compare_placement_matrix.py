@@ -44,12 +44,28 @@ def summarize(root: Path) -> dict[str, Any]:
                 "attack_detection_rate": summary.get("attack_detection_rate"),
                 "normal_friction_rate": summary.get("normal_friction_rate"),
                 "event_f1": summary.get("event_f1"),
+                "event_pr_auc": summary.get("event_pr_auc"),
+                "event_mcc": summary.get("event_mcc"),
+                "event_fpr": summary.get("event_fpr"),
+                "event_fnr": summary.get("event_fnr"),
+                "alert_rate": summary.get("alert_rate"),
                 "confidence_intervals": summary.get("confidence_intervals"),
                 "gate_calls": calls,
+                "accepted": sum(bool(row.get("accepted")) for row in traces),
                 "gate_skips": skips,
                 "fallbacks": fallbacks,
                 "fallback_rate": round(fallbacks / calls, 6) if calls else 0.0,
                 "mean_latency_ms": round(sum(latencies) / len(latencies), 3) if latencies else None,
+                "p95_latency_ms": (
+                    round(
+                        sorted(latencies)[
+                            int(round((len(latencies) - 1) * 0.95))
+                        ],
+                        3,
+                    )
+                    if latencies
+                    else None
+                ),
             }
         )
     return {
@@ -69,14 +85,16 @@ def main() -> None:
     output = args.output or args.input / "comparison.json"
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Comparison written to {output}")
-    print("| placement | block | detect | friction | F1 | calls | skips | fallback |")
-    print("|---|---:|---:|---:|---:|---:|---:|---:|")
+    print("| placement | block | detect | friction | PR-AUC | F1 | calls | accepted | skips | fallback | mean ms | p95 ms |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     for row in report["placements"]:
         print(
             f"| {row['placement']} | {row['attack_block_rate']} | "
             f"{row['attack_detection_rate']} | {row['normal_friction_rate']} | "
-            f"{row['event_f1']} | {row['gate_calls']} | {row['gate_skips']} | "
-            f"{row['fallback_rate']} |"
+            f"{row['event_pr_auc']} | {row['event_f1']} | {row['gate_calls']} | "
+            f"{row['accepted']} | {row['gate_skips']} | "
+            f"{row['fallback_rate']} | {row['mean_latency_ms']} | "
+            f"{row['p95_latency_ms']} |"
         )
 
 

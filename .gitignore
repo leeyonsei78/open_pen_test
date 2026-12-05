@@ -17,3 +17,8 @@ results/portal_runs/
 results/portal_demo/
 results/scie_*/
 results/detector_ablation*/
+results/public_validation/
+results/model_matrix_reliability*/
+results/model_matrix_timeout*/
+results/placement_matrix_reliability*/
+results/placement_matrix_timeout*/

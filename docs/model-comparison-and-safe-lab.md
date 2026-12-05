@@ -140,7 +140,15 @@ mock runner가 담당한다. 이 분리는 현재 재현성을 유지하면서 �
 
 외부 검증은 `scripts/validate_public_dataset.py`로 다운로드하지 않은
 로컬 파일에만 적용한다. source ID, license/terms, input SHA-256과
-시간순 train/test split을 기록하며, public-data 결과를 synthetic 결과와
-합치지 않는다. mock-lab 반복 실행은 `--seeds`를 사용하고
+시간순 train/validation/test split, validation threshold와 PR-AUC·MCC·
+calibration 지표를 기록하며, public-data 결과를 synthetic 결과와
+합치지 않는다. raw public file은 Git에 넣지 않고 provenance manifest만
+버전 관리한다. mock-lab 반복 실행은 `--seeds`를 사용하고
 `summary.json`의 `confidence_intervals`에 seed-level bootstrap 95% CI를
 남긴다. 시드 1개 결과는 CI가 퇴화하므로 확정적 통계 결론에 사용하지 않는다.
+
+공개 거래 데이터는 개인정보·원시 거래 문맥·LLM prompt 실험을 대체하지
+않으므로 LLM model/placement matrix는 동일한 schema-bound synthetic
+campaign에서 별도로 실행한다. 모델 응답 성공률·schema acceptance·fallback·
+지연을 성능 지표와 분리하며, timeout fallback만 관측된 matrix는 모델 우위
+결과로 해석하지 않는다.

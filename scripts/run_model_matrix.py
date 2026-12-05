@@ -55,6 +55,7 @@ def run_one(
     training_cases: str,
     time_regime: str,
     placement: str,
+    attack_modes: str,
 ) -> dict[str, Any]:
     output = output_root / _slug(model)
     output.mkdir(parents=True, exist_ok=True)
@@ -78,6 +79,8 @@ def run_one(
         training_cases,
         "--time-regime",
         time_regime,
+        "--attack-modes",
+        attack_modes,
         "--campaigns",
         str(campaigns),
         "--normal-campaigns",
@@ -156,6 +159,11 @@ def main() -> None:
         choices=("inline", "gated_advisor", "async_soc"),
         default="gated_advisor",
     )
+    parser.add_argument(
+        "--attack-modes",
+        default="fixed,adaptive,fuzzer",
+        help="Comma-separated synthetic attack modes.",
+    )
     args = parser.parse_args()
 
     args.output_root.mkdir(parents=True, exist_ok=True)
@@ -178,6 +186,7 @@ def main() -> None:
             "training_cases": args.training_cases,
             "time_regime": args.time_regime,
             "placement": args.placement,
+            "attack_modes": args.attack_modes,
         },
         "models": [model.strip() for model in args.models.split(",") if model.strip()],
         "runs": [],
@@ -203,6 +212,7 @@ def main() -> None:
                 training_cases=args.training_cases,
                 time_regime=args.time_regime,
                 placement=args.placement,
+                attack_modes=args.attack_modes,
             )
         )
         (args.output_root / "matrix_manifest.json").write_text(

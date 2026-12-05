@@ -45,6 +45,7 @@ def main() -> None:
     parser.add_argument("--gate-mode", choices=("all", "boundary"), default="boundary")
     parser.add_argument("--boundary-margin", type=float, default=0.10)
     parser.add_argument("--time-regime", choices=("baseline", "drifted"), default="baseline")
+    parser.add_argument("--attack-modes", default="fixed,adaptive,fuzzer")
     args = parser.parse_args()
 
     args.output_root.mkdir(parents=True, exist_ok=True)
@@ -70,6 +71,7 @@ def main() -> None:
                 "gate_mode",
                 "boundary_margin",
                 "time_regime",
+                "attack_modes",
             )
         },
         "placements": placements,
@@ -121,6 +123,8 @@ def main() -> None:
             placement,
             "--time-regime",
             args.time_regime,
+            "--attack-modes",
+            args.attack_modes,
             "--defender-llm-model",
             args.model,
         ]

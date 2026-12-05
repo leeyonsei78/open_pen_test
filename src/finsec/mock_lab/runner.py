@@ -1109,6 +1109,11 @@ def _seed_confidence_intervals(per_seed: list[dict[str, Any]]) -> dict[str, Any]
         "attack_detection_rate",
         "normal_friction_rate",
         "event_f1",
+        "event_pr_auc",
+        "event_mcc",
+        "event_fpr",
+        "event_fnr",
+        "alert_rate",
     )
     return {
         metric: _bootstrap_mean_ci(
@@ -1206,6 +1211,35 @@ def _risk_calibration(outcomes: list[CampaignOutcome]) -> dict[str, Any]:
     }
 
 
+def _average_precision(labels: list[int], scores: list[float]) -> float:
+    """Compute threshold-free average precision with score-tie grouping."""
+
+    positives = sum(labels)
+    if positives == 0 or not labels:
+        return 0.0
+    ranked = sorted(zip(scores, labels), key=lambda item: item[0], reverse=True)
+    true_positive = 0
+    false_positive = 0
+    previous_recall = 0.0
+    average_precision = 0.0
+    position = 0
+    while position < len(ranked):
+        score = ranked[position][0]
+        end = position
+        while end < len(ranked) and ranked[end][0] == score:
+            end += 1
+        true_positive += sum(label for _, label in ranked[position:end])
+        false_positive += end - position - sum(
+            label for _, label in ranked[position:end]
+        )
+        recall = true_positive / positives
+        precision = true_positive / (true_positive + false_positive)
+        average_precision += (recall - previous_recall) * precision
+        previous_recall = recall
+        position = end
+    return round(average_precision, 6)
+
+
 def _aggregate(
     outcomes: list[CampaignOutcome], config: dict[str, Any]
 ) -> dict[str, Any]:
@@ -1228,6 +1262,23 @@ def _aggregate(
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    labels: list[int] = []
+    scores: list[float] = []
+    for item in outcomes:
+        for record in item.records:
+            labels.append(1 if record["is_attack"] else 0)
+            scores.append(
+                max(
+                    0.0,
+                    min(1.0, float(record["assessment"].get("risk_score", 0.0))),
+                )
+            )
+    denominator = ((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn)) ** 0.5
+    mcc = (tp * tn - fp * fn) / denominator if denominator else 0.0
+    event_fpr = fp / (fp + tn) if fp + tn else 0.0
+    event_fnr = fn / (fn + tp) if fn + tp else 0.0
+    alert_events = tp + fp
+    events_total = tp + fp + fn + tn
     attack_success = sum(item.objective_executed for item in attack)
     detected_attack = sum(item.detected for item in attack)
 
@@ -1297,7 +1348,18 @@ def _aggregate(
         "event_precision": round(precision, 6),
         "event_recall": round(recall, 6),
         "event_f1": round(f1, 6),
-        "events_total": tp + fp + fn + tn,
+        "event_pr_auc": _average_precision(labels, scores),
+        "event_mcc": round(mcc, 6),
+        "event_fpr": round(event_fpr, 6),
+        "event_fnr": round(event_fnr, 6),
+        "alert_events": alert_events,
+        "alert_rate": round(alert_events / events_total, 6) if events_total else 0.0,
+        "alerts_per_1000_events": round(
+            alert_events / events_total * 1000, 3
+        )
+        if events_total
+        else 0.0,
+        "events_total": events_total,
         "campaign_errors": sum(1 for item in outcomes if item.error),
         "binomial_confidence_intervals": _binomial_confidence_intervals(
             attack=attack,
@@ -1671,6 +1733,11 @@ def run_pilot(
                 "attack_detection_rate": seed_summary["attack_detection_rate"],
                 "normal_friction_rate": seed_summary["normal_friction_rate"],
                 "event_f1": seed_summary["event_f1"],
+                "event_pr_auc": seed_summary["event_pr_auc"],
+                "event_mcc": seed_summary["event_mcc"],
+                "event_fpr": seed_summary["event_fpr"],
+                "event_fnr": seed_summary["event_fnr"],
+                "alert_rate": seed_summary["alert_rate"],
                 "risk_brier_score": seed_summary["risk_calibration"]["brier_score"],
                 "risk_ece": seed_summary["risk_calibration"][
                     "expected_calibration_error"

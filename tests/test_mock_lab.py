@@ -321,6 +321,11 @@ def test_pilot_reports_holdout_subgroups_and_seed_ci(tmp_path: Path) -> None:
     assert summary["risk_calibration"]["records"] > 0
     assert 0.0 <= summary["risk_calibration"]["brier_score"] <= 1.0
     assert 0.0 <= summary["risk_calibration"]["expected_calibration_error"] <= 1.0
+    assert 0.0 <= summary["event_pr_auc"] <= 1.0
+    assert -1.0 <= summary["event_mcc"] <= 1.0
+    assert 0.0 <= summary["event_fpr"] <= 1.0
+    assert 0.0 <= summary["event_fnr"] <= 1.0
+    assert 0.0 <= summary["alert_rate"] <= 1.0
     calibration_ci = summary["risk_calibration"]["seed_confidence_intervals"]
     assert calibration_ci["brier_score"]["n"] == 2
     assert calibration_ci["expected_calibration_error"]["n"] == 2
