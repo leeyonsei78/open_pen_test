@@ -58,6 +58,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Defense LLM advisor mode (off = rules+ML only, ollama = local Ollama)",
     )
     parser.add_argument(
+        "--ml-weight",
+        type=float,
+        default=0.45,
+        help="Weight of the ML anomaly score in the rules+ML risk score (0=rules, 1=ML).",
+    )
+    parser.add_argument(
         "--llm-timeout",
         type=float,
         default=180.0,
@@ -125,6 +131,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         budget=args.budget,
         delay_seconds=max(0, args.delay_ms) / 1000.0,
         llm_mode=args.llm_mode,
+        ml_weight=args.ml_weight,
         llm_timeout=args.llm_timeout,
         llm_gate_mode=args.llm_gate_mode,
         llm_boundary_margin=args.llm_boundary_margin,

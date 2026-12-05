@@ -16,3 +16,4 @@ results/ollama_smoke/
 results/portal_runs/
 results/portal_demo/
 results/scie_*/
+results/detector_ablation*/

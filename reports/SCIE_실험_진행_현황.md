@@ -28,6 +28,8 @@ campaign이다. 외부 금융 시스템, 공용 IP, 실제 계정·자격증명�
 - `results/scie_baseline/`
 - `results/scie_baseline_drifted/`
 - `results/scie_regime_matrix/paired_statistics.json`
+- `results/detector_ablation/paired_statistics.json`
+- `results/detector_ablation_drifted/paired_statistics.json`
 
 ## 측정 결과
 
@@ -49,6 +51,45 @@ campaign이다. 외부 금융 시스템, 공용 IP, 실제 계정·자격증명�
 이는 drift 조건에서 탐지·차단 지표가 상승하는 대신 정상 마찰이 증가하는
 trade-off로 해석해야 한다. 합성 drift generator의 특성이므로 실제 금융
 환경에서 같은 방향이라고 주장할 수 없다.
+
+## 검출기 구성 ablation
+
+동일한 10개 seed와 동일한 시나리오에서 ML score 가중치만 변경했다.
+`0`은 rules 중심, `0.45`는 기본 hybrid, `1`은 ML score 중심이다.
+
+| ML weight | 공격 차단율 | 공격 탐지율 | 정상 마찰률 | 이벤트 F1 |
+|---:|---:|---:|---:|---:|
+| 0.00 rules 중심 | 0.760 | 0.880 | 0.000 | 0.647 pooled; seed mean 0.643 |
+| 0.45 hybrid | 0.852 | 0.960 | 0.000 | 0.794 pooled; seed mean 0.793 |
+| 1.00 ML 중심 | 0.864 | 0.960 | 0.000 | 0.843 pooled; seed mean 0.841 |
+
+drifted 조건의 pooled 결과는 다음과 같다.
+
+| ML weight | 공격 차단율 | 공격 탐지율 | 정상 마찰률 | 이벤트 F1 |
+|---:|---:|---:|---:|---:|
+| 0.00 rules 중심 | 0.760 | 0.880 | 0.000 | 0.647 |
+| 0.45 hybrid | 0.920 | 0.960 | 0.167 | 0.869 |
+| 1.00 ML 중심 | 0.920 | 0.960 | 0.167 | 0.892 |
+
+hybrid 대비 paired 차이는 다음과 같다.
+
+- rules 중심: 차단율 `-0.092`, F1 `-0.149710`, 두 지표 모두
+  `p=0.002927`
+- ML 중심: 차단율 `+0.012`, 95% CI `[0.000, 0.024]`,
+  `p=0.250732`; F1 `+0.048583`, 95% CI `[0.037661, 0.060173]`,
+  `p=0.002927`
+
+이 결과는 이번 synthetic generator와 calibration 조건에서 ML score가
+탐지 재현율에 기여했음을 보여준다. 그러나 ML 중심 조건이 항상 우월하다는
+뜻은 아니며, threshold calibration, drift, subgroup, 다른 seed와 공개
+데이터에서 재검증해야 한다. p-value는 다중비교 보정이 없는 탐색적 결과다.
+
+drifted 조건에서도 방향은 유지됐다. rules 중심은 hybrid보다 차단율
+`-0.160`, 탐지율 `-0.080`, F1 `-0.224677`이었고 모두
+`p=0.002927`이었다. ML 중심은 hybrid보다 F1이 `+0.023314`
+(95% CI `[0.016035, 0.031415]`, `p=0.002927`) 높았지만 차단율·탐지율은
+차이가 없었다. 정상 마찰은 rules 중심 0, hybrid와 ML 중심 0.167로,
+drift에서는 보안 성능과 정상 사용자 마찰의 trade-off가 더 분명했다.
 
 ## LLM 실행 결과와 해석
 

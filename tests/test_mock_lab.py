@@ -326,3 +326,22 @@ def test_portal_is_local_only(tmp_path: Path) -> None:
     (tmp_path / "run" / "summary.json").write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError):
         create_server(tmp_path, host="0.0.0.0", port=0)
+
+
+def test_detector_weight_is_recorded(tmp_path: Path) -> None:
+    summary = run_pilot(
+        output=tmp_path / "rules_only",
+        cases=("S1",),
+        training_cases=("S1", "S2", "S3"),
+        bypass_cases=(),
+        campaigns_per_case=1,
+        normal_campaigns=1,
+        seeds=(1,),
+        workers=1,
+        delay_seconds=0.0,
+        enforce_container=False,
+        attack_modes=(AttackMode.FIXED,),
+        ml_weight=0.0,
+    )
+    assert summary["config"]["ml_weight"] == 0.0
+    assert summary["campaign_errors"] == 0

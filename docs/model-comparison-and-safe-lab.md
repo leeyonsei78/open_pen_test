@@ -37,6 +37,20 @@ permutation p-value를 생성한다. campaign 행을 서로 독립인 표본으�
 간주하지 않으며, p-value는 다중비교 보정 없는 탐색적 결과로 표시한다.
 seed가 1개뿐인 실행은 CI와 p-value를 확정적 통계 근거로 사용하지 않는다.
 
+검출기 구성 자체의 ablation은 다음처럼 실행한다. `ml_weight=0`은 rules
+중심, `0.45`는 현재 rules+ML 혼합, `1`은 ML score 중심 조건이다.
+
+```powershell
+python scripts/run_detector_ablation.py
+python scripts/compare_matrix_statistics.py `
+  --input results/detector_ablation `
+  --kind detector `
+  --baseline ml_weight_0.45
+```
+
+세 조건은 동일한 train cases, holdout cases, seed, campaign, 공격 방식과
+시간 regime을 공유해야 하며, weight만 변경한다.
+
 ## 비교 지표
 
 ### 방어 효과

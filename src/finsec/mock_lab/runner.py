@@ -1384,6 +1384,7 @@ def run_pilot(
     budget: int = 20,
     delay_seconds: float = 0.05,
     llm_mode: str = "off",
+    ml_weight: float = 0.45,
     llm_timeout: float = 180.0,
     llm_gate_mode: str = "all",
     llm_boundary_margin: float = 0.10,
@@ -1400,6 +1401,8 @@ def run_pilot(
         require_container()
     if time_regime not in {"baseline", "drifted"}:
         raise ValueError("time_regime must be baseline or drifted")
+    if not 0.0 <= ml_weight <= 1.0:
+        raise ValueError("ml_weight must be between 0 and 1")
     if llm_placement not in {"inline", "gated_advisor", "async_soc"}:
         raise ValueError("llm_placement must be inline, gated_advisor, or async_soc")
     seeds = tuple(seeds) if seeds else (seed,)
@@ -1416,6 +1419,7 @@ def run_pilot(
         "budget_per_campaign": budget,
         "delay_seconds": delay_seconds,
         "llm_mode": llm_mode,
+        "ml_weight": ml_weight,
         "llm_timeout": llm_timeout,
         "llm_gate_mode": llm_gate_mode,
         "llm_boundary_margin": llm_boundary_margin,
@@ -1433,6 +1437,7 @@ def run_pilot(
     # Ollama discovery (local only; env_notes if unavailable)
     llm_config = DefenseConfig(
         ollama_model=defender_llm_model,
+        ml_weight=ml_weight,
         llm_mode=llm_mode,
         llm_timeout=llm_timeout,
         llm_gate_mode=llm_gate_mode,
@@ -1503,6 +1508,7 @@ def run_pilot(
         agent = DefenseAgent(
             DefenseConfig(
                 ollama_model=defender_llm_model,
+                ml_weight=ml_weight,
                 llm_mode="off" if llm_mode != "ollama" else "ollama",
                 llm_timeout=llm_timeout,
                 llm_gate_mode=llm_gate_mode,

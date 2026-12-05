@@ -119,8 +119,10 @@ def _label(run: dict[str, Any], kind: str) -> str:
         value = run.get("model")
     elif kind == "placement":
         value = run.get("placement")
-    else:
+    elif kind == "regime":
         value = run.get("regime")
+    else:
+        value = run.get("label") or run.get("ml_weight")
     return str(value or run.get("label") or "unknown")
 
 
@@ -160,6 +162,7 @@ def compare(
         "model": "matrix_manifest.json",
         "placement": "placement_manifest.json",
         "regime": "regime_manifest.json",
+        "detector": "detector_manifest.json",
     }[kind]
     manifest = _json(root / manifest_name, {})
     rows = _run_rows(root, manifest, kind)
@@ -283,7 +286,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument(
-        "--kind", choices=("model", "placement", "regime"), required=True
+        "--kind",
+        choices=("model", "placement", "regime", "detector"),
+        required=True,
     )
     parser.add_argument("--baseline", default=None)
     parser.add_argument("--replicates", type=int, default=10000)
