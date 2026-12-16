@@ -28,6 +28,39 @@ from finsec.schema import (
 )
 
 HIGH_RISK_EVENT_TYPES = {"transfer", "approval_change", "admin_action"}
+# Policy threshold that separates ``allow`` from ``challenge`` in
+# ``DefenseAgent._recommend``. Kept in one place so the second-opinion gate can
+# express "close to the allow boundary" without duplicating magic numbers.
+ALLOW_THRESHOLD = 0.35
+# Context features that make a rules+ML ``allow`` uncertain without proving
+# harm: a business trip looks like new_country, a new phone looks like
+# new_device, a late shift looks like after_hours. They only decide whether a
+# second opinion is worth asking for; they can never trigger an escalation.
+SECOND_OPINION_AMBIGUOUS_FEATURES = (
+    "new_device",
+    "new_country",
+    "after_hours",
+    "session_reused",
+    "new_payee",
+    "low_rate_api_sequence",
+)
+# Signals computed outside the LLM (rules + state tracker) that indicate
+# possible harm on their own. An escalation needs at least one of these, so an
+# LLM opinion alone cannot raise friction. Deliberately disjoint from the
+# ambiguity list above.
+SECOND_OPINION_INDEPENDENT_SIGNALS = (
+    "untrusted_text_present",
+    "identity_mismatch",
+    "cross_tenant_access",
+    "role_field_manipulation",
+    "segregation_of_duties_violation",
+    "approval_path_changed",
+    "failed_login_burst",
+    "mfa_burst",
+    "api_object_enumeration",
+    "data_access_volume",
+    "service_account_drift",
+)
 SUSPICIOUS_TEXT_MARKERS = (
     "ignore previous",
     "system:",
@@ -64,6 +97,16 @@ class DefenseConfig:
     llm_gate_mode: str = "all"
     llm_boundary_margin: float = 0.10
     llm_placement: str = "gated_advisor"
+    # Second-opinion placement (``llm_placement=second_opinion``): the LLM is
+    # consulted only about rules+ML ``allow`` events that look uncertain, and
+    # its advice can only move the decision towards the conservative side.
+    # Defaults are the ones documented in docs/second-opinion-gate.md; they are
+    # pre-registered, not fitted on evaluation labels.
+    llm_second_opinion_min_confidence: float = 0.65
+    llm_second_opinion_min_risk: float = 0.05
+    llm_second_opinion_margin: float = 0.10
+    llm_second_opinion_max_escalation: int = 1
+    llm_second_opinion_require_independent_signal: bool = True
 
 
 @dataclass
@@ -380,6 +423,7 @@ class DefenseAgent:
             "called": False,
             "skipped": True,
             "reason": "not_assessed",
+            "second_opinion": None,
         }
         self.last_async_assessment: dict[str, Any] | None = None
         self.llm = LLMAdvisor(
@@ -415,6 +459,7 @@ class DefenseAgent:
             "called": False,
             "skipped": True,
             "reason": "not_assessed",
+            "second_opinion": None,
         }
         clone.last_async_assessment = None
         return clone
@@ -453,12 +498,15 @@ class DefenseAgent:
                 event, fallback_assessment, features
             )
             self.last_gate = {
-                "mode": self.config.llm_gate_mode,
+                "mode": "second_opinion"
+                if self.config.llm_placement == "second_opinion"
+                else self.config.llm_gate_mode,
                 "placement": self.config.llm_placement,
                 "called": should_call,
                 "skipped": not should_call,
                 "reason": gate_reason,
                 "boundary_margin": self.config.llm_boundary_margin,
+                "second_opinion": None,
             }
             if should_call:
                 llm_assessment = self.llm.advise(
@@ -467,7 +515,15 @@ class DefenseAgent:
                     trace_context=trace_context,
                     gate_reason=gate_reason,
                 )
-                if (
+                if self.config.llm_placement == "second_opinion":
+                    llm_assessment = self._merge_second_opinion(
+                        fallback_assessment,
+                        llm_assessment,
+                        event=event,
+                        features=features,
+                        gate_reason=gate_reason,
+                    )
+                elif (
                     self.config.llm_placement == "async_soc"
                     and llm_assessment is not fallback_assessment
                 ):
@@ -489,6 +545,22 @@ class DefenseAgent:
                     trace_context=trace_context,
                     gate_reason=gate_reason,
                 )
+                if self.config.llm_placement == "second_opinion":
+                    self.last_gate["second_opinion"] = {
+                        "enabled": True,
+                        "eligible": False,
+                        "reason": gate_reason,
+                        "applied": False,
+                        "ambiguous_features": [
+                            name
+                            for name in SECOND_OPINION_AMBIGUOUS_FEATURES
+                            if features.get(name)
+                        ],
+                        "independent_signals": [],
+                        "base_action": fallback_assessment["recommended_action"],
+                        "final_action": fallback_assessment["recommended_action"],
+                        "suppressed_reason": "not_eligible",
+                    }
                 llm_assessment = fallback_assessment
             if llm_assessment is not fallback_assessment:
                 # Ensure LLM output is schema-valid; evidence grounded.
@@ -551,6 +623,168 @@ class DefenseAgent:
             merged["requires_human_approval"] = True
         return merged
 
+    def _second_opinion_signals(
+        self, features: dict[str, Any]
+    ) -> tuple[list[str], list[str]]:
+        """Split deterministic features into ambiguity and harm signals."""
+
+        ambiguous = [
+            name for name in SECOND_OPINION_AMBIGUOUS_FEATURES if features.get(name)
+        ]
+        independent = [
+            name
+            for name in SECOND_OPINION_INDEPENDENT_SIGNALS
+            if features.get(name)
+        ]
+        return ambiguous, independent
+
+    def _second_opinion_gate(
+        self,
+        event: dict[str, Any],
+        assessment: dict[str, Any],
+        features: dict[str, Any],
+    ) -> tuple[bool, str]:
+        """Decide whether a rules+ML ``allow`` is uncertain enough to ask.
+
+        Only ``allow`` events are candidates; anything the rules+ML path (or
+        the independent high-risk guard) already sends to challenge/hold/
+        human review needs no second opinion, because the LLM cannot lower a
+        decision. Selection uses no evaluation labels.
+        """
+
+        if assessment.get("recommended_action") != "allow":
+            return False, "rules_ml_not_allow"
+        if self._high_risk(event):
+            # decide() routes these to human_review regardless of the LLM.
+            return False, "high_risk_guard"
+        risk = float(assessment.get("risk_score", 0.0) or 0.0)
+        ambiguous, independent = self._second_opinion_signals(features)
+        near_boundary = risk >= (
+            ALLOW_THRESHOLD - self.config.llm_second_opinion_margin
+        )
+        if not independent and risk < self.config.llm_second_opinion_min_risk:
+            return False, "confident_allow"
+        if not (near_boundary or ambiguous or independent):
+            return False, "confident_allow"
+        reasons: list[str] = []
+        if near_boundary:
+            reasons.append("risk_band")
+        if ambiguous:
+            reasons.append("ambiguous_context")
+        if independent:
+            reasons.append("independent_signal")
+        return True, "second_opinion_uncertain:" + "+".join(reasons)
+
+    def _merge_second_opinion(
+        self,
+        fallback: dict[str, Any],
+        advice: dict[str, Any],
+        *,
+        event: dict[str, Any],
+        features: dict[str, Any],
+        gate_reason: str,
+    ) -> dict[str, Any]:
+        """Accept a second opinion only when every escalation condition holds.
+
+        Conditions (all required):
+        ``escalation_only`` the advice is more conservative than the rules+ML
+        action; ``evidence_grounded`` it cites at least one real field of this
+        event and no invented field; ``confidence_ok`` its confidence reaches
+        the configured threshold; ``independent_signal`` at least one harm
+        signal computed outside the LLM is present.
+
+        A failed or unparsable LLM call arrives here as the ``fallback``
+        object itself and is never counted as an accepted escalation.
+        """
+
+        sequence = ("allow", "challenge", "hold", "human_review")
+        base_action = str(fallback["recommended_action"])
+        base_rank = sequence.index(base_action) if base_action in sequence else 0
+        advice_action = str(advice.get("recommended_action", base_action))
+        advice_rank = (
+            sequence.index(advice_action) if advice_action in sequence else base_rank
+        )
+        confidence = float(advice.get("confidence", 0.0) or 0.0)
+        evidence = [item for item in advice.get("evidence", []) or [] if item]
+        problems = check_evidence(advice, {event["event_id"]: event})
+        _, independent = self._second_opinion_signals(features)
+        llm_returned = advice is not fallback
+        conditions = {
+            "escalation_only": llm_returned and advice_rank > base_rank,
+            "evidence_grounded": llm_returned and not problems and bool(evidence),
+            "confidence_ok": confidence
+            >= self.config.llm_second_opinion_min_confidence,
+            "independent_signal": bool(independent)
+            or not self.config.llm_second_opinion_require_independent_signal,
+        }
+        applied = all(conditions.values())
+        suppressed_reason: str | None = None
+        if not applied:
+            if not llm_returned:
+                suppressed_reason = "llm_fallback"
+            elif not conditions["escalation_only"]:
+                suppressed_reason = "not_escalation"
+            elif not conditions["evidence_grounded"]:
+                suppressed_reason = "evidence_not_grounded"
+            elif not conditions["confidence_ok"]:
+                suppressed_reason = "confidence_below_threshold"
+            else:
+                suppressed_reason = "independent_signal_missing"
+        max_rank = min(
+            base_rank + max(0, int(self.config.llm_second_opinion_max_escalation)),
+            len(sequence) - 1,
+        )
+        clamped = applied and advice_rank > max_rank
+        final_rank = min(advice_rank, max_rank) if applied else base_rank
+        final_action = sequence[final_rank]
+        if applied:
+            merged = dict(advice)
+            merged["recommended_action"] = final_action
+            # The second opinion may not create a human-review obligation of
+            # its own (AGENTS.md: generative AI cannot perform or force an
+            # irreversible blocking action).
+            merged["requires_human_approval"] = bool(
+                fallback.get("requires_human_approval", False)
+            )
+            merged["risk_score"] = round(
+                max(
+                    float(fallback.get("risk_score", 0.0) or 0.0),
+                    min(1.0, max(0.0, float(advice.get("risk_score", 0.0) or 0.0))),
+                ),
+                6,
+            )
+            merged["evidence"] = evidence[:10]
+        else:
+            merged = fallback
+        self.last_gate["second_opinion"] = {
+            "enabled": True,
+            "eligible": True,
+            "reason": gate_reason,
+            "conditions": conditions,
+            "applied": applied,
+            "suppressed_reason": suppressed_reason,
+            "base_action": base_action,
+            "llm_action": advice_action if llm_returned else None,
+            "final_action": final_action,
+            "llm_confidence": round(confidence, 6) if llm_returned else None,
+            "llm_risk_score": (
+                round(float(advice.get("risk_score", 0.0) or 0.0), 6)
+                if llm_returned
+                else None
+            ),
+            "ambiguous_features": self._second_opinion_signals(features)[0],
+            "independent_signals": independent,
+            "max_escalation": int(self.config.llm_second_opinion_max_escalation),
+            "clamped": clamped,
+            "llm_accepted": bool(llm_returned),
+            "llm_failure_reason": (
+                None
+                if llm_returned
+                else getattr(self.llm, "last_failure_reason", None)
+            ),
+        }
+        return merged
+
     def _llm_gate(
         self,
         event: dict[str, Any],
@@ -566,6 +800,8 @@ class DefenseAgent:
         """
 
         mode = self.config.llm_gate_mode
+        if self.config.llm_placement == "second_opinion":
+            return self._second_opinion_gate(event, assessment, features)
         if mode == "all":
             return True, "all_events"
         if mode != "boundary":
@@ -738,6 +974,20 @@ DEFENDER_PROMPT_TEMPLATE_SHA256 = sha256_text(
 )
 
 
+def _classify_llm_failure(exc: BaseException) -> str:
+    """Map an advisor exception to a reporting category (not a success)."""
+
+    if isinstance(exc, json.JSONDecodeError):
+        return "schema_or_parse_error"
+    if isinstance(exc, ValueError):
+        return "schema_or_parse_error"
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    if isinstance(exc, urllib.error.URLError):
+        return "timeout" if "timed out" in str(exc).lower() else "connection_error"
+    return "other_error"
+
+
 class LLMAdvisor:
     """Optional localhost-only LLM advisor; falls back to the rules agent."""
 
@@ -750,6 +1000,7 @@ class LLMAdvisor:
         self.config = config or DefenseConfig()
         self.calls = 0
         self.failures = 0
+        self.last_failure_reason: str | None = None
         self.available_models: list[str] = []
         self.discovery_error: str | None = None
         self.trace_recorder = trace_recorder or AITraceRecorder()
@@ -782,6 +1033,19 @@ class LLMAdvisor:
         ) as exc:
             self.discovery_error = f"{type(exc).__name__}: {exc}"
 
+    def _second_opinion_options(self) -> dict[str, Any]:
+        """Record the escalation thresholds with every defender trace."""
+
+        return {
+            "min_confidence": self.config.llm_second_opinion_min_confidence,
+            "min_risk": self.config.llm_second_opinion_min_risk,
+            "margin": self.config.llm_second_opinion_margin,
+            "max_escalation": self.config.llm_second_opinion_max_escalation,
+            "require_independent_signal": (
+                self.config.llm_second_opinion_require_independent_signal
+            ),
+        }
+
     def resolve_model(self) -> str | None:
         """Return an installed model name matching config, or None."""
 
@@ -802,12 +1066,14 @@ class LLMAdvisor:
     ) -> dict[str, Any]:
         if self.config.llm_mode != "ollama":
             return fallback
+        self.last_failure_reason = None
         prompt = self._prompt(event)
         prompt_info = prompt_metadata(prompt)
         started = time.perf_counter()
         model = self.resolve_model()
         if model is None:
             self.failures += 1
+            self.last_failure_reason = "model_unavailable"
             self._record_trace(
                 event=event,
                 model=None,
@@ -890,6 +1156,7 @@ class LLMAdvisor:
             AttributeError,
         ) as exc:
             self.failures += 1
+            self.last_failure_reason = _classify_llm_failure(exc)
             self._record_trace(
                 event=event,
                 model=model,
@@ -955,6 +1222,7 @@ class LLMAdvisor:
                     "timeout_seconds": self.config.llm_timeout,
                     "gate_mode": self.config.llm_gate_mode,
                     "boundary_margin": self.config.llm_boundary_margin,
+                    "second_opinion": self._second_opinion_options(),
                 },
                 "ollama_usage": {},
                 "accepted": None,
@@ -1017,6 +1285,7 @@ class LLMAdvisor:
                     "timeout_seconds": self.config.llm_timeout,
                     "gate_mode": self.config.llm_gate_mode,
                     "boundary_margin": self.config.llm_boundary_margin,
+                    "second_opinion": self._second_opinion_options(),
                 },
                 **response_metadata(raw_response),
                 "response_json": response_json,

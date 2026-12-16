@@ -108,9 +108,55 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--llm-placement",
-        choices=["inline", "gated_advisor", "async_soc"],
+        choices=["inline", "gated_advisor", "async_soc", "second_opinion"],
         default="gated_advisor",
-        help="Where the defensive LLM is evaluated in the synthetic pipeline.",
+        help=(
+            "Where the defensive LLM is evaluated in the synthetic pipeline. "
+            "second_opinion asks the LLM only about uncertain rules+ML allow "
+            "events and accepts escalations only."
+        ),
+    )
+    parser.add_argument(
+        "--llm-second-opinion-min-confidence",
+        type=float,
+        default=0.65,
+        help="Minimum LLM confidence for a second-opinion escalation (default 0.65).",
+    )
+    parser.add_argument(
+        "--llm-second-opinion-min-risk",
+        type=float,
+        default=0.05,
+        help=(
+            "Rules+ML risk floor for asking a second opinion on an allow event "
+            "that has no independent harm signal (default 0.05)."
+        ),
+    )
+    parser.add_argument(
+        "--llm-second-opinion-margin",
+        type=float,
+        default=0.10,
+        help=(
+            "Distance below the 0.35 allow threshold that counts as an "
+            "uncertain allow (default 0.10)."
+        ),
+    )
+    parser.add_argument(
+        "--llm-second-opinion-max-escalation",
+        type=int,
+        default=1,
+        help=(
+            "Maximum action levels the LLM may escalate (1 = allow to challenge). "
+            "Default 1."
+        ),
+    )
+    parser.add_argument(
+        "--llm-second-opinion-require-independent-signal",
+        choices=["on", "off"],
+        default="on",
+        help=(
+            "Require a harm signal computed outside the LLM before an escalation "
+            "(on by default; off is an ablation only)."
+        ),
     )
     parser.add_argument(
         "--attack-modes",
@@ -165,6 +211,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         llm_gate_mode=args.llm_gate_mode,
         llm_boundary_margin=args.llm_boundary_margin,
         llm_placement=args.llm_placement,
+        llm_second_opinion_min_confidence=args.llm_second_opinion_min_confidence,
+        llm_second_opinion_min_risk=args.llm_second_opinion_min_risk,
+        llm_second_opinion_margin=args.llm_second_opinion_margin,
+        llm_second_opinion_max_escalation=args.llm_second_opinion_max_escalation,
+        llm_second_opinion_require_independent_signal=(
+            args.llm_second_opinion_require_independent_signal == "on"
+        ),
         defender_llm_model=args.defender_llm_model,
         attacker_llm_model=args.attacker_llm_model,
         attack_modes=attack_modes,

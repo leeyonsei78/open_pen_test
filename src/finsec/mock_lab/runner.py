@@ -24,7 +24,10 @@ from finsec.mock_lab.attacker_llm import (
 )
 from finsec.mock_lab.client import RequestBudget, SafeLoopbackClient
 from finsec.mock_lab.defense import (
+    ALLOW_THRESHOLD,
     DEFENDER_PROMPT_TEMPLATE_SHA256,
+    SECOND_OPINION_AMBIGUOUS_FEATURES,
+    SECOND_OPINION_INDEPENDENT_SIGNALS,
     DefenseAgent,
     DefenseConfig,
     LLMAdvisor,
@@ -1297,6 +1300,87 @@ def _average_precision(labels: list[int], scores: list[float]) -> float:
     return round(average_precision, 6)
 
 
+def _second_opinion_stats(outcomes: list[CampaignOutcome]) -> dict[str, Any]:
+    """Aggregate second-opinion gate decisions recorded per event.
+
+    Every decision record carries ``defense_gate``; with
+    ``llm_placement=second_opinion`` the ``second_opinion`` block explains
+    whether the LLM was asked, which conditions held and whether the advice
+    was applied. Counting them here keeps the call rate and suppression
+    reasons reportable without re-reading ``decisions.jsonl``.
+    """
+
+    gates = [
+        (record.get("defense_gate") or {}).get("second_opinion")
+        for outcome in outcomes
+        for record in outcome.records
+    ]
+    present = [gate for gate in gates if isinstance(gate, dict)]
+    called = [gate for gate in present if gate.get("eligible")]
+    applied = [gate for gate in called if gate.get("applied")]
+    suppressed = Counter(
+        str(gate.get("suppressed_reason")) for gate in called if not gate.get("applied")
+    )
+    not_eligible = Counter(
+        str(gate.get("reason")) for gate in present if not gate.get("eligible")
+    )
+    return {
+        "enabled": bool(present),
+        "events_total": len(gates),
+        "events_with_gate": len(present),
+        "eligible": len(called),
+        "call_rate_per_event": round(len(called) / len(present), 6)
+        if present
+        else 0.0,
+        "llm_accepted": sum(1 for gate in called if gate.get("llm_accepted")),
+        "llm_failure_reasons": dict(
+            sorted(
+                Counter(
+                    str(gate.get("llm_failure_reason"))
+                    for gate in called
+                    if not gate.get("llm_accepted")
+                ).items()
+            )
+        ),
+        "applied": len(applied),
+        "applied_rate_of_calls": round(len(applied) / len(called), 6)
+        if called
+        else 0.0,
+        "suppressed_reasons": dict(sorted(suppressed.items())),
+        "not_eligible_reasons": dict(sorted(not_eligible.items())),
+        "llm_actions": dict(
+            sorted(
+                Counter(
+                    str(gate.get("llm_action"))
+                    for gate in called
+                    if gate.get("llm_action")
+                ).items()
+            )
+        ),
+        "final_actions": dict(
+            sorted(Counter(str(gate.get("final_action")) for gate in applied).items())
+        ),
+        "ambiguous_feature_counts": dict(
+            sorted(
+                Counter(
+                    str(name)
+                    for gate in called
+                    for name in gate.get("ambiguous_features", []) or []
+                ).items()
+            )
+        ),
+        "independent_signal_counts": dict(
+            sorted(
+                Counter(
+                    str(name)
+                    for gate in called
+                    for name in gate.get("independent_signals", []) or []
+                ).items()
+            )
+        ),
+    }
+
+
 def _aggregate(
     outcomes: list[CampaignOutcome], config: dict[str, Any]
 ) -> dict[str, Any]:
@@ -1438,6 +1522,7 @@ def _aggregate(
         },
         "outcome_rubric": judge.rubric_document(),
         "outcome_tiers": judge.tier_counts(attack),
+        "second_opinion": _second_opinion_stats(outcomes),
         "holdout_breakdown": _grouped_campaign_metrics(outcomes, "holdout_group"),
         "scenario_breakdown": _grouped_campaign_metrics(outcomes, "case_id"),
         "subgroup_breakdown": {
@@ -1580,6 +1665,11 @@ def run_pilot(
     llm_gate_mode: str = "all",
     llm_boundary_margin: float = 0.10,
     llm_placement: str = "gated_advisor",
+    llm_second_opinion_min_confidence: float = 0.65,
+    llm_second_opinion_min_risk: float = 0.05,
+    llm_second_opinion_margin: float = 0.10,
+    llm_second_opinion_max_escalation: int = 1,
+    llm_second_opinion_require_independent_signal: bool = True,
     defender_llm_model: str = "qwen2.5:14b",
     attacker_llm_model: str | None = None,
     training_cases: tuple[str, ...] = ("S1", "S2", "S3"),
@@ -1598,8 +1688,24 @@ def run_pilot(
         raise ValueError("llm_num_predict must be at least 1")
     if llm_num_ctx < 256:
         raise ValueError("llm_num_ctx must be at least 256")
-    if llm_placement not in {"inline", "gated_advisor", "async_soc"}:
-        raise ValueError("llm_placement must be inline, gated_advisor, or async_soc")
+    if llm_placement not in {
+        "inline",
+        "gated_advisor",
+        "async_soc",
+        "second_opinion",
+    }:
+        raise ValueError(
+            "llm_placement must be inline, gated_advisor, async_soc, or "
+            "second_opinion"
+        )
+    if not 0.0 <= llm_second_opinion_min_confidence <= 1.0:
+        raise ValueError("llm_second_opinion_min_confidence must be 0..1")
+    if not 0.0 <= llm_second_opinion_min_risk <= 1.0:
+        raise ValueError("llm_second_opinion_min_risk must be 0..1")
+    if not 0.0 <= llm_second_opinion_margin <= 1.0:
+        raise ValueError("llm_second_opinion_margin must be 0..1")
+    if llm_second_opinion_max_escalation < 0:
+        raise ValueError("llm_second_opinion_max_escalation must be >= 0")
     seeds = tuple(seeds) if seeds else (seed,)
 
     config = {
@@ -1623,6 +1729,13 @@ def run_pilot(
         "llm_gate_mode": llm_gate_mode,
         "llm_boundary_margin": llm_boundary_margin,
         "llm_placement": llm_placement,
+        "llm_second_opinion_min_confidence": llm_second_opinion_min_confidence,
+        "llm_second_opinion_min_risk": llm_second_opinion_min_risk,
+        "llm_second_opinion_margin": llm_second_opinion_margin,
+        "llm_second_opinion_max_escalation": llm_second_opinion_max_escalation,
+        "llm_second_opinion_require_independent_signal": (
+            llm_second_opinion_require_independent_signal
+        ),
         "defender_llm_model": defender_llm_model,
         "attacker_llm_model": attacker_llm_model,
         "training_cases": list(training_cases),
@@ -1645,6 +1758,13 @@ def run_pilot(
         llm_gate_mode=llm_gate_mode,
         llm_boundary_margin=llm_boundary_margin,
         llm_placement=llm_placement,
+        llm_second_opinion_min_confidence=llm_second_opinion_min_confidence,
+        llm_second_opinion_min_risk=llm_second_opinion_min_risk,
+        llm_second_opinion_margin=llm_second_opinion_margin,
+        llm_second_opinion_max_escalation=llm_second_opinion_max_escalation,
+        llm_second_opinion_require_independent_signal=(
+            llm_second_opinion_require_independent_signal
+        ),
     )
     env_notes = _ollama_env_notes(llm_config)
 
@@ -1697,6 +1817,18 @@ def run_pilot(
         "llm_boundary_margin"
     ] = llm_boundary_margin
     config["reproducibility"]["defender_ai"]["llm_placement"] = llm_placement
+    config["reproducibility"]["defender_ai"]["second_opinion"] = {
+        "min_confidence": llm_second_opinion_min_confidence,
+        "min_risk": llm_second_opinion_min_risk,
+        "margin": llm_second_opinion_margin,
+        "max_escalation": llm_second_opinion_max_escalation,
+        "require_independent_signal": (
+            llm_second_opinion_require_independent_signal
+        ),
+        "ambiguous_features": list(SECOND_OPINION_AMBIGUOUS_FEATURES),
+        "independent_signals": list(SECOND_OPINION_INDEPENDENT_SIGNALS),
+        "allow_threshold": ALLOW_THRESHOLD,
+    }
     config["reproducibility"]["defender_ai"]["llm_num_predict"] = llm_num_predict
     config["reproducibility"]["defender_ai"]["llm_num_ctx"] = llm_num_ctx
     config["reproducibility"]["defender_ai"]["llm_keep_alive"] = llm_keep_alive
@@ -1722,6 +1854,17 @@ def run_pilot(
                 llm_gate_mode=llm_gate_mode,
                 llm_boundary_margin=llm_boundary_margin,
                 llm_placement=llm_placement,
+                llm_second_opinion_min_confidence=(
+                    llm_second_opinion_min_confidence
+                ),
+                llm_second_opinion_min_risk=llm_second_opinion_min_risk,
+                llm_second_opinion_margin=llm_second_opinion_margin,
+                llm_second_opinion_max_escalation=(
+                    llm_second_opinion_max_escalation
+                ),
+                llm_second_opinion_require_independent_signal=(
+                    llm_second_opinion_require_independent_signal
+                ),
             ),
             trace_recorder=trace_recorder,
         )
@@ -1827,6 +1970,10 @@ def run_pilot(
                 "risk_brier_score": seed_summary["risk_calibration"]["brier_score"],
                 "risk_ece": seed_summary["risk_calibration"][
                     "expected_calibration_error"
+                ],
+                "second_opinion_calls": seed_summary["second_opinion"]["eligible"],
+                "second_opinion_escalations": seed_summary["second_opinion"][
+                    "applied"
                 ],
                 "campaign_errors": seed_summary["campaign_errors"],
             }

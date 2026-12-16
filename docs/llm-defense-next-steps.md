@@ -78,6 +78,14 @@ LLM을 “방어 성능을 향상한다”고 주장하려면 단순 recall 증�
 재실행 전까지는 “LLM이 공격 탐지를 보완하는 pilot evidence”까지만 주장하고,
 “전체 방어 성능 향상” 또는 “운영 적용 가능”이라고 주장하지 않는다.
 
+## Second opinion 게이트 구현 (2026-12-16, 실험 미실행)
+
+권장 구현 방향 1~4항을 `llm_placement=second_opinion`으로 옮겼다. 호출 조건,
+4개 escalation 조건, threshold 기본값, 10-seed 실험 커맨드, 사전 등록 판정
+기준과 한계는 [second-opinion-gate.md](second-opinion-gate.md)에 있다.
+구현·단위테스트만 끝났고 Ollama 실행은 하지 않았으므로, 이 항목으로
+"방어 성능 향상"을 주장하지 않는다.
+
 ## 판정 기준 보강 (2026-12, `outcome-rubric-v1`)
 
 위 실험을 다시 돌릴 때는 공격 성공을 `objective_executed` 하나로 세지 않는다.
