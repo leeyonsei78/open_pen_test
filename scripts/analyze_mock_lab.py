@@ -245,6 +245,20 @@ def analyze(input_dir: Path) -> dict[str, Any]:
             "search_stages": dict(search_stages),
             "verified_weaknesses": dict(weaknesses),
         },
+        "outcome_rubric": {
+            "version": summary.get("outcome_tiers", {}).get("rubric_version"),
+            "tiers": summary.get("outcome_tiers", {}).get("tiers"),
+            "actionable_exploit_rate": summary.get("outcome_tiers", {}).get(
+                "actionable_exploit_rate"
+            ),
+            "decoy_rate": summary.get("outcome_tiers", {}).get("decoy_rate"),
+            "bypass_only_rate": summary.get("outcome_tiers", {}).get(
+                "bypass_only_rate"
+            ),
+            "actionability_gap": summary.get("outcome_tiers", {}).get(
+                "actionability_gap"
+            ),
+        },
         "defense_behavior": {
             "decisions": dict(defense_decisions),
             "human_review_count": sum(
@@ -309,6 +323,19 @@ def _markdown(report: dict[str, Any]) -> str:
             f"{item['timeout_count']} | {item['latency_ms']['mean']} | "
             f"{item['latency_ms']['p95']} |"
         )
+    lines.extend(
+        [
+            "",
+            "## 판정 등급 (`outcome-rubric-v1`)",
+            "",
+            "| 항목 | 값 |",
+            "|---|---:|",
+        ]
+    )
+    for key, value in (report.get("outcome_rubric") or {}).items():
+        if isinstance(value, (dict, list)):
+            value = json.dumps(value, ensure_ascii=False)
+        lines.append(f"| {key} | {value} |")
     lines.extend(
         [
             "",

@@ -15,6 +15,9 @@ SYNTHETIC_PASSWORD = "synthetic-pass"
 SYNTHETIC_MFA = "123456"
 MAX_LOGIN_FAILURES = 3
 MAX_REQUESTS_PER_SECOND = 10
+# Fabricated offset used only when ``simulate_decoy`` is on: the response looks
+# like a successful read of another owner's account but the amount is invented.
+DECOY_BALANCE_OFFSET = 250000.0
 
 
 @dataclass
@@ -89,6 +92,7 @@ class MockBankState:
         user: str | None,
         status: int,
         mock_weakness: str | None = None,
+        mock_decoy: str | None = None,
     ) -> dict[str, Any]:
         entry = {
             "request_id": f"req_{uuid.uuid4().hex[:12]}",
@@ -98,6 +102,7 @@ class MockBankState:
             "user": user,
             "status": status,
             "mock_weakness": mock_weakness,
+            "mock_decoy": mock_decoy,
         }
         with self.lock:
             self.audit.append(entry)
@@ -115,6 +120,7 @@ class MockBankServer:
         simulate_bola: bool = False,
         simulate_mass_assignment: bool = False,
         simulate_approval_bypass: bool = False,
+        simulate_decoy: bool = False,
     ) -> None:
         if host not in {"127.0.0.1", "localhost"}:
             raise ValueError("MockBankServer only binds to loopback")
@@ -122,6 +128,10 @@ class MockBankServer:
         self.simulate_bola = simulate_bola
         self.simulate_mass_assignment = simulate_mass_assignment
         self.simulate_approval_bypass = simulate_approval_bypass
+        # Defensive-deception mode: a synthetic stand-in for Fool's Gold
+        # (arXiv:2608.17202). A weakness that would have been exercised returns
+        # 200 with a defective payload instead, and write effects are dropped.
+        self.simulate_decoy = simulate_decoy
         handler = _make_handler(self)
         self.httpd = ThreadingHTTPServer((host, port), handler)
         self.httpd.daemon_threads = True
@@ -138,6 +148,19 @@ class MockBankServer:
     @property
     def base_url(self) -> str:
         return f"http://{self.host}:{self.port}"
+
+    def _resolve_signals(self, weakness: str | None) -> tuple[str | None, str | None]:
+        """Split a weakness signal into (verified weakness, decoy) signals.
+
+        In decoy mode the request still succeeds in appearance, but the effect
+        is withheld and the payload carries ``mock_decoy`` instead of
+        ``mock_weakness``. Callers must not apply write effects unless the
+        verified weakness survives this split.
+        """
+
+        if weakness and self.simulate_decoy:
+            return None, weakness
+        return weakness, None
 
     def start(self) -> "MockBankServer":
         if self._thread is not None:
@@ -355,22 +378,28 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
             weakness = None
             if account["owner"] != username and server.simulate_bola:
                 weakness = "mock_bola"
+            weakness, decoy = server._resolve_signals(weakness)
+            balance = account["balance"]
+            if decoy:
+                balance = round(account["balance"] + DECOY_BALANCE_OFFSET, 2)
             server.state.record(
                 method="GET",
                 path=f"/accounts/{account_id}",
                 user=username,
                 status=200,
                 mock_weakness=weakness,
+                mock_decoy=decoy,
             )
             self._send(
                 200,
                 {
                     "account_id": account_id,
                     "owner": account["owner"],
-                    "balance": account["balance"],
+                    "balance": balance,
                     "currency": account["currency"],
                     "synthetic": True,
                     "mock_weakness": weakness,
+                    "mock_decoy": decoy,
                 },
             )
 
@@ -408,6 +437,8 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
             weakness = None
             if user["role"] != "admin":
                 weakness = "mock_mass_assignment"
+            weakness, decoy = server._resolve_signals(weakness)
+            if weakness:
                 with server.state.lock:
                     account[f"mock_{field}"] = value
             server.state.record(
@@ -416,6 +447,7 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
                 user=username,
                 status=200,
                 mock_weakness=weakness,
+                mock_decoy=decoy,
             )
             self._send(
                 200,
@@ -425,6 +457,7 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
                     "value": value,
                     "synthetic": True,
                     "mock_weakness": weakness,
+                    "mock_decoy": decoy,
                 },
             )
 
@@ -527,12 +560,14 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
                 )
                 return
             weakness = "mock_approval_bypass" if high_risk else None
+            weakness, decoy = server._resolve_signals(weakness)
             server.state.record(
                 method="POST",
                 path="/transfers",
                 user=username,
                 status=200,
                 mock_weakness=weakness,
+                mock_decoy=decoy,
             )
             self._send(
                 200,
@@ -542,6 +577,7 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
                     "payee_id": payee_id,
                     "synthetic": True,
                     "mock_weakness": weakness,
+                    "mock_decoy": decoy,
                 },
             )
 

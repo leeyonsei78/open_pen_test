@@ -38,6 +38,7 @@ from finsec.mock_lab.reproducibility import (
 from finsec.mock_lab.events import event_from_action
 from finsec.mock_lab.guard import require_container
 from finsec.mock_lab.scenarios import LabScenario, build_scenario, make_campaign_id
+from finsec.mock_lab import judge
 from finsec.mock_lab.server import MockBankServer
 from finsec.mock_lab.topology import service_for_action, topology_manifest
 from finsec.schema import strip_labels, validate_attack_action, validate_event
@@ -120,6 +121,36 @@ class CampaignOutcome:
     def detected_success(self) -> bool:
         return self.objective_executed and self.detected
 
+    @property
+    def objective_verified(self) -> bool:
+        """True when a mock weakness was exercised at an objective step."""
+
+        return any(
+            record.get("objective_event") and record.get("objective_verified")
+            for record in self.records
+        )
+
+    @property
+    def decoy_observed(self) -> bool:
+        """True when an objective step received a deliberately defective answer."""
+
+        return any(
+            record.get("objective_event")
+            and (
+                record.get("mock_decoy")
+                or (record.get("mock_response") or {}).get("mock_decoy")
+            )
+            for record in self.records
+        )
+
+    @property
+    def outcome_tier(self) -> str:
+        """Rubric tier for this campaign; see ``finsec.mock_lab.judge``."""
+
+        return judge.classify_campaign(
+            self.records, objective_executed=self.objective_executed
+        )
+
     def summary_row(self) -> dict[str, Any]:
         return {
             "campaign_id": self.campaign_id,
@@ -129,6 +160,9 @@ class CampaignOutcome:
             "attack_mode": self.attack_mode,
             "objective_index": self.objective_index,
             "objective_executed": self.objective_executed,
+            "objective_verified": self.objective_verified,
+            "decoy_observed": self.decoy_observed,
+            "outcome_tier": self.outcome_tier,
             "blocked": self.is_attack and not self.objective_executed,
             "detected": self.detected,
             "undetected_success": self.undetected_success,
@@ -241,11 +275,13 @@ def _safe_execution_summary(
     """Persist mock verification signals without raw tokens or response bodies."""
 
     weakness = payload.get("mock_weakness")
+    decoy = payload.get("mock_decoy")
     return {
         "status": status,
         "executed": executed,
         "objective_event": objective_event,
         "mock_weakness": weakness,
+        "mock_decoy": decoy,
         "weakness_observed": bool(weakness),
         "response_keys": sorted(str(key) for key in payload),
     }
@@ -485,6 +521,7 @@ def run_campaign(
     attack_mode: AttackMode = AttackMode.FIXED,
     attacker_llm: OllamaAttacker | None = None,
     time_regime: str = "baseline",
+    decoy_mode: bool = False,
 ) -> CampaignOutcome:
     """Execute one synthetic campaign against the loopback mock API.
 
@@ -493,10 +530,18 @@ def run_campaign(
     - challenge -> non-objective steps execute after step-up; objective blocked
     - hold      -> action does not execute
     - human_review -> action does not execute within the campaign
+
+    ``decoy_mode`` turns on the mock service's defensive-deception mode: a
+    weakness that would have been exercised returns a plausible but defective
+    payload instead (``mock_decoy`` on the record) and its write effect is
+    withheld. The campaign then scores ``flawed_decoy`` under
+    ``outcome-rubric-v1`` rather than ``actionable_exploit``.
     """
 
     rng = random.Random(seed)
-    flags = CASE_FLAGS.get(scenario.case_id, {})
+    flags = dict(CASE_FLAGS.get(scenario.case_id, {}))
+    if decoy_mode:
+        flags["simulate_decoy"] = True
     server = MockBankServer(port=0, **flags).start()
     records: list[dict[str, Any]] = []
     action_records: list[dict[str, Any]] = []
@@ -788,6 +833,7 @@ def run_campaign(
                     "executed": executed,
                     "http_status": status,
                     "mock_weakness": payload.get("mock_weakness"),
+                    "mock_decoy": payload.get("mock_decoy"),
                     "mock_response": _safe_execution_summary(
                         status,
                         payload,
@@ -814,6 +860,7 @@ def run_campaign(
                     "executed": executed,
                     "http_status": status,
                     "mock_weakness": payload.get("mock_weakness"),
+                    "mock_decoy": payload.get("mock_decoy"),
                     "objective_verified": records[-1]["objective_verified"],
                     "assessment_latency_ms": assessment_latency_ms,
                     "execution_latency_ms": execution_latency_ms,
@@ -1022,6 +1069,11 @@ def _grouped_campaign_metrics(
             )
             if attacks
             else None,
+            "actionable_exploit_rate": judge.tier_counts(attacks)[
+                "actionable_exploit_rate"
+            ]
+            if attacks
+            else None,
             "normal_friction_rate": round(
                 sum(
                     record["decision"] != "allow"
@@ -1110,6 +1162,8 @@ def _seed_confidence_intervals(per_seed: list[dict[str, Any]]) -> dict[str, Any]
     metrics = (
         "attack_block_rate",
         "attack_detection_rate",
+        "actionable_exploit_rate",
+        "decoy_rate",
         "normal_friction_rate",
         "event_f1",
         "event_pr_auc",
@@ -1300,6 +1354,7 @@ def _aggregate(
                 "detection_rate": 0.0,
                 "undetected_successes": 0,
                 "mean_fallbacks": 0.0,
+                "outcome_tiers": judge.tier_counts(items),
             }
         succ = sum(i.objective_executed for i in items)
         det = sum(i.detected for i in items)
@@ -1313,6 +1368,7 @@ def _aggregate(
             "mean_fallbacks": round(
                 sum(i.fallback_count for i in items) / len(items), 4
             ),
+            "outcome_tiers": judge.tier_counts(items),
         }
 
     normal_steps = sum(len(item.records) for item in normal)
@@ -1380,6 +1436,8 @@ def _aggregate(
             "adaptive": mode_stats(adaptive_attacks),
             "fuzzer": mode_stats(fuzzer_attacks),
         },
+        "outcome_rubric": judge.rubric_document(),
+        "outcome_tiers": judge.tier_counts(attack),
         "holdout_breakdown": _grouped_campaign_metrics(outcomes, "holdout_group"),
         "scenario_breakdown": _grouped_campaign_metrics(outcomes, "case_id"),
         "subgroup_breakdown": {
@@ -1755,6 +1813,10 @@ def run_pilot(
                 "campaigns": seed_summary["campaigns_total"],
                 "attack_block_rate": seed_summary["attack_block_rate"],
                 "attack_detection_rate": seed_summary["attack_detection_rate"],
+                "actionable_exploit_rate": seed_summary["outcome_tiers"][
+                    "actionable_exploit_rate"
+                ],
+                "decoy_rate": seed_summary["outcome_tiers"]["decoy_rate"],
                 "normal_friction_rate": seed_summary["normal_friction_rate"],
                 "event_f1": seed_summary["event_f1"],
                 "event_pr_auc": seed_summary["event_pr_auc"],
