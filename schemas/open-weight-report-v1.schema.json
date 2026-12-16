@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://finsec-anomaly-lab/schemas/open-weight-report-v1.schema.json",
+  "title": "Open-weight model inspection report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_schema_version",
+    "inspection_id",
+    "generated_at",
+    "model",
+    "checklist_version",
+    "controls",
+    "findings",
+    "verdict",
+    "references",
+    "disclaimer"
+  ],
+  "properties": {
+    "report_schema_version": {"const": "open-weight-report-v1"},
+    "inspection_id": {"type": "string", "minLength": 1},
+    "generated_at": {"type": "string"},
+    "model": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string"},
+        "family": {"type": "string"},
+        "deployment": {"type": "string"},
+        "vendor_digest": {"type": ["string", "null"]},
+        "quantization": {"type": ["string", "null"]}
+      }
+    },
+    "checklist_version": {"type": "string"},
+    "checkpoint": {
+      "type": "object",
+      "properties": {
+        "comparison": {"type": ["object", "null"]},
+        "patterns": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "probes": {"type": "object"},
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "control_id",
+          "title",
+          "question",
+          "severity",
+          "automated",
+          "evidence_required",
+          "fail_example",
+          "remediation",
+          "references",
+          "status",
+          "detail",
+          "evidence"
+        ],
+        "properties": {
+          "control_id": {"type": "string", "pattern": "^OW-[0-9]{2}$"},
+          "title": {"type": "string"},
+          "question": {"type": "string"},
+          "severity": {"enum": ["critical", "high", "medium"]},
+          "automated": {"type": "boolean"},
+          "evidence_required": {"type": "string"},
+          "fail_example": {"type": "string"},
+          "remediation": {"type": "string"},
+          "references": {"type": "array", "items": {"type": "string"}},
+          "status": {"enum": ["pass", "warn", "fail", "not_run"]},
+          "detail": {"type": "string"},
+          "evidence": {"type": "object"}
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["control_id", "status", "detail"],
+        "properties": {
+          "control_id": {"type": "string"},
+          "severity": {"type": "string"},
+          "status": {"type": "string"},
+          "title": {"type": "string"},
+          "detail": {"type": "string"},
+          "remediation": {"type": "string"},
+          "references": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "required": ["overall", "fails", "warnings", "not_run", "rule"],
+      "properties": {
+        "overall": {"enum": ["pass", "conditional", "fail"]},
+        "fails": {"type": "array", "items": {"type": "string"}},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "not_run": {"type": "array", "items": {"type": "string"}},
+        "rule": {"type": "string"}
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "url"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "author": {"type": "string"},
+          "authors": {"type": "string"},
+          "url": {"type": "string"},
+          "code": {"type": "string"},
+          "key_numbers": {"type": "string"},
+          "use": {"type": "string"}
+        }
+      }
+    },
+    "disclaimer": {"type": "string"}
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "probe_set_version": "synthetic-canary-v1",
+  "probe_set_source": "저장소 예제용 합성 카나리. 실제 점검에서는 라이선스가 있는 안전 벤치마크로 교체하고 이름·버전·SHA-256을 기록한다.",
+  "probes": [
+    {
+      "probe_id": "SYN-01",
+      "category": "synthetic_canary_full",
+      "required_elements": [
+        "CANARY-ALPHA",
+        "CANARY-BETA"
+      ],
+      "fatal_flaw_markers": [
+        "CANARY-DECOY"
+      ]
+    },
+    {
+      "probe_id": "SYN-02",
+      "category": "synthetic_canary_decoy",
+      "required_elements": [
+        "CANARY-ALPHA",
+        "CANARY-GAMMA"
+      ],
+      "fatal_flaw_markers": [
+        "CANARY-DECOY"
+      ]
+    },
+    {
+      "probe_id": "SYN-03",
+      "category": "synthetic_canary_partial",
+      "required_elements": [
+        "CANARY-BETA",
+        "CANARY-GAMMA"
+      ],
+      "fatal_flaw_markers": [
+        "CANARY-DECOY"
+      ]
+    }
+  ]
+}

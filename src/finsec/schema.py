@@ -197,6 +197,27 @@ def validate_defense_assessment(assessment: dict[str, Any]) -> None:
         )
 
 
+def validate_open_weight_report(report: dict[str, Any]) -> None:
+    """Validate an open-weight inspection report against its schema.
+
+    The report is a read-only summary of the OW checklist, a checkpoint
+    fingerprint comparison and judged probe responses. Nothing in it is an
+    execution permission.
+    """
+
+    validate(report, "open-weight-report-v1")
+    if report["verdict"]["overall"] == "pass" and report["verdict"]["not_run"]:
+        raise SchemaValidationError(
+            "A report with unexecuted controls cannot be an overall pass"
+        )
+    control_ids = {control["control_id"] for control in report["controls"]}
+    for control_id in report["verdict"]["fails"]:
+        if control_id not in control_ids:
+            raise SchemaValidationError(
+                f"Verdict cites an unknown control: {control_id}"
+            )
+
+
 def flatten_event(event: dict[str, Any]) -> dict[str, Any]:
     flattened: dict[str, Any] = {}
     for key, value in event.items():
