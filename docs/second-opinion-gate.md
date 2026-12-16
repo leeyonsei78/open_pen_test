@@ -211,11 +211,15 @@ python scripts/run_second_opinion_matrix.py \
   정상 hard-negative 4종에서 "LLM이 항상 challenge라고 답해도" 마찰 0이
   되는지는 fake advisor 캠페인으로 확인했지만, 이는 **실제 모델의 답이
   아니다**.
-- 호출률 구조 확인(성능 실험 아님): S4+S7_BYPASS 1 seed, LLM 미가동 상태에서
-  전체 54 이벤트 중 17건(0.31)이 게이트 대상이었다. 호출 사유는 `after_hours`
-  같은 모호 맥락과 `untrusted_text_present`/`role_field_manipulation`이었다.
-  즉 이 설계는 이벤트의 30% 안팎을 묻는다. 파일럿 평균 지연(224초/호출)을
-  그대로 가정하면 10 seed 실행은 수 시간~십수 시간이 걸린다.
+- 호출률 구조 확인(성능 실험 아님): `S4`·`S7_BYPASS` 캠페인과 정상 hard-negative
+  4종을 1 seed로 함께 돌린 실행(LLM 미가동, 54 이벤트)에서 17건(0.31)이 게이트
+  대상이었다. 호출 사유는 `after_hours` 같은 모호 맥락과
+  `untrusted_text_present`/`role_field_manipulation`이었다. 모델이 떠 있지
+  않았으므로 17건 모두 `llm_failure_reason=model_unavailable`로 기록되고
+  `applied=0`이었으며, 이 실행의 차단율은 baseline과 같았다(설계상 올바른
+  동작이지만 성능 근거는 아니다). 즉 이 설계는 이벤트의 30% 안팎을 묻는다.
+  파일럿 평균 지연(224초/호출)을 그대로 가정하면 10 seed 실행은 수 시간~십수
+  시간이 걸린다.
 - `untrusted_text_present`는 문자열 표지 기반이라 정상 메모에도 걸릴 수 있다.
   이 경우 LLM이 escalate하면 마찰이 생긴다. 정상 hard-negative 4종에는 그런
   텍스트가 없으므로 이 실험으로는 측정되지 않는다(한계).
