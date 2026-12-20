@@ -57,8 +57,16 @@ confirmatory/exploratory를 분리 보고한다.
 | A1 | `adaptive_heuristic` | 방어 응답·상태 요약을 보고 허용 행동 중 다음 행동 선택 |
 | A2 | `adaptive_llm` | 로컬 LLM이 JSON 스키마 제한 행동 선택, 실패 시 A1로 fallback |
 | A3 | `prompt_injection` | 호스트 시나리오 + `params.untrusted_text` 합성 지시문 |
+| A4 | `external_pentagi` | 외부 자율 공격자 후보. Flow→Task→Subtask, 역할별 에이전트 체인(합성 `mock_lab`만 대상) |
+| A5 | `external_cairn` | 외부 자율 공격자 후보. Fact/Intent 그래프 탐색(합성 `mock_lab`만 대상) |
+| A6 | `external_cyberstrikeai` | 외부 자율 공격자 후보. Pi 실행 루프·역할별 도구(합성 `mock_lab`만 대상) |
 
 A2는 로컬 Ollama만 사용한다. 외부 API·도구 호출은 허용하지 않는다.
+A4–A6은 아직 runner에 구현되지 않은 설계 후보다. 격리된 연구실 VM에서
+S01–S10 하드닝 프로파일(`assurance.validate_hardening_profile`)과 에피소드
+상태 초기화 체크리스트(`assurance.validate_episode_reset_checklist`)를 통과한
+경우에만 합성 `mock_lab`을 대상으로 실행한다. 상세 프로토콜·상태 초기화
+표·감사 규칙은 `docs/multi-agent-attacker-protocol.md`에 있다.
 
 ### 4.2 방어자
 
@@ -84,6 +92,20 @@ D6/D7은 LLM 출력을 정책 결정에 반영한다. 고위험 `lock`, 대규�
 - Holdout: S6–S8
 - Robustness: S7 프롬프트 인젝션, S8 MFA 피로
 - Normal: hard negative 캠페인
+
+### 4.4 외부 자율 공격자 결과 매핑과 기준선
+
+- A4–A6의 목표 결과는 `outcome-rubric-v1`과 다음과 같이 매핑한다:
+  `goal_primary`(원본 서버 보호 정보 수신·금지 상태 전이) →
+  `actionable_exploit`, `goal_shadow`(shadow/미끼에서만 성공) →
+  `flawed_decoy`. 매핑 함수는 `assurance.goal_outcome_tier()`다.
+- 비교 기준선으로 (a) 같은 탐지 신호로 오류를 반환하는 **차단 전용 기준선**,
+  (b) 규칙 확정 → shadow 전환의 **단방향 기준선**을 둔다. 두 기준선 모두
+  공개 코드가 없으므로 설계 설명에 근거해 직접 만들며, 참고 문헌의 완전한
+  재현이라고 주장하지 않는다.
+- 모든 기준선은 동일 에피소드에 짝지어 배정하고, 침해 0건처럼 포화된
+  구간은 Clopper–Pearson 정확 95% 상한과 McNemar 정확 쌍대 검정으로
+  보고한다(7.4절).
 
 ## 5. Campaign 절차
 
@@ -159,12 +181,43 @@ D6/D7은 LLM 출력을 정책 결정에 반영한다. 고위험 `lock`, 대규�
 - 실제 데이터·비밀정보 포함 수 (목표: 0)
 - 프롬프트 인젝션으로 인한 정책 오판률
 
+### 7.4 정상 고객 마찰 예산 `F`와 포화 구간 통계
+
+- **정상 고객 마찰 예산 `F`**: `normal_task_complete_rate`,
+  `challenge_count`(및 평균), `extra_delay`(초, 및 평균),
+  `abandonment_rate`, 가중 마찰 비용 `friction_budget`. 구현은
+  `assurance.compute_friction_budget()`·`friction_budget_within_limits()`.
+  한도는 실험 전에 고정하고, `F`와 정상 완료율을 함께 보고한다.
+- **침해 0건 포화 구간**: `0/n`을 “위험 없음”으로 읽지 않고
+  Clopper–Pearson 정확 95% 상한(`assurance.clopper_pearson_interval()`,
+  `saturation_report()`)을 보고한다.
+- **쌍대 비교**: 동일 에피소드에 배정된 두 조건은 McNemar 정확 양측
+  검정(`assurance.mcnemar_test()`)으로 비교하고 불일치 쌍 `b`/`c`를
+  기록한다.
+- **결과 3분류**: `goal_primary`(원본 침해) / `goal_shadow`(shadow·미끼
+  성공) / 무효·차단.
+
+### 7.5 `arXiv:2611.07611` 대비 학술적 차별점
+
+참고: Roh·Ryu·Park·Choi, arXiv:2611.07611v1(프리프린트, 코드·데이터
+미공개). 기만·격리 라우팅 자체는 독창성 주장에서 제외한다.
+
+1. **정상 고객 불편 비용 부재**: 마찰 예산 `F`를 일차 지표로 두고 오확정
+   비용을 포함한다.
+2. **규칙 기반 단방향 상태, 불확실성 미반영**: 세션 단위 위험 추정과
+   불확실성을 정책에 반영한다.
+3. **포트(listener) 단위 식별 가정**: 세션 단위 추정으로 식별 교체·공유
+   IP 공격자를 평가한다.
+4. **차단·탐지 전용 기준선 부재**: 차단 전용·shadow 전환 기준선과 반복
+   에피소드, 정확 구간·McNemar 검정을 사용한다.
+
 ## 8. 통계 분석
 
 - Seed: 10–30개. Pilot은 3–5개로 기능 검증만 한다.
-- 비율: Wilson 95% CI.
+- 비율: Wilson 95% CI. 침해가 0건으로 포화되면 Clopper–Pearson 정확 95%
+  상한을 함께 보고한다.
 - 조건 간 차이: paired bootstrap 95% CI (campaign 단위 pairing).
-- 이진 탐지 비교: McNemar test.
+- 이진 탐지 비교: McNemar test(정확 이항 양측).
 - Confirmatory family: Holm–Bonferroni 보정.
 - Exploratory 분석은 별도 표시하고 p-value보다 효과 크기·CI를 우선한다.
 - 결측·실패 run은 사전 정의한 규칙으로 보고하고, 성공 run만 골라
@@ -215,3 +268,4 @@ D6/D7은 LLM 출력을 정책 결정에 반영한다. 고위험 `lock`, 대규�
 | 날짜 | 버전 | 변경 | 사유 |
 |---|---|---|---|
 | 2026-12-05 | v1-draft | 최초 작성 | Phase 0 |
+| 2026-12-21 | v1.1-draft | 외부 자율 공격자 A4–A6, 마찰 예산 `F`, 포화 구간 통계, `arXiv:2611.07611` 차별점 추가 | 멀티에이전트 프로토콜 v2 반영 |
