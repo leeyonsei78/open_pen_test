@@ -47,6 +47,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--budget", type=int, default=20)
     parser.add_argument("--delay-ms", type=int, default=50)
     parser.add_argument(
+        "--progress-interval",
+        type=int,
+        default=1,
+        help="Flush progress.jsonl and stdout every N completed campaigns.",
+    )
+    parser.add_argument(
         "--attacker-llm-model",
         default=None,
         help="Local Ollama model for adaptive attack AI (e.g. deepseek-coder-v2:16b). None = rule-based adaptive/fuzzer.",
@@ -168,6 +174,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         defender_llm_model=args.defender_llm_model,
         attacker_llm_model=args.attacker_llm_model,
         attack_modes=attack_modes,
+        progress_interval=args.progress_interval,
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"\nArtifacts written to {Path(args.output).resolve()}")

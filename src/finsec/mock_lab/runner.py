@@ -4,6 +4,7 @@ import copy
 import csv
 import json
 import random
+import threading
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -85,6 +86,148 @@ ALT_ENDPOINTS = (
 )
 ALT_METHODS = ("GET", "PATCH", "POST")
 ALT_FIELDS = ("role", "approval_limit", "status", "limit", "channel")
+
+
+class ProgressReporter:
+    """Flush campaign-level progress for long-running local-model experiments."""
+
+    schema_version = "mock-lab-progress-v1"
+
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        total_seeds: int,
+        interval: int = 1,
+    ) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.interval = max(1, int(interval))
+        self.total_seeds = int(total_seeds)
+        self._started_monotonic = time.monotonic()
+        self._started_utc = datetime.now(timezone.utc).isoformat()
+        self._completed_campaigns = 0
+        self._completed_seeds = 0
+        self._total_campaigns: int | None = None
+        self._lock = threading.Lock()
+        self._handle = self.path.open("w", encoding="utf-8", buffering=1)
+        self._write(
+            {
+                "event": "started",
+                "started_utc": self._started_utc,
+                "total_seeds": self.total_seeds,
+                "progress_interval": self.interval,
+            }
+        )
+
+    def _write(self, payload: dict[str, Any]) -> None:
+        payload = {
+            "schema_version": self.schema_version,
+            "recorded_at": datetime.now(timezone.utc).isoformat(),
+            "elapsed_seconds": round(
+                time.monotonic() - self._started_monotonic, 3
+            ),
+            **payload,
+        }
+        self._handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
+        self._handle.flush()
+
+    def set_plan(self, *, campaigns_per_seed: int) -> None:
+        with self._lock:
+            total = int(campaigns_per_seed) * self.total_seeds
+            if self._total_campaigns == total:
+                return
+            self._total_campaigns = total
+            self._write(
+                {
+                    "event": "plan",
+                    "campaigns_per_seed": int(campaigns_per_seed),
+                    "total_campaigns": total,
+                }
+            )
+
+    def campaign_completed(
+        self,
+        *,
+        seed: int,
+        campaign_id: str,
+        case_id: str,
+        attack_mode: str,
+        outcome: "CampaignOutcome",
+        llm_stats: dict[str, int],
+    ) -> None:
+        with self._lock:
+            self._completed_campaigns += 1
+            if self._completed_campaigns % self.interval != 0:
+                return
+            payload = {
+                "event": "campaign_completed",
+                "seed": seed,
+                "campaign_id": campaign_id,
+                "case_id": case_id,
+                "attack_mode": attack_mode,
+                "completed_campaigns": self._completed_campaigns,
+                "total_campaigns": self._total_campaigns,
+                "completed_seeds": self._completed_seeds,
+                "total_seeds": self.total_seeds,
+                "campaign_error": outcome.error,
+                "campaign_fallback_count": outcome.fallback_count,
+                "llm": dict(llm_stats),
+            }
+            self._write(payload)
+            print(
+                "[progress] "
+                f"campaigns={self._completed_campaigns}/"
+                f"{self._total_campaigns or '?'} "
+                f"seeds={self._completed_seeds}/{self.total_seeds} "
+                f"seed={seed} case={case_id} "
+                f"llm_calls={llm_stats.get('defender_calls', 0)} "
+                f"timeouts={llm_stats.get('defender_timeouts', 0)} "
+                f"fallbacks={llm_stats.get('defender_fallbacks', 0)}",
+                flush=True,
+            )
+
+    def seed_completed(
+        self,
+        *,
+        seed: int,
+        campaign_count: int,
+        campaign_errors: int,
+    ) -> None:
+        with self._lock:
+            self._completed_seeds += 1
+            self._write(
+                {
+                    "event": "seed_completed",
+                    "seed": seed,
+                    "campaign_count": campaign_count,
+                    "campaign_errors": campaign_errors,
+                    "completed_campaigns": self._completed_campaigns,
+                    "total_campaigns": self._total_campaigns,
+                    "completed_seeds": self._completed_seeds,
+                    "total_seeds": self.total_seeds,
+                }
+            )
+
+    def completed(self, *, campaign_errors: int) -> None:
+        with self._lock:
+            self._write(
+                {
+                    "event": "completed",
+                    "completed_campaigns": self._completed_campaigns,
+                    "total_campaigns": self._total_campaigns,
+                    "completed_seeds": self._completed_seeds,
+                    "total_seeds": self.total_seeds,
+                    "campaign_errors": campaign_errors,
+                }
+            )
+
+    def close(self) -> None:
+        with self._lock:
+            if not self._handle.closed:
+                self._handle.close()
+
+
 def _service_for_action(action: dict[str, Any]) -> str:
     return service_for_action(action)
 
@@ -1587,6 +1730,7 @@ def run_pilot(
     enforce_container: bool = True,
     attack_modes: tuple[AttackMode, ...] = (AttackMode.FIXED,),
     bypass_cases: tuple[str, ...] = BYPASS_CASES,
+    progress_interval: int = 1,
 ) -> dict[str, Any]:
     if enforce_container:
         require_container()
@@ -1598,9 +1742,18 @@ def run_pilot(
         raise ValueError("llm_num_predict must be at least 1")
     if llm_num_ctx < 256:
         raise ValueError("llm_num_ctx must be at least 256")
+    if progress_interval < 1:
+        raise ValueError("progress_interval must be at least 1")
     if llm_placement not in {"inline", "gated_advisor", "async_soc"}:
         raise ValueError("llm_placement must be inline, gated_advisor, or async_soc")
     seeds = tuple(seeds) if seeds else (seed,)
+    output_path = Path(output)
+    output_path.mkdir(parents=True, exist_ok=True)
+    progress = ProgressReporter(
+        output_path / "progress.jsonl",
+        total_seeds=len(seeds),
+        interval=progress_interval,
+    )
 
     config = {
         "campaign_version": "pilot-v2",
@@ -1628,6 +1781,11 @@ def run_pilot(
         "training_cases": list(training_cases),
         "time_regime": time_regime,
         "attack_modes": [m.value for m in attack_modes],
+        "progress": {
+            "schema_version": ProgressReporter.schema_version,
+            "path": "progress.jsonl",
+            "interval": progress_interval,
+        },
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "container_only": enforce_container,
         "service_topology": "service_topology.json",
@@ -1791,7 +1949,7 @@ def run_pilot(
 
         def run_one(scenario: LabScenario) -> CampaignOutcome:
             mode = mode_of_scenario[scenario.campaign_id]
-            return run_campaign(
+            outcome = run_campaign(
                 scenario,
                 agent.clone(),
                 seed=current_seed,
@@ -1801,7 +1959,17 @@ def run_pilot(
                 attacker_llm=attacker,
                 time_regime=time_regime,
             )
+            progress.campaign_completed(
+                seed=current_seed,
+                campaign_id=outcome.campaign_id,
+                case_id=outcome.case_id,
+                attack_mode=outcome.attack_mode,
+                outcome=outcome,
+                llm_stats=trace_recorder.stats(),
+            )
+            return outcome
 
+        progress.set_plan(campaigns_per_seed=len(all_campaigns))
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
             outcomes = list(pool.map(run_one, all_campaigns))
         outcomes.sort(key=lambda item: item.campaign_id)
@@ -1830,6 +1998,11 @@ def run_pilot(
                 ],
                 "campaign_errors": seed_summary["campaign_errors"],
             }
+        )
+        progress.seed_completed(
+            seed=current_seed,
+            campaign_count=len(outcomes),
+            campaign_errors=seed_summary["campaign_errors"],
         )
 
     if attacker is not None:
@@ -1921,10 +2094,12 @@ def run_pilot(
     summary["ai_trace"] = config["ai_trace"]
     summary["action_trace"] = config["action_trace"]
     _write_artifacts(
-        Path(output),
+        output_path,
         all_outcomes,
         summary,
         config,
         ai_traces=ai_traces,
     )
+    progress.completed(campaign_errors=summary["campaign_errors"])
+    progress.close()
     return summary

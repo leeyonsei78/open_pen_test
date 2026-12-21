@@ -50,6 +50,41 @@ class AITraceRecorder:
         with self._lock:
             return copy.deepcopy(self._records)
 
+    def stats(self) -> dict[str, int]:
+        """Return lightweight counters without copying raw prompts/responses."""
+
+        with self._lock:
+            defender = [
+                record for record in self._records if record.get("role") == "defender"
+            ]
+            attacker = [
+                record for record in self._records if record.get("role") == "attacker"
+            ]
+            return {
+                "records": len(self._records),
+                "defender_records": len(defender),
+                "attacker_records": len(attacker),
+                "defender_calls": sum(
+                    bool(record.get("gate_called")) for record in defender
+                )
+                if any("gate_called" in record for record in defender)
+                else len(defender),
+                "defender_gate_skips": sum(
+                    bool(record.get("gate_skipped")) for record in defender
+                ),
+                "defender_timeouts": sum(
+                    "timeout" in str(record.get("error", "")).lower()
+                    for record in defender
+                ),
+                "defender_fallbacks": sum(
+                    bool(record.get("fallback")) for record in defender
+                ),
+                "attacker_calls": len(attacker),
+                "attacker_failures": sum(
+                    bool(record.get("error")) for record in attacker
+                ),
+            }
+
 
 def prompt_metadata(prompt: str) -> dict[str, str]:
     return {
