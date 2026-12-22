@@ -50,12 +50,16 @@ class OllamaAttacker:
         seed: int = 42,
         timeout: float = 60.0,
         trace_recorder: AITraceRecorder | None = None,
+        tags_url: str | None = None,
+        strict_model: bool = False,
     ) -> None:
         self.model = model
+        self.configured_model = model
+        self.strict_model = strict_model
         self.url = url or os.environ.get(
             "OLLAMA_URL", "http://127.0.0.1:11434/api/generate"
         )
-        self.tags_url = os.environ.get(
+        self.tags_url = tags_url or os.environ.get(
             "OLLAMA_TAGS_URL", "http://127.0.0.1:11434/api/tags"
         )
         self.temperature = temperature
@@ -78,6 +82,9 @@ class OllamaAttacker:
             names = [str(item.get("name", "")) for item in data.get("models", [])]
             if self.model in names:
                 return True
+            if self.strict_model:
+                # Preregistered runs must not silently swap the attacker model.
+                return False
             # Fall back to any installed completion-capable model
             for name in names:
                 if "embed" not in name:

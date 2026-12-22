@@ -863,6 +863,7 @@ class LabSession:
         self.client: SafeLoopbackClient | None = None
         self.state: dict[str, Any] = {}
         self.session: str | None = None
+        self.failed = False
         self._closed = False
 
     def open(self) -> None:
@@ -1113,6 +1114,9 @@ class LabSession:
             self.requests = self.client.budget.used
 
     def fail(self, exc: BaseException) -> None:
+        """Record an exception that ends the campaign (no request count)."""
+
+        self.failed = True
         self.error = f"{type(exc).__name__}: {exc}"
 
     def close(self) -> None:
