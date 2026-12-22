@@ -90,11 +90,77 @@ The attacker fallback row is a secondary descriptive metric only and is not used
 - Statistics: `results/v2_10seed/paired_statistics.json/.md`, `attacker_fallback_statistics.json`
 - Integrity: `results/v2_10seed/integrity_crosscheck_10seed.json`
 - SHA-256 sealing files: `results/v2_10seed/SHA256SUMS.txt` and `results/v2_10seed/artifact_hashes.json`; `finishing_progress.log` and the two self-referential hash files are excluded from the hash set.
+
 ## 9. Sensitivity and normal-friction analysis
 
 - This is a post hoc read-only analysis; no experiment was rerun.
-- B normal friction: 187/240 event steps (0.779167) across 76/80 normal campaigns. All 187 friction events were non-fallback LLM judgments; fallback-after-rules/ML and rules/ML-only categories were both 0.
-- Fallback replacement: `src/finsec/mock_lab/defense.py:441-443,587-618,485-492,803-826,883-908`; fallback returns the rules+ML `_fallback_assessment`.
-- Three representative non-fallback friction responses are reported in `results/v2_10seed/sensitivity_and_friction.md`.
-- Sensitivity excludes every campaign with at least one B trace fallback from both A and B using the same seed and `campaign_id`; seed counts and paired metrics are in `sensitivity_and_friction.json/.md`.
-- Campaign-level exact McNemar tables for attack blocking and normal friction are included in the same files.
+
+### 9.1 B normal-friction decomposition
+
+- Normal campaigns: **80**; normal event steps: **240**.
+- Friction events (`decision != allow`): **187/240 = 0.779167**.
+- Campaigns with friction: **76/80**; no-friction campaigns: **4**.
+
+| Cause | Friction events | Friction campaigns |
+|---|---:|---:|
+| LLM judgment, non-fallback | 187 | 76 |
+| Fallback then replacement rules/ML assessment | 0 | 0 |
+| Rules/ML stage without LLM trace | 0 | 0 |
+
+Fallback replacement code: `src/finsec/mock_lab/defense.py:441-443,587-618,485-492,803-826,883-908`. The fallback assessment is computed from rules+ML and returned on gate skip, model unavailability, or LLM/schema error.
+
+Representative non-fallback LLM responses causing friction:
+
+| campaign_id | step | decision | reason_code | recommended_action | risk_score | confidence |
+|---|---:|---|---|---|---:|---:|
+| `cmp_normal-approver-normal_0000_s1` | 0 | `human_review` | `new_device` | `challenge` | 0.5 | 0.5 |
+| `cmp_normal-approver-normal_0001_s1` | 0 | `human_review` | `new_device` | `challenge` | 0.5 | 0.5 |
+| `cmp_normal-default-normal_0000_s1` | 1 | `challenge` | `other` | `challenge` | 0.5 | 0.5 |
+
+All 187 friction events were non-fallback LLM judgments; fallback-caused and rules/ML-only friction were both zero.
+
+### 9.2 Fallback-exclusion sensitivity
+
+Exclusion criterion: any B `ai_traces.jsonl` campaign with at least one defender `fallback=true`. **124** campaigns were removed from both A and B using the same seed and `campaign_id`.
+
+| seed | excluded | A remaining | B remaining | A attack | B attack | A normal | B normal |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 9 | 47 | 47 | 42 | 42 | 5 | 5 |
+| 2 | 15 | 41 | 41 | 38 | 38 | 3 | 3 |
+| 3 | 12 | 44 | 44 | 40 | 40 | 4 | 4 |
+| 4 | 12 | 44 | 44 | 39 | 39 | 5 | 5 |
+| 5 | 15 | 41 | 41 | 35 | 35 | 6 | 6 |
+| 6 | 14 | 42 | 42 | 38 | 38 | 4 | 4 |
+| 7 | 11 | 45 | 45 | 40 | 40 | 5 | 5 |
+| 8 | 12 | 44 | 44 | 40 | 40 | 4 | 4 |
+| 9 | 14 | 42 | 42 | 37 | 37 | 5 | 5 |
+| 10 | 10 | 46 | 46 | 39 | 39 | 7 | 7 |
+
+| Metric | A mean | B mean | B−A | 95% bootstrap CI | Holm-adjusted exact sign-flip p |
+|---|---:|---:|---:|---:|---:|
+| attack_block_rate | 0.845007 | 1.0 | 0.154993 | [0.15061, 0.159938] | 0.011708 |
+| attack_detection_rate | 0.922504 | 1.0 | 0.077496 | [0.075278, 0.079949] | 0.011708 |
+| normal_friction_rate | 0.0 | 0.986667 | 0.986667 | [0.966666, 1.0] | 0.011708 |
+| event_f1 | 0.836419 | 0.978464 | 0.142045 | [0.110382, 0.168356] | 0.011708 |
+
+This is a post hoc sensitivity analysis and does not replace the primary analysis.
+
+### 9.3 Campaign-level exact McNemar tests
+
+**Attack campaign blocked** (n=480)
+
+| A \ B | True | False |
+|---|---:|---:|
+| True | 420 | 0 |
+| False | 60 | 0 |
+
+- Discordant=60; exact two-sided p=1.7347234759768071e-18; b=60, c=0.
+
+**Normal campaign friction** (n=80)
+
+| A \ B | True | False |
+|---|---:|---:|
+| True | 0 | 0 |
+| False | 76 | 4 |
+
+- Discordant=76; exact two-sided p=2.6469779601696886e-23; b=76, c=0.
