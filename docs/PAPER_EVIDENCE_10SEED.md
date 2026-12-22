@@ -178,3 +178,42 @@ This is a post hoc sensitivity analysis and does not replace the primary analysi
 - Event-level normal FPR is normal events with `decision != allow` divided by all normal events. The B−A paired seed difference mean is **0.779167**, with 95% bootstrap CI **[0.741667, 0.816666]**.
 - Friction-event distribution among friction-bearing normal campaigns: A `0/0/0` and B `0/0/76` for exactly 1, exactly 2, and 3+ events respectively.
 - Seed-level rows and the all-block definition are in `results/v2_10seed/all_block_baseline.json/.md`.
+
+## 11. Exploratory threshold selection and confirmatory boundary
+
+- The threshold sweep was post hoc and read-only: no campaign was rerun.
+- The LLM-only sweep and the rules/ML replay-plus-LLM sweep used thresholds
+  `0.5, 0.6, 0.7, 0.8, 0.9`, bootstrap seed `20261222`, and 10,000
+  replicates.
+- A rules+ML replay was admitted only after exact agreement with the saved A
+  decisions (`4,212/4,212`) and risk scores (`4,212/4,212`). The B replay is
+  a recorded-event reapplication, not an expectation of agreement with B's
+  recorded LLM decisions.
+
+For this post hoc exploration, an attack campaign is counted as blocked when at
+least one recorded attack event in that campaign is virtually blocked. This
+recorded-event campaign proxy is required because fuzzer records can lack
+`objective_event=True`. The saved primary objective-based A attack block rate
+remains **0.875000** and is reported separately.
+
+| threshold | attack campaign proxy | attack event detection | normal event friction | normal campaign friction | candidate |
+|---:|---:|---:|---:|---:|:---:|
+| 0.5 | 0.993750 | 0.988730 | 0.779167 | 0.950000 | no |
+| 0.6 | 0.993750 | 0.859425 | 0.037500 | 0.112500 | yes |
+| 0.7 | 0.993750 | 0.859425 | 0.037500 | 0.112500 | yes |
+| **0.8** | **0.993750** | **0.859425** | **0.037500** | **0.112500** | **selected** |
+| 0.9 | 0.858333 | 0.603090 | 0.000000 | 0.000000 | no |
+
+The preregistered tie-break selected the highest threshold among candidates
+with the lowest mean normal-event friction; therefore `t=0.8` was fixed before
+the confirmatory run. At `t=0.8`, the paired B−A differences were
+`+0.056250` (attack campaign proxy; 95% bootstrap CI
+`[0.045833, 0.062500]`) and `+0.037500` (normal event friction; 95% CI
+`[0.016667, 0.058333]`).
+
+The complete JSON/Markdown analyses are
+`results/v2_10seed/threshold_sweep_exploratory_v2.json/.md` and
+`results/v2_10seed/threshold_sweep_exploratory_llm_only_v2.json/.md`.
+The local-LLM confirmatory plan, including the fixed threshold and the
+unstarted full command, is in
+`docs/PREREG_CONFIRMATORY_LOCAL_LLM.md`.

@@ -119,7 +119,27 @@
     "environment_2026_12_22": "results/v2_10seed/environment_2026-12-22.json",
     "raw_archive_manifest": "results/v2_10seed/raw_archive_manifest_stage1.json",
     "reproduction_check": "results/v2_10seed/reproduction_check_retry3.json",
-    "reproduce_all": "scripts/analysis/reproduce_all.ps1"
+    "reproduce_all": "scripts/analysis/reproduce_all.ps1",
+    "confirmatory_preregistration": "docs/PREREG_CONFIRMATORY_LOCAL_LLM.md"
+  },
+  "confirmatory": {
+    "status": "PREREGISTERED_SMOKE_PENDING",
+    "candidate_threshold": 0.8,
+    "threshold_option": "--llm-block-threshold 0.8",
+    "selection_rule": "Among candidates, minimize mean normal-event friction; break ties by choosing the highest threshold.",
+    "full_seed_range": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "no_full_execution_before_approval": true
   },
   "raw_output_policy": {
     "preserve_locally": true,

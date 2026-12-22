@@ -35,10 +35,14 @@ def main() -> int:
             relative = path.relative_to(root).as_posix()
             if relative not in excluded:
                 paths[relative] = path
-    docs = root / "docs/PAPER_EVIDENCE_10SEED.md"
+    docs = (
+        root / "docs/PAPER_EVIDENCE_10SEED.md",
+        root / "docs/PREREG_CONFIRMATORY_LOCAL_LLM.md",
+    )
     monitor = root / "scripts/monitor_b_run.ps1"
-    if docs.exists():
-        paths[docs.relative_to(root).as_posix()] = docs
+    for doc in docs:
+        if doc.exists():
+            paths[doc.relative_to(root).as_posix()] = doc
     if monitor.exists():
         paths[monitor.relative_to(root).as_posix()] = monitor
     for pattern in ("*.py", "*.ps1"):
