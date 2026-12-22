@@ -1,0 +1,38 @@
+# Split deployment, ATTACKER machine (laptop).
+# Runs the attacker driver. It may reach exactly one address: the PC's
+# gateway at SPLIT_PC_IP:SPLIT_PORT (enforced in code and by the laptop
+# firewall rule). An optional attacker LLM runs on the laptop's own Ollama.
+# Start it with the explicit command in docs/SPLIT_DEPLOYMENT_RUNBOOK.md:
+#   docker compose --env-file split.env -f docker-compose.split-laptop.yml run --rm \
+#     split-attacker python -m finsec.mock_lab.split.attacker --gateway-host ...
+services:
+  split-attacker:
+    build: .
+    image: finsec-mock-lab:split
+    working_dir: /app
+    command: ["python", "-m", "finsec.mock_lab.split.attacker", "--help"]
+    environment:
+      FINSEC_CONTAINER: "1"
+      FINSEC_SPLIT_TOKEN: "${FINSEC_SPLIT_TOKEN:?copy split.env from the PC first}"
+      # Optional attacker LLM: the laptop's own Ollama on its loopback.
+      ATTACKER_OLLAMA_URL: "http://host.docker.internal:11434/api/generate"
+      ATTACKER_OLLAMA_TAGS_URL: "http://host.docker.internal:11434/api/tags"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./results:/app/results
+    networks:
+      - split_laptop
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1024m
+    pids_limit: 256
+
+networks:
+  split_laptop:
+    driver: bridge

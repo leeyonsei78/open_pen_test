@@ -17,6 +17,7 @@ import hmac
 import json
 import os
 import threading
+import time
 from collections import Counter
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,7 +41,9 @@ from finsec.mock_lab.runner import (
     LabSession,
     PlannedAction,
     ProgressReporter,
+    ACTION_TRACE_SCHEMA_VERSION,
     _aggregate,
+    _bootstrap_mean_ci,
     _ollama_env_notes,
     _seed_confidence_intervals,
     _training_rows,
@@ -104,6 +107,7 @@ class SplitGateway:
         self._run: dict[str, Any] | None = None
         self._progress: ProgressReporter | None = None
         self._finished = False
+        self.on_run_finished: Any = None
         self.rejected_peers_path = self.output / "rejected_peers.jsonl"
 
     # --- run lifecycle -------------------------------------------------
@@ -332,6 +336,34 @@ class SplitGateway:
         summary = _aggregate(all_outcomes, config)
         summary["per_seed"] = per_seed
         summary["confidence_intervals"] = _seed_confidence_intervals(per_seed)
+        summary["risk_calibration"]["seed_confidence_intervals"] = {
+            "brier_score": _bootstrap_mean_ci(
+                [float(r["risk_brier_score"]) for r in per_seed if r.get("risk_brier_score") is not None],
+                seed=20261205 + len(per_seed),
+            ),
+            "expected_calibration_error": _bootstrap_mean_ci(
+                [float(r["risk_ece"]) for r in per_seed if r.get("risk_ece") is not None],
+                seed=20261206 + len(per_seed),
+            ),
+        }
+        cases_seen = sorted({o.case_id for o in all_outcomes})
+        summary["evaluation_contract"] = {
+            "scenario_family_holdout": True,
+            "unseen_cases": [c for c in cases_seen if c in {"S6", "S7", "S8", "S9"}],
+            "time_drift_regime": self.time_regime,
+            "subgroup_dimensions": ["actor_role", "country"],
+            "low_and_slow_case": "S9" in cases_seen,
+            "synthetic_data_only": True,
+        }
+        config["action_trace"] = {
+            "schema_version": ACTION_TRACE_SCHEMA_VERSION,
+            "path": "actions.jsonl",
+            "records": sum(len(o.action_records) for o in all_outcomes),
+            "all_selected_actions": True,
+            "includes_wait_and_validation_failures": True,
+            "synthetic_data_only": True,
+        }
+        summary["action_trace"] = config["action_trace"]
         ai_traces = self.trace_recorder.snapshot()
         trace_counts = Counter(trace.get("role") for trace in ai_traces)
         config["ai_trace"] = {
@@ -347,6 +379,8 @@ class SplitGateway:
         if self._progress is not None:
             self._progress.completed(campaign_errors=summary["campaign_errors"])
             self._progress.close()
+        if self.on_run_finished is not None:
+            self.on_run_finished()
         return {"ok": True, "campaigns": len(all_outcomes)}
 
     def _config(self) -> dict[str, Any]:
@@ -433,7 +467,7 @@ class SplitGateway:
 
 class _GatewayHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = False
+    allow_reuse_address = True  # Linux container: rebinding after TIME_WAIT only
 
     def __init__(self, address: tuple[str, int], handler: type, gateway: SplitGateway, policy: GatewayPolicy) -> None:
         self.gateway = gateway
@@ -570,6 +604,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--budget", type=int, default=20)
     parser.add_argument("--delay-ms", type=int, default=50)
     parser.add_argument("--progress-interval", type=int, default=1)
+    parser.add_argument(
+        "--exit-after-run",
+        action="store_true",
+        help="Stop the gateway once the attacker finishes the run (ends the container).",
+    )
     parser.add_argument("--defender-llm-model", default="qwen2.5:14b")
     parser.add_argument("--llm-mode", choices=["off", "ollama"], default="off")
     parser.add_argument("--ml-weight", type=float, default=0.45)
@@ -628,6 +667,15 @@ def main(argv: list[str] | None = None) -> int:
         policy=policy,
     )
     server = create_gateway_server(gateway, policy)
+    if args.exit_after_run:
+        def _stop_soon() -> None:
+            # Let the run/finish answer reach the attacker first.
+            time.sleep(2.0)
+            server.shutdown()
+
+        gateway.on_run_finished = lambda: threading.Thread(
+            target=_stop_soon, daemon=True
+        ).start()
     print(
         "FinSec split gateway listening: "
         + json.dumps(policy.describe(), ensure_ascii=False),

@@ -321,3 +321,59 @@ def test_attacker_llm_strict_model_does_not_substitute(monkeypatch: pytest.Monke
     assert not strict.available and strict.model == "wanted:3b"
     loose = attacker_llm.OllamaAttacker(model="wanted:3b")
     assert loose.available and loose.model == "other:7b"
+
+
+def test_cli_parsers_and_policy_refusals(monkeypatch: pytest.MonkeyPatch) -> None:
+    from finsec.mock_lab.split import attacker as attacker_cli
+    from finsec.mock_lab.split import gateway as gateway_cli
+
+    args = gateway_cli.build_parser().parse_args(
+        ["--llm-mode", "ollama", "--llm-block-threshold", "0.8", "--exit-after-run"]
+    )
+    assert args.llm_block_threshold == 0.8 and args.exit_after_run
+    assert args.bind_host == "127.0.0.1" and args.allowed_client_ip == "127.0.0.1"
+    a_args = attacker_cli.build_parser().parse_args([])
+    assert a_args.gateway_host == "127.0.0.1" and a_args.attacker_llm_model is None
+
+    monkeypatch.setenv("FINSEC_CONTAINER", "1")
+    monkeypatch.setenv("FINSEC_SPLIT_TOKEN", TOKEN)
+    with pytest.raises(SystemExit, match="network policy refused"):
+        gateway_cli.main(["--bind-host", "8.8.8.8", "--allowed-client-ip", "192.168.1.20"])
+    with pytest.raises(SystemExit, match="network policy refused"):
+        gateway_cli.main(["--bind-host", "0.0.0.0", "--allowed-client-ip", "192.168.1.20"])
+    with pytest.raises(SystemExit, match="network policy refused"):
+        attacker_cli.main(["--gateway-host", "1.1.1.1"])
+    monkeypatch.delenv("FINSEC_SPLIT_TOKEN")
+    with pytest.raises(SystemExit, match="network policy refused"):
+        attacker_cli.main(["--gateway-host", "192.168.1.10"])
+
+
+def test_crosscheck_script_passes_on_loopback_run(gateway_factory, tmp_path: Path) -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "check_split_run",
+        Path(__file__).resolve().parents[1] / "scripts" / "split" / "check_split_run.py",
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+
+    port = _free_port()
+    gw_dir = tmp_path / "gw"
+    gateway_factory(build_gateway_policy(port=port), output=gw_dir)
+    client = SplitGatewayClient(build_target_policy(port=port), timeout=60)
+    run_split(
+        client,
+        output=tmp_path / "att",
+        seeds=(5,),
+        cases=("S1", "S2"),
+        campaigns_per_case=1,
+        normal_campaigns=1,
+        attack_modes=(AttackMode.FIXED, AttackMode.ADAPTIVE),
+        bypass_cases=("S7_BYPASS",),
+        workers=2,
+    )
+    result = module.crosscheck(gw_dir, tmp_path / "att")
+    assert result["result"] == "PASS", result["problems"]
+    assert result["attacker_steps_sent"] == result["gateway_steps_recorded"] > 0

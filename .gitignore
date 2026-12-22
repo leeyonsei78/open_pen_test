@@ -25,3 +25,6 @@ results/placement_matrix_timeout*/
 results/model_matrix_boundary/
 results/llm_ablation*/
 out/
+
+# Split deployment run token and addresses (copy by hand between machines)
+split.env

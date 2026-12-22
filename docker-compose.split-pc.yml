@@ -1,0 +1,43 @@
+# Split deployment, DEFENDER machine (RTX 3050 PC).
+# Runs the defender gateway: defender gate + loopback mock bank per campaign
+# + the host's local Ollama (defender LLM). The gateway port is published on
+# ONE host LAN address only (SPLIT_PC_IP), never on 0.0.0.0 of the host.
+# Start it with the explicit command in docs/SPLIT_DEPLOYMENT_RUNBOOK.md:
+#   docker compose --env-file split.env -f docker-compose.split-pc.yml run --rm \
+#     --service-ports --name finsec-split-gateway split-gateway python -m ...
+services:
+  split-gateway:
+    build: .
+    image: finsec-mock-lab:split
+    working_dir: /app
+    command: ["python", "-m", "finsec.mock_lab.split.gateway", "--help"]
+    environment:
+      FINSEC_CONTAINER: "1"
+      FINSEC_SPLIT_TOKEN: "${FINSEC_SPLIT_TOKEN:?run scripts/split/New-SplitConfig.ps1 first}"
+      # Ollama stays on the PC host's loopback; only this container uses it.
+      OLLAMA_URL: "http://host.docker.internal:11434/api/generate"
+      OLLAMA_TAGS_URL: "http://host.docker.internal:11434/api/tags"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${SPLIT_PC_IP:?set SPLIT_PC_IP in split.env}:${SPLIT_PORT:-18080}:18080"
+    volumes:
+      - ./results:/app/results
+    networks:
+      - split_pc
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1536m
+    pids_limit: 256
+
+networks:
+  # Bridge (not internal) so Docker can publish the one port and the
+  # container can reach the host's Ollama. The PC itself is offline from the
+  # internet during runs (checked by scripts/split/Test-SplitPreflight.ps1).
+  split_pc:
+    driver: bridge
