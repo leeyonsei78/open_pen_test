@@ -1,0 +1,17 @@
+{
+  "status": "ABORTED_USER_DIRECTED",
+  "condition_id": "B_smoke_np512",
+  "model": "qwen2.5:14b",
+  "recorded_utc": "2026-12-21T08:17:04.879246+00:00",
+  "progress_last": {
+    "completed_campaigns": 4,
+    "total_campaigns": 10,
+    "completed_seeds": 0,
+    "total_seeds": 1,
+    "defender_calls": 41,
+    "defender_timeouts": 32,
+    "defender_fallbacks": 32,
+    "last_recorded_at": "2026-12-21T08:05:57.225580+00:00"
+  },
+  "reason": "User directed stop before smoke completion; progress.jsonl retained. No final summary or ai_traces were emitted."
+}\n

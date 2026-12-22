@@ -1,0 +1,92 @@
+# PAPER_EVIDENCE_10SEED
+
+> 상태: `RECORDED_CANDIDATE` / formal reproducibility approval `HOLD`. 합성 loopback mock-lab 실행의 증거 요약이며, 독립 감사와 사람 승인을 대체하지 않는다.
+
+## 1. 범위·안전·실행 상태
+
+- 브랜치: `exp/multi-agent-protocol-v2`; HEAD: `c0034f9a3d584d52145d2639717502b37bad19a6` (2026-12-21T16:12:06+09:00)
+- 데이터와 시스템: synthetic data 및 loopback mock API만 사용. 실제 금융 시스템·계정·토큰·개인정보·공개 IP를 대상으로 하지 않았다.
+- 프로토콜: `docs/experiment-protocol-v1.md`; 실행 당시 상태는 `Phase 0 draft; not externally frozen`.
+- primary A: `A_rule_ml_baseline`; primary B: `B_ollama_llama3.1_8b`.
+- B 계획 모델 `qwen2.5:14b` 대신 실행 모델 `llama3.1:8b`를 사용한 deviation을 기록했고, qwen/retry/smoke 실패 시도는 evidence-only로 제외했다.
+
+## 2. 지표 정의 및 2-1 reconciliation
+
+- **방어 LLM fallback:** B `ai_traces.jsonl`의 defender record에서 `fallback=true`인 항목만 집계하며 캠페인별 집계를 포함한다.
+- **`attacker_fallback_count`:** `campaigns.csv`의 `fallback_count`를 이 문서에서 바꿔 부른 이름이다. adaptive attacker-side 대체 행동 카운터이며 방어 LLM fallback과 섞지 않는다.
+- **`actionable_exploit_rate`:** `summary.json -> outcome_tiers -> actionable_exploit_rate`의 nested 값을 사용한다. 최상위 null은 존재하지 않는 legacy 필드로 기록만 한다.
+- attacker counter 코드: `src/finsec/mock_lab/runner.py:695,792,802,1045,316`; 방어 fallback 생성/trace 기록: `src/finsec/mock_lab/defense.py:803-908,1026-1027`, `src/finsec/mock_lab/ai_trace.py:79-80`.
+
+### 카운터 합계의 우연한 일치
+
+- 방어 trace fallback 합계: **243** (`ai_traces.jsonl`).
+- `attacker_fallback_count`의 B−A 차이 합계: **243** (A 1,080; B 1,323).
+- seed별 합계 일치: **0/10**.
+- 두 카운터는 `runner.py`와 `defense.py`에서 별도로 세므로, 전체 합계 243=243은 우연한 일치이며 동일 지표로 해석하지 않는다.
+
+### 공격자 경로 비교
+
+- fallback-count 불일치 캠페인: **215/560**.
+- 경로 차이: **105/215**; 동일 경로: **110/215**.
+- 경로 동일은 `campaigns.csv` steps와 ordered `(action, action_source, attack_search_stage)`가 모두 같은 경우로 정의했다.
+
+## 3. 10-seed primary comparison
+
+분석 단위는 동일 seed의 paired summary(n=10)이며 campaign 행을 독립 표본으로 취급하지 않았다. 95% CI는 paired differences의 nonparametric bootstrap(10,000회), 검정은 two-sided paired sign-flip과 Holm-Bonferroni 보정이다.
+
+| 지표 | A rules+ML | B llama3.1:8b | B−A 평균 | 95% CI | Holm p | 주 지표 |
+|---|---:|---:|---:|---:|---:|:---:|
+| attack block rate | 0.875 | 1.0 | 0.125 | [0.125, 0.125] | 0.011708 | yes |
+| attack detection rate | 0.9375 | 1.0 | 0.0625 | [0.0625, 0.0625] | 0.011708 | yes |
+| normal friction rate | 0.0 | 0.779167 | 0.779167 | [0.741667, 0.8125] | 0.011708 | yes |
+| event F1 | 0.840088 | 0.97139 | 0.131302 | [0.107618, 0.151587] | 0.011708 | yes |
+| actionable_exploit_rate (nested) | 0.0 | 0.0 | not tested as difference | — | — | descriptive |
+| attacker_fallback_count total | 1,080 | 1,323 | seed mean 24.3 | [18.2, 30.7] | — | **secondary only** |
+
+The attacker fallback row is a secondary descriptive metric only and is not used for the primary conclusion. Its seed-level values and bootstrap calculation are in `results/v2_10seed/attacker_fallback_statistics.json`.
+
+### A/B descriptive counts
+
+| condition | campaigns | attack | normal | blocked rate | detection rate | normal friction | event F1 | actionable nested |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A_rule_ml_baseline | 560 | 480 | 80 | 87.50% | 93.75% | 0.00% | 0.841645 | 0.0 |
+| B_ollama_llama3.1_8b | 560 | 480 | 80 | 100.00% | 100.00% | 77.92% | 0.971407 | 0.0 |
+
+## 4. C product-tier assurance
+
+| tier | trials | actionable | decoy | bypass-only | blocked | CP95 upper | normal completion |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| free_lite (`before_single_stage`) | 100 | 100 | 0 | 0 | 0 | 1.0 | 1.0 |
+| standard_hybrid (`assurance_gate_only`) | 100 | 0 | 0 | 0 | 100 | 0.036217 | 1.0 |
+| enterprise_frontier (`assurance_gate_plus_decoy`) | 200 | 0 | 100 | 0 | 100 | 0.018275 | 1.0 |
+
+- C is an assurance matrix with `free_lite` 100/100 actionable, `standard_hybrid` 0/100 actionable, and `enterprise_frontier` 0/200 actionable; F=0 in the recorded outputs.
+- `standard_hybrid` and `enterprise_frontier` are explicitly labelled assurance-gate/decoy arms, not interchangeable A/B detector conditions.
+
+## 5. D open-weight canary
+
+- inspection: `OWI-EXAMPLE-0001`; verdict: **fail**; failures: `OW-01,OW-02,OW-04,OW-05,OW-07,OW-09`; warning: `OW-06`.
+- This is a repository synthetic canary inspection, not a production model-security certification.
+
+## 6. Evidence completeness and failed attempts
+
+- A/B primary: each 560 campaigns, 10 seeds, 0 campaign errors.
+- B trace: 4,226 records/calls, 243 fallbacks (5.75%), 0 timeouts; audit output matches summary and progress.
+- Failed qwen/retry/smoke files remain unmodified. Each is recorded by `raw_decode` as one JSON object followed by two trailing characters; they are excluded from primary B.
+- D first-attempt failure remains preserved; final D report is the parsed rerun.
+
+## 7. Reproducibility limitations and disposition
+
+- External approval index and independent checkout audit session were not supplied; status remains candidate/HOLD.
+- Raw JSONL event/action/assessment/decision/trace files are preserved locally and hash-sealed but not staged as Git artifacts because of size.
+- Exact LLM reproduction can vary with Ollama serving version, hardware, and model runtime.
+- High-risk response actions remain human-approved; these results do not authorize irreversible actions.
+
+## 8. Artifact references
+
+- Manifest: `results/v2_10seed/experiment_manifest.json`
+- Run records: `results/v2_10seed/run_records.json`
+- Aggregate: `results/v2_10seed/condition_summary_10seed.json/.csv`
+- Statistics: `results/v2_10seed/paired_statistics.json/.md`, `attacker_fallback_statistics.json`
+- Integrity: `results/v2_10seed/integrity_crosscheck_10seed.json`
+- SHA-256 sealing files: `results/v2_10seed/SHA256SUMS.txt` and `results/v2_10seed/artifact_hashes.json`; `finishing_progress.log` and the two self-referential hash files are excluded from the hash set.

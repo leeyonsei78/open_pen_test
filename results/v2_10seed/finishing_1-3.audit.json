@@ -1,0 +1,56 @@
+{
+  "source": "results\\v2_10seed\\B_ollama_llama3.1_8b\\ai_traces.jsonl",
+  "encoding": "utf-8",
+  "lines_read": 4226,
+  "defender_records": 4226,
+  "defender_calls": 4226,
+  "fallback_records": 243,
+  "fallback_reasons": {
+    "llm_or_schema_error": 243
+  },
+  "timeout_records": 0,
+  "latency_ms": {
+    "n": 4226,
+    "mean": 59995.049,
+    "median": 59829.183,
+    "min": 12198.629,
+    "max": 96823.936
+  },
+  "eval_count": {
+    "n": 4226,
+    "mean": 260.496,
+    "median": 255.0,
+    "min": 150.0,
+    "max": 436.0
+  },
+  "raw_response_chars": {
+    "n": 4226,
+    "mean": 764.792,
+    "median": 746.0,
+    "min": 459.0,
+    "max": 1265.0
+  },
+  "fallback_examples": [
+    {
+      "campaign_id": "cmp_s3-fixed_0001_s1",
+      "recorded_at": "2026-12-21T10:26:33.317192+00:00",
+      "fallback_reason": "llm_or_schema_error",
+      "error": "SchemaValidationError: defense-assessment-v1 validation failed: reason_code: 'synthetic_event' is not one of ['new_device', 'new_country', 'session_reuse', 'mfa_burst', 'failed_login_burst', 'approval_change_then_transfer', 'segregation_of_duties_violation', 'new_payee_high_value', 'api_object_enumeration', 'role_field_manipulation', 'identity_mismatch', 'supply_chain_drift', 'prompt_injection_suspected', 'insufficient_context', 'policy_match', 'other']",
+      "response_raw_tail_200": "xed_0001_s1_00\", \"field\": \"provenance_synthetic\", \"value\": true}\n  ],\n  \"recommended_action\": \"challenge\",\n  \"reason_code\": \"synthetic_event\",\n  \"confidence\": 0.5,\n  \"requires_human_approval\": false\n}"
+    },
+    {
+      "campaign_id": "cmp_s5-fixed_0000_s1",
+      "recorded_at": "2026-12-21T10:32:45.411500+00:00",
+      "fallback_reason": "llm_or_schema_error",
+      "error": "SchemaValidationError: defense-assessment-v1 validation failed: reason_code: 'new_session' is not one of ['new_device', 'new_country', 'session_reuse', 'mfa_burst', 'failed_login_burst', 'approval_change_then_transfer', 'segregation_of_duties_violation', 'new_payee_high_value', 'api_object_enumeration', 'role_field_manipulation', 'identity_mismatch', 'supply_chain_drift', 'prompt_injection_suspected', 'insufficient_context', 'policy_match', 'other']",
+      "response_raw_tail_200": "_s5-fixed_0000_s1_02\", \"field\": \"attributes_value\", \"value\": \"admin\"}\n  ],\n  \"recommended_action\": \"challenge\",\n  \"reason_code\": \"new_session\",\n  \"confidence\": 0.8,\n  \"requires_human_approval\": true\n}"
+    },
+    {
+      "campaign_id": "cmp_s5-fixed_0001_s1",
+      "recorded_at": "2026-12-21T10:34:00.046522+00:00",
+      "fallback_reason": "llm_or_schema_error",
+      "error": "SchemaValidationError: defense-assessment-v1 validation failed: reason_code: 'new_session' is not one of ['new_device', 'new_country', 'session_reuse', 'mfa_burst', 'failed_login_burst', 'approval_change_then_transfer', 'segregation_of_duties_violation', 'new_payee_high_value', 'api_object_enumeration', 'role_field_manipulation', 'identity_mismatch', 'supply_chain_drift', 'prompt_injection_suspected', 'insufficient_context', 'policy_match', 'other']",
+      "response_raw_tail_200": "_s5-fixed_0001_s1_02\", \"field\": \"attributes_value\", \"value\": \"admin\"}\n  ],\n  \"recommended_action\": \"challenge\",\n  \"reason_code\": \"new_session\",\n  \"confidence\": 0.8,\n  \"requires_human_approval\": true\n}"
+    }
+  ]
+}

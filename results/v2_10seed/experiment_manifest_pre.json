@@ -1,0 +1,85 @@
+{
+  "schema_version": "v2-10seed-pre-run-v1",
+  "study_id": "open_pen_test-v2-10seed",
+  "protocol_source": "docs\\experiment-protocol-v1.md",
+  "protocol_status": "Phase 0 draft; not externally frozen",
+  "protocol_sha256": "bf3574d87a88093b95da52d4996ddf1d5610858bbabd03a0c155c3075aee1e4f",
+  "authorization": "Explicit user request in this session; no external approval index supplied",
+  "authorization_scope": "Synthetic loopback mock-lab only; no real financial systems, credentials, private data, or external targets",
+  "git_commit": "25cfaccd4a15bcfdc2c1532408ba0bab2f767197",
+  "branch": "exp/multi-agent-protocol-v2",
+  "started_utc": "2026-12-21T04:03:15.595767+00:00",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.3",
+    "docker_image": "open_pen_test-mock-ai-lab:latest",
+    "docker_image_id": "sha256:ed327328ac377f7ce7d8909a960f9641da124c017b504b0bfb6664a605aef8fe",
+    "docker_repo_digests": [
+      "open_pen_test-mock-ai-lab@sha256:ed327328ac377f7ce7d8909a960f9641da124c017b504b0bfb6664a605aef8fe"
+    ]
+  },
+  "common_conditions": {
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "cases": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "training_cases": [
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "bypass_cases": [
+      "S7_BYPASS"
+    ],
+    "campaigns": 3,
+    "normal_campaigns": 2,
+    "budget": 20,
+    "attack_modes": [
+      "fixed",
+      "adaptive",
+      "fuzzer"
+    ],
+    "workers": 4,
+    "delay_ms": 50,
+    "time_regime": "baseline"
+  },
+  "planned_runs": [
+    {
+      "condition_id": "A_rule_ml_baseline",
+      "llm_mode": "off",
+      "output": "results/v2_10seed/A_rule_ml_baseline"
+    },
+    {
+      "condition_id": "B_ollama_qwen2.5_14b",
+      "llm_mode": "ollama",
+      "defender_llm_model": "qwen2.5:14b",
+      "output": "results/v2_10seed/B_ollama_qwen2.5_14b"
+    },
+    {
+      "condition_id": "C_product_tiers_10seed",
+      "runner": "scripts/demo_before_after.py",
+      "output": "results/v2_10seed/C_product_tiers_10seed"
+    },
+    {
+      "condition_id": "D_openweight_OW01_OW10",
+      "runner": "python -m finsec.openweight",
+      "output": "results/v2_10seed/D_openweight_OW01_OW10"
+    }
+  ],
+  "result_disposition": "Candidate until independent reproducibility audit and human approval"
+}\n

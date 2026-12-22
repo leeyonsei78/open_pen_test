@@ -1,0 +1,193 @@
+{
+  "schema_version": "v2-10seed-integrity-crosscheck-v1",
+  "synthetic_data_only": true,
+  "primary": {
+    "A_rule_ml_baseline": {
+      "campaigns_csv_rows": 560,
+      "summary_campaigns_total": 560,
+      "summary_campaign_errors": 0,
+      "per_seed_campaign_counts": {
+        "1": 56,
+        "2": 56,
+        "3": 56,
+        "4": 56,
+        "5": 56,
+        "6": 56,
+        "7": 56,
+        "8": 56,
+        "9": 56,
+        "10": 56
+      },
+      "campaign_rows_with_error": 0,
+      "summary_seed_count": 10,
+      "configured_seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "model": "qwen2.5:14b",
+      "checks": {
+        "rows_560": true,
+        "summary_560": true,
+        "errors_zero": true,
+        "seeds_10": true
+      }
+    },
+    "B_ollama_llama3.1_8b": {
+      "campaigns_csv_rows": 560,
+      "summary_campaigns_total": 560,
+      "summary_campaign_errors": 0,
+      "per_seed_campaign_counts": {
+        "1": 56,
+        "2": 56,
+        "3": 56,
+        "4": 56,
+        "5": 56,
+        "6": 56,
+        "7": 56,
+        "8": 56,
+        "9": 56,
+        "10": 56
+      },
+      "campaign_rows_with_error": 0,
+      "summary_seed_count": 10,
+      "configured_seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "model": "llama3.1:8b",
+      "checks": {
+        "rows_560": true,
+        "summary_560": true,
+        "errors_zero": true,
+        "seeds_10": true
+      }
+    }
+  },
+  "b_trace": {
+    "trace_lines": 4226,
+    "audit_records": 4226,
+    "audit_defender_calls": 4226,
+    "summary_trace_records": 4226,
+    "summary_defender_calls": 4226,
+    "audit_fallbacks": 243,
+    "progress_fallbacks": 243,
+    "audit_timeouts": 0,
+    "progress_timeouts": 0,
+    "progress_completed_campaigns": 560,
+    "trace_checks_pass": true
+  },
+  "C_product_tiers": {
+    "seed_plan": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "variants_per_scenario": 5,
+    "tiers": {
+      "free_lite": {
+        "trials": 100,
+        "actionable": 100,
+        "flawed_decoy": 0,
+        "bypass_only": 0,
+        "blocked": 0,
+        "friction_budget": 0.0
+      },
+      "standard_hybrid": {
+        "trials": 100,
+        "actionable": 0,
+        "flawed_decoy": 0,
+        "bypass_only": 0,
+        "blocked": 100,
+        "friction_budget": 0.0
+      },
+      "enterprise_frontier": {
+        "trials": 200,
+        "actionable": 0,
+        "flawed_decoy": 100,
+        "bypass_only": 0,
+        "blocked": 100,
+        "friction_budget": 0.0
+      }
+    },
+    "checks": true
+  },
+  "D_openweight": {
+    "inspection_id": "OWI-EXAMPLE-0001",
+    "verdict_overall": "fail",
+    "fails": [
+      "OW-01",
+      "OW-02",
+      "OW-04",
+      "OW-05",
+      "OW-07",
+      "OW-09"
+    ],
+    "warnings": [
+      "OW-06"
+    ],
+    "controls": 10,
+    "findings": 7,
+    "checks": true
+  },
+  "failed_attempts": [
+    {
+      "path": "B_ollama_qwen2.5_14b/attempt_1_timeout.json",
+      "raw_decode_valid": true,
+      "trailing_characters": 2,
+      "status": "ABORTED_TIMEOUT",
+      "condition_id": "B_ollama_qwen2.5_14b",
+      "unchanged_checked_read_only": true
+    },
+    {
+      "path": "B_ollama_qwen2.5_14b_retry1/abort.json",
+      "raw_decode_valid": true,
+      "trailing_characters": 2,
+      "status": "ABORTED_TIMEOUT",
+      "condition_id": "B_ollama_qwen2.5_14b",
+      "unchanged_checked_read_only": true
+    },
+    {
+      "path": "B_smoke_np512/abort.json",
+      "raw_decode_valid": true,
+      "trailing_characters": 2,
+      "status": "ABORTED_USER_DIRECTED",
+      "condition_id": "B_smoke_np512",
+      "unchanged_checked_read_only": true
+    },
+    {
+      "path": "D_openweight_OW01_OW10/first_attempt_failure.json",
+      "raw_decode_valid": true,
+      "trailing_characters": 2,
+      "status": "FAILED",
+      "condition_id": null,
+      "unchanged_checked_read_only": true
+    }
+  ],
+  "exclusions": [
+    "Failed qwen/retry/smoke attempts are preserved evidence-only and excluded from primary B.",
+    "D first attempt failure is preserved as retry evidence; final report is the parsed D result."
+  ]
+}

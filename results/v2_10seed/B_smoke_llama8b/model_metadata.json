@@ -1,0 +1,9 @@
+{
+  "recorded_utc": "2026-12-21T08:18:55.944844+00:00",
+  "ollama_tags_url": "http://127.0.0.1:11434/api/tags",
+  "name": "llama3.1:8b",
+  "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+  "size": 4920753328,
+  "modified_at": "2026-11-18T08:08:00.9848327+09:00",
+  "digest_prefix_check": true
+}\n

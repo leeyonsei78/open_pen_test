@@ -1,0 +1,6 @@
+{
+  "status": "FAILED",
+  "command": "=C:\\work\\open_pen_test\\src; python -m finsec.openweight --spec examples/open_weight/spec.example.json --output results/v2_10seed/D_openweight_OW01_OW10",
+  "error": "UnicodeEncodeError: cp949 cannot encode U+2014 during CLI rendering; report.json and report.md were written before stdout failure",
+  "recorded_utc": "2026-12-21T04:15:18.789326+00:00"
+}\n

@@ -1,0 +1,145 @@
+{
+  "schema_version": "v2-10seed-final-manifest-v2",
+  "study_id": "open_pen_test-v2-10seed",
+  "branch": "exp/multi-agent-protocol-v2",
+  "git_commit": "c0034f9a3d584d52145d2639717502b37bad19a6",
+  "git_commit_time": "2026-12-21T16:12:06+09:00",
+  "created_utc": "2026-12-21T04:03:15.595767+00:00",
+  "finished_utc": "2026-12-22T05:08:47.491247+00:00",
+  "status": "RECORDED_CANDIDATE",
+  "synthetic_data_only": true,
+  "protocol": {
+    "path": "docs/experiment-protocol-v1.md",
+    "sha256": "bf3574d87a88093b95da52d4996ddf1d5610858bbabd03a0c155c3075aee1e4f",
+    "status": "Phase 0 draft; not externally frozen"
+  },
+  "authorization": "Explicit user request in this session; no external approval index supplied",
+  "authorization_scope": "Synthetic loopback mock-lab only; no real financial systems, credentials, private data, or external targets",
+  "common_conditions": {
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "cases": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "training_cases": [
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "bypass_cases": [
+      "S7_BYPASS"
+    ],
+    "campaigns": 3,
+    "normal_campaigns": 2,
+    "budget": 20,
+    "attack_modes": [
+      "fixed",
+      "adaptive",
+      "fuzzer"
+    ],
+    "workers": 4,
+    "delay_ms": 50,
+    "time_regime": "baseline"
+  },
+  "run_records": "results/v2_10seed/run_records.json",
+  "primary_runs": {
+    "A": "results/v2_10seed/A_rule_ml_baseline",
+    "B": "results/v2_10seed/B_ollama_llama3.1_8b"
+  },
+  "B_deviation": {
+    "planned_model": "qwen2.5:14b",
+    "actual_model": "llama3.1:8b",
+    "reason": "smoke-tested local model deviation",
+    "primary_included": true
+  },
+  "evidence_only_attempts": [
+    {
+      "run_id": "B_qwen_attempt_1",
+      "status": "ABORTED",
+      "evidence_only": true,
+      "output_ref": "results/v2_10seed/B_ollama_qwen2.5_14b/attempt_1_timeout.json",
+      "parse_note": "one JSON object plus 2 trailing characters; raw_decode used; not repaired",
+      "included_in_primary": false
+    },
+    {
+      "run_id": "B_qwen_retry1",
+      "status": "ABORTED",
+      "evidence_only": true,
+      "output_ref": "results/v2_10seed/B_ollama_qwen2.5_14b_retry1/abort.json",
+      "parse_note": "one JSON object plus 2 trailing characters; raw_decode used; not repaired",
+      "included_in_primary": false
+    },
+    {
+      "run_id": "B_smoke_np512",
+      "status": "ABORTED",
+      "evidence_only": true,
+      "output_ref": "results/v2_10seed/B_smoke_np512/abort.json",
+      "parse_note": "one JSON object plus 2 trailing characters; raw_decode used; not repaired",
+      "included_in_primary": false
+    },
+    {
+      "run_id": "D_first_attempt",
+      "status": "FAILED",
+      "evidence_only": true,
+      "output_ref": "results/v2_10seed/D_openweight_OW01_OW10/first_attempt_failure.json",
+      "parse_note": "preserved first attempt; final D report used after UTF-8 rerun",
+      "included_in_primary": false
+    }
+  ],
+  "outputs": {
+    "condition_summary": "results/v2_10seed/condition_summary_10seed.json",
+    "condition_summary_csv": "results/v2_10seed/condition_summary_10seed.csv",
+    "matrix_manifest": "results/v2_10seed/matrix_manifest.json",
+    "paired_statistics": "results/v2_10seed/paired_statistics.json",
+    "paired_statistics_md": "results/v2_10seed/paired_statistics.md",
+    "attacker_fallback_statistics": "results/v2_10seed/attacker_fallback_statistics.json",
+    "integrity_crosscheck": "results/v2_10seed/integrity_crosscheck_10seed.json",
+    "paper_evidence": "docs/PAPER_EVIDENCE_10SEED.md"
+  },
+  "raw_output_policy": {
+    "preserve_locally": true,
+    "stage_raw_outputs": false,
+    "failed_attempts_preserved": true
+  },
+  "audit_gate": {
+    "independent_external_session_supplied": false,
+    "status": "HOLD for formal reproducibility approval",
+    "notes": [
+      "No external approval index supplied.",
+      "Protocol remained Phase 0 draft at execution time.",
+      "Raw outputs are preserved and will be hash-sealed; final claims remain candidate."
+    ]
+  },
+  "limitations": [
+    "B fallback rate is 243/4226=5.75%; timeout count is 0.",
+    "Attacker and defender fallback counters are separate; aggregate equality 243 is coincidental and seed equality is 0/10.",
+    "D is a synthetic canary inspection, not production certification.",
+    "LLM model/server/hardware changes may affect exact reproduction."
+  ],
+  "hash_sealing": {
+    "algorithm": "SHA-256",
+    "text_mode": "raw filesystem bytes; no newline normalization",
+    "sums_file": "results/v2_10seed/SHA256SUMS.txt",
+    "machine_manifest": "results/v2_10seed/artifact_hashes.json",
+    "excluded_from_hash_set": [
+      "results/v2_10seed/finishing_progress.log",
+      "results/v2_10seed/SHA256SUMS.txt",
+      "results/v2_10seed/artifact_hashes.json"
+    ],
+    "verification_required": true
+  }
+}

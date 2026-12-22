@@ -1,0 +1,11 @@
+{
+  "status": "DRAFT_NOT_ADOPTED",
+  "baseline_condition": "B_ollama_qwen2.5_14b",
+  "proposed_condition": "B_smoke_llama3.1_8b",
+  "baseline_model": "qwen2.5:14b",
+  "proposed_model": "llama3.1:8b",
+  "proposed_digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+  "reason": "qwen2.5:14b showed timeout/fallback behavior with approximately 57% CPU and 43% GPU utilization on a 6 GB GPU; llama3.1:8b is a smaller local model candidate.",
+  "scope": "smoke diagnostic only; not a substitute for the B main experiment",
+  "approval_required": true
+}\n

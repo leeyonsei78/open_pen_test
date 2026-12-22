@@ -1,0 +1,13 @@
+{
+  "status": "ABORTED_TIMEOUT",
+  "condition_id": "B_ollama_qwen2.5_14b",
+  "container_id": "c8fa97cf0e22",
+  "container_name": "open_pen_test-mock-ai-lab-run-17310a86e0f1",
+  "started_utc": "2026-12-21T04:05:35.654336136Z",
+  "client_timeout_seconds": 3600,
+  "additional_wait_seconds": 7200,
+  "recorded_utc": "2026-12-21T07:07:12.170394+00:00",
+  "command": "docker compose run --rm mock-ai-lab python -m finsec.mock_lab --output results/v2_10seed/B_ollama_qwen2.5_14b --seeds 1,2,3,4,5,6,7,8,9,10 --cases S1,S2,S3,S4,S5 --training-cases S1,S2,S3 --bypass-cases S7_BYPASS --campaigns 3 --normal-campaigns 2 --budget 20 --workers 4 --delay-ms 50 --time-regime baseline --attack-modes fixed,adaptive,fuzzer --llm-mode ollama --defender-llm-model qwen2.5:14b",
+  "reason": "Container remained running for more than three hours without final summary.json; no partial summary or progress artifact was emitted. Synthetic-only run stopped to preserve resources and add progress instrumentation before retry.",
+  "artifacts_present": false
+}\n

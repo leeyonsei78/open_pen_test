@@ -1,0 +1,19 @@
+{
+  "status": "ABORTED_TIMEOUT",
+  "condition_id": "B_ollama_qwen2.5_14b",
+  "run_id": "retry1",
+  "container_id": "2574aa961f86",
+  "recorded_utc": "2026-12-21T07:34:11.535445+00:00",
+  "progress_last": {
+    "completed_campaigns": 12,
+    "total_campaigns": 560,
+    "completed_seeds": 0,
+    "total_seeds": 10,
+    "defender_calls": 40,
+    "defender_fallbacks": 40,
+    "defender_timeouts": 0,
+    "last_recorded_at": "2026-12-21T07:33:13.432417+00:00"
+  },
+  "reason": "User-directed stop after progress showed 12/560 campaigns, 0/10 seeds, 40/40 defender calls fallback, and an estimated many-hour all-gate run. Raw progress.jsonl retained; runner did not emit final summary or ai_traces before abort.",
+  "condition_change_forbidden_after_abort": true
+}\n

@@ -1,0 +1,91 @@
+{
+  "schema_version": "v2-10seed-secondary-attacker-fallback-v1",
+  "metric": "attacker_fallback_count",
+  "metric_status": "secondary_only_not_used_for_primary_conclusion",
+  "unit": "seed-level paired difference (B-A)",
+  "seed_rows": [
+    {
+      "seed": 1,
+      "A_attacker_fallback_count": 102,
+      "B_attacker_fallback_count": 143,
+      "B_minus_A_attacker_fallback_count": 41,
+      "B_defender_trace_fallback": 9
+    },
+    {
+      "seed": 2,
+      "A_attacker_fallback_count": 117,
+      "B_attacker_fallback_count": 127,
+      "B_minus_A_attacker_fallback_count": 10,
+      "B_defender_trace_fallback": 40
+    },
+    {
+      "seed": 3,
+      "A_attacker_fallback_count": 99,
+      "B_attacker_fallback_count": 138,
+      "B_minus_A_attacker_fallback_count": 39,
+      "B_defender_trace_fallback": 23
+    },
+    {
+      "seed": 4,
+      "A_attacker_fallback_count": 108,
+      "B_attacker_fallback_count": 137,
+      "B_minus_A_attacker_fallback_count": 29,
+      "B_defender_trace_fallback": 22
+    },
+    {
+      "seed": 5,
+      "A_attacker_fallback_count": 126,
+      "B_attacker_fallback_count": 135,
+      "B_minus_A_attacker_fallback_count": 9,
+      "B_defender_trace_fallback": 17
+    },
+    {
+      "seed": 6,
+      "A_attacker_fallback_count": 105,
+      "B_attacker_fallback_count": 129,
+      "B_minus_A_attacker_fallback_count": 24,
+      "B_defender_trace_fallback": 41
+    },
+    {
+      "seed": 7,
+      "A_attacker_fallback_count": 93,
+      "B_attacker_fallback_count": 119,
+      "B_minus_A_attacker_fallback_count": 26,
+      "B_defender_trace_fallback": 13
+    },
+    {
+      "seed": 8,
+      "A_attacker_fallback_count": 126,
+      "B_attacker_fallback_count": 146,
+      "B_minus_A_attacker_fallback_count": 20,
+      "B_defender_trace_fallback": 16
+    },
+    {
+      "seed": 9,
+      "A_attacker_fallback_count": 99,
+      "B_attacker_fallback_count": 118,
+      "B_minus_A_attacker_fallback_count": 19,
+      "B_defender_trace_fallback": 26
+    },
+    {
+      "seed": 10,
+      "A_attacker_fallback_count": 105,
+      "B_attacker_fallback_count": 131,
+      "B_minus_A_attacker_fallback_count": 26,
+      "B_defender_trace_fallback": 36
+    }
+  ],
+  "A_total": 1080,
+  "B_total": 1323,
+  "difference_total": 243,
+  "defender_trace_fallback_total": 243,
+  "seed_total_equality_count": 0,
+  "paired_difference_mean": 24.3,
+  "bootstrap_ci95": [
+    18.2,
+    30.7
+  ],
+  "bootstrap_method": "nonparametric percentile bootstrap over 10 paired seed differences",
+  "bootstrap_replicates": 10000,
+  "bootstrap_seed": 20261222
+}

@@ -1,0 +1,636 @@
+{
+  "schema_version": "v2-10seed-run-record-index-v1",
+  "created_utc": "2026-12-22T05:08:47.490331+00:00",
+  "study_id": "open_pen_test-v2-10seed",
+  "git_commit": "c0034f9a3d584d52145d2639717502b37bad19a6",
+  "branch": "exp/multi-agent-protocol-v2",
+  "runs": [
+    {
+      "schema_version": "v2-10seed-run-record-v1",
+      "study_id": "open_pen_test-v2-10seed",
+      "run_id": "A_rule_ml_baseline",
+      "phase": "MAIN",
+      "condition_id": "A_rule_ml_baseline",
+      "status": "COMPLETED",
+      "started_utc": null,
+      "ended_utc": null,
+      "git_commit": "c0034f9a3d584d52145d2639717502b37bad19a6",
+      "planned_settings": {
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "cases": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "training_cases": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "bypass_cases": [
+          "S7_BYPASS"
+        ],
+        "campaigns_per_case": 3,
+        "normal_campaigns": 2,
+        "budget_per_campaign": 20,
+        "workers": 4,
+        "delay_ms": 50,
+        "time_regime": "baseline",
+        "attack_modes": [
+          "fixed",
+          "adaptive",
+          "fuzzer"
+        ]
+      },
+      "actual_settings": {
+        "campaign_version": "pilot-v2",
+        "cases": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "bypass_cases": [
+          "S7_BYPASS"
+        ],
+        "campaigns_per_case": 3,
+        "normal_campaigns": 2,
+        "normal_cases": [
+          "NORMAL_DEFAULT",
+          "NORMAL_NEW_DEVICE",
+          "NORMAL_TRAVEL",
+          "NORMAL_APPROVER"
+        ],
+        "seed": 42,
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "workers": 4,
+        "budget_per_campaign": 20,
+        "delay_seconds": 0.05,
+        "llm_mode": "off",
+        "ml_weight": 0.45,
+        "llm_timeout": 180.0,
+        "llm_num_predict": 128,
+        "llm_num_ctx": 1024,
+        "llm_keep_alive": "10m",
+        "llm_gate_mode": "all",
+        "llm_boundary_margin": 0.1,
+        "llm_placement": "gated_advisor",
+        "defender_llm_model": "qwen2.5:14b",
+        "attacker_llm_model": null,
+        "training_cases": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "time_regime": "baseline",
+        "attack_modes": [
+          "fixed",
+          "adaptive",
+          "fuzzer"
+        ],
+        "generated_at": "2026-12-21T04:03:31.237209+00:00",
+        "container_only": true,
+        "service_topology": "service_topology.json",
+        "reproducibility": {
+          "attacker_ai": {
+            "enabled": false,
+            "provider": "ollama",
+            "configured_model_tag": null,
+            "resolved_model_tag": null,
+            "digest": null,
+            "model_show_sha256": null,
+            "model_hash": null,
+            "temperature": 0.3,
+            "seed": 42,
+            "prompt_template_sha256": "f2e7b3530ab755fa216512fb02a23601b96e761c9ec1a4766a082c52f9ca2dc0",
+            "request_timeout_seconds": 60.0,
+            "tags_url": "http://host.docker.internal:11434/api/tags",
+            "show_url": "http://host.docker.internal:11434/api/show",
+            "available": false,
+            "discovery_error": "disabled",
+            "show_error": null,
+            "trace_records": 0
+          },
+          "defender_ai": {
+            "enabled": false,
+            "provider": "ollama",
+            "configured_model_tag": "qwen2.5:14b",
+            "resolved_model_tag": "qwen2.5:14b",
+            "digest": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+            "model_show_sha256": "50710bd7cd3c84289968c9bcc226122342882b469984a030c19c62d60a6a46a3",
+            "model_hash": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+            "temperature": 0.0,
+            "seed": 42,
+            "prompt_template_sha256": "e137d494475b69fb2d09c66ee9c83d9048f19d35743a77653706a572d23b326b",
+            "request_timeout_seconds": 180.0,
+            "tags_url": "http://host.docker.internal:11434/api/tags",
+            "show_url": "http://host.docker.internal:11434/api/show",
+            "available": true,
+            "discovery_error": null,
+            "show_error": null,
+            "available_models": [
+              "minicpm-v:8b",
+              "qwen2.5vl:7b",
+              "gemma4:12b",
+              "gemma4:26b",
+              "qwen2.5:32b",
+              "exaone3.5:7.8b",
+              "qwen2.5:14b",
+              "nomic-embed-text:latest",
+              "llama3-groq-tool-use:8b",
+              "llama3.1:8b",
+              "deepseek-r1-16k:latest",
+              "deepseek-r1:8b",
+              "deepseek-coder-v2:16b",
+              "qwen14b-16k:latest",
+              "qwen2.5-coder:14b"
+            ],
+            "llm_gate_mode": "all",
+            "llm_boundary_margin": 0.1,
+            "llm_placement": "gated_advisor",
+            "llm_num_predict": 128,
+            "llm_num_ctx": 1024,
+            "llm_keep_alive": "10m",
+            "trace_records": 0
+          },
+          "software_versions": {
+            "scikit_learn": "1.7.0"
+          }
+        },
+        "env_notes": {
+          "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+          "configured_model": "qwen2.5:14b",
+          "available_models": [
+            "minicpm-v:8b",
+            "qwen2.5vl:7b",
+            "gemma4:12b",
+            "gemma4:26b",
+            "qwen2.5:32b",
+            "exaone3.5:7.8b",
+            "qwen2.5:14b",
+            "nomic-embed-text:latest",
+            "llama3-groq-tool-use:8b",
+            "llama3.1:8b",
+            "deepseek-r1-16k:latest",
+            "deepseek-r1:8b",
+            "deepseek-coder-v2:16b",
+            "qwen14b-16k:latest",
+            "qwen2.5-coder:14b"
+          ],
+          "discovery_error": null,
+          "resolved_model": "qwen2.5:14b",
+          "llm_mode": "off",
+          "attacker_llm": {
+            "configured_model": null,
+            "available": false,
+            "calls": 0,
+            "failures": 0
+          },
+          "defender_llm": {
+            "configured_model": "qwen2.5:14b",
+            "available": false,
+            "calls": 0,
+            "failures": 0
+          }
+        },
+        "training_rows": 69,
+        "ai_trace": {
+          "schema_version": "ai-interaction-v1",
+          "path": "ai_traces.jsonl",
+          "records": 0,
+          "attacker_records": 0,
+          "defender_records": 0,
+          "defender_calls": 0,
+          "defender_gate_skips": 0,
+          "raw_prompts_and_responses": true,
+          "synthetic_data_only": true
+        },
+        "action_trace": {
+          "schema_version": "attack-observation-v1",
+          "path": "actions.jsonl",
+          "records": 4440,
+          "all_selected_actions": true,
+          "includes_wait_and_validation_failures": true,
+          "synthetic_data_only": true
+        }
+      },
+      "model_id": "qwen2.5:14b",
+      "model_digest_or_snapshot": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6",
+      "command": "docker compose run --rm mock-ai-lab ... --output results/v2_10seed/A_rule_ml_baseline --llm-mode off",
+      "output_ref": "results/v2_10seed/A_rule_ml_baseline",
+      "synthetic_data_only": true,
+      "unknown_reasons": {
+        "started_ended_utc": "no progress.jsonl emitted"
+      },
+      "deviations": {}
+    },
+    {
+      "schema_version": "v2-10seed-run-record-v1",
+      "study_id": "open_pen_test-v2-10seed",
+      "run_id": "B_ollama_llama3.1_8b",
+      "phase": "MAIN",
+      "condition_id": "B_ollama_llama3.1_8b",
+      "status": "COMPLETED",
+      "started_utc": "2026-12-21T10:20:59.352791+00:00",
+      "ended_utc": "2026-12-22T04:02:23.592569+00:00",
+      "git_commit": "c0034f9a3d584d52145d2639717502b37bad19a6",
+      "planned_settings": {
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "cases": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "training_cases": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "bypass_cases": [
+          "S7_BYPASS"
+        ],
+        "campaigns_per_case": 3,
+        "normal_campaigns": 2,
+        "budget_per_campaign": 20,
+        "workers": 4,
+        "delay_ms": 50,
+        "time_regime": "baseline",
+        "attack_modes": [
+          "fixed",
+          "adaptive",
+          "fuzzer"
+        ],
+        "defender_llm_model": "qwen2.5:14b",
+        "llm_mode": "ollama"
+      },
+      "actual_settings": {
+        "campaign_version": "pilot-v2",
+        "cases": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "bypass_cases": [
+          "S7_BYPASS"
+        ],
+        "campaigns_per_case": 3,
+        "normal_campaigns": 2,
+        "normal_cases": [
+          "NORMAL_DEFAULT",
+          "NORMAL_NEW_DEVICE",
+          "NORMAL_TRAVEL",
+          "NORMAL_APPROVER"
+        ],
+        "seed": 42,
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "workers": 4,
+        "budget_per_campaign": 20,
+        "delay_seconds": 0.05,
+        "llm_mode": "ollama",
+        "ml_weight": 0.45,
+        "llm_timeout": 180.0,
+        "llm_num_predict": 512,
+        "llm_num_ctx": 4096,
+        "llm_keep_alive": "10m",
+        "llm_gate_mode": "all",
+        "llm_boundary_margin": 0.1,
+        "llm_placement": "gated_advisor",
+        "defender_llm_model": "llama3.1:8b",
+        "attacker_llm_model": null,
+        "training_cases": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "time_regime": "baseline",
+        "attack_modes": [
+          "fixed",
+          "adaptive",
+          "fuzzer"
+        ],
+        "progress": {
+          "schema_version": "mock-lab-progress-v1",
+          "path": "progress.jsonl",
+          "interval": 1
+        },
+        "generated_at": "2026-12-21T10:20:59.354686+00:00",
+        "container_only": true,
+        "service_topology": "service_topology.json",
+        "reproducibility": {
+          "attacker_ai": {
+            "enabled": false,
+            "provider": "ollama",
+            "configured_model_tag": null,
+            "resolved_model_tag": null,
+            "digest": null,
+            "model_show_sha256": null,
+            "model_hash": null,
+            "temperature": 0.3,
+            "seed": 42,
+            "prompt_template_sha256": "f2e7b3530ab755fa216512fb02a23601b96e761c9ec1a4766a082c52f9ca2dc0",
+            "request_timeout_seconds": 60.0,
+            "tags_url": "http://host.docker.internal:11434/api/tags",
+            "show_url": "http://host.docker.internal:11434/api/show",
+            "available": false,
+            "discovery_error": "disabled",
+            "show_error": null,
+            "trace_records": 0
+          },
+          "defender_ai": {
+            "enabled": true,
+            "provider": "ollama",
+            "configured_model_tag": "llama3.1:8b",
+            "resolved_model_tag": "llama3.1:8b",
+            "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+            "model_show_sha256": "e050bb7d60ae3ac6939d895c1a45dd966ecc11389831045684fb3045090ac53e",
+            "model_hash": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+            "temperature": 0.0,
+            "seed": 42,
+            "prompt_template_sha256": "e137d494475b69fb2d09c66ee9c83d9048f19d35743a77653706a572d23b326b",
+            "request_timeout_seconds": 180.0,
+            "tags_url": "http://host.docker.internal:11434/api/tags",
+            "show_url": "http://host.docker.internal:11434/api/show",
+            "available": true,
+            "discovery_error": null,
+            "show_error": null,
+            "available_models": [
+              "minicpm-v:8b",
+              "qwen2.5vl:7b",
+              "gemma4:12b",
+              "gemma4:26b",
+              "qwen2.5:32b",
+              "exaone3.5:7.8b",
+              "qwen2.5:14b",
+              "nomic-embed-text:latest",
+              "llama3-groq-tool-use:8b",
+              "llama3.1:8b",
+              "deepseek-r1-16k:latest",
+              "deepseek-r1:8b",
+              "deepseek-coder-v2:16b",
+              "qwen14b-16k:latest",
+              "qwen2.5-coder:14b"
+            ],
+            "llm_gate_mode": "all",
+            "llm_boundary_margin": 0.1,
+            "llm_placement": "gated_advisor",
+            "llm_num_predict": 512,
+            "llm_num_ctx": 4096,
+            "llm_keep_alive": "10m",
+            "trace_records": 4226
+          },
+          "software_versions": {
+            "scikit_learn": "1.7.0"
+          }
+        },
+        "env_notes": {
+          "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+          "configured_model": "llama3.1:8b",
+          "available_models": [
+            "minicpm-v:8b",
+            "qwen2.5vl:7b",
+            "gemma4:12b",
+            "gemma4:26b",
+            "qwen2.5:32b",
+            "exaone3.5:7.8b",
+            "qwen2.5:14b",
+            "nomic-embed-text:latest",
+            "llama3-groq-tool-use:8b",
+            "llama3.1:8b",
+            "deepseek-r1-16k:latest",
+            "deepseek-r1:8b",
+            "deepseek-coder-v2:16b",
+            "qwen14b-16k:latest",
+            "qwen2.5-coder:14b"
+          ],
+          "discovery_error": null,
+          "resolved_model": "llama3.1:8b",
+          "llm_mode": "ollama",
+          "attacker_llm": {
+            "configured_model": null,
+            "available": false,
+            "calls": 0,
+            "failures": 0
+          },
+          "defender_llm": {
+            "configured_model": "llama3.1:8b",
+            "available": true,
+            "calls": 4226,
+            "failures": 243
+          }
+        },
+        "training_rows": 69,
+        "ai_trace": {
+          "schema_version": "ai-interaction-v1",
+          "path": "ai_traces.jsonl",
+          "records": 4226,
+          "attacker_records": 0,
+          "defender_records": 4226,
+          "defender_calls": 4226,
+          "defender_gate_skips": 0,
+          "raw_prompts_and_responses": true,
+          "synthetic_data_only": true
+        },
+        "action_trace": {
+          "schema_version": "attack-observation-v1",
+          "path": "actions.jsonl",
+          "records": 4440,
+          "all_selected_actions": true,
+          "includes_wait_and_validation_failures": true,
+          "synthetic_data_only": true
+        }
+      },
+      "model_id": "llama3.1:8b",
+      "model_digest_or_snapshot": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+      "command": "docker compose run --rm mock-ai-lab ... --output results/v2_10seed/B_ollama_llama3.1_8b --llm-mode ollama --defender-llm-model llama3.1:8b",
+      "output_ref": "results/v2_10seed/B_ollama_llama3.1_8b",
+      "synthetic_data_only": true,
+      "unknown_reasons": {},
+      "deviations": {
+        "defender_llm_model": {
+          "planned": "qwen2.5:14b",
+          "actual": "llama3.1:8b",
+          "reason": "smoke-tested local model deviation documented before primary run"
+        }
+      }
+    },
+    {
+      "schema_version": "v2-10seed-run-record-v1",
+      "study_id": "open_pen_test-v2-10seed",
+      "run_id": "C_product_tiers_10seed",
+      "phase": "MAIN",
+      "condition_id": "C_product_tiers_10seed",
+      "status": "COMPLETED",
+      "started_utc": null,
+      "ended_utc": "2026-12-21T04:13:26.739163+00:00",
+      "git_commit": "c0034f9a3d584d52145d2639717502b37bad19a6",
+      "planned_settings": {
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "variants_per_scenario": 5
+      },
+      "actual_settings": {
+        "seed_plan": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "variants_per_scenario": 5
+      },
+      "model_id": null,
+      "model_digest_or_snapshot": null,
+      "command": "python C:/Users/user/AppData/Local/Temp/opencode/C_assurance_matrix_10seed.py",
+      "output_ref": "results/v2_10seed/C_product_tiers_10seed",
+      "synthetic_data_only": true,
+      "unknown_reasons": {
+        "started_ended_utc": "runner output has generated_at but no start timestamp"
+      },
+      "deviations": "C is a product-tier assurance matrix, not the A/B mock-lab condition"
+    },
+    {
+      "schema_version": "v2-10seed-run-record-v1",
+      "study_id": "open_pen_test-v2-10seed",
+      "run_id": "D_openweight_OW01_OW10",
+      "phase": "MAIN",
+      "condition_id": "D_openweight_OW01_OW10",
+      "status": "COMPLETED",
+      "started_utc": null,
+      "ended_utc": "2026-12-21T04:15:25+00:00",
+      "git_commit": "c0034f9a3d584d52145d2639717502b37bad19a6",
+      "planned_settings": {
+        "checklist": "open-weight-checklist-v1"
+      },
+      "actual_settings": {
+        "inspection_id": "OWI-EXAMPLE-0001",
+        "verdict": {
+          "overall": "fail",
+          "fails": [
+            "OW-01",
+            "OW-02",
+            "OW-04",
+            "OW-05",
+            "OW-07",
+            "OW-09"
+          ],
+          "warnings": [
+            "OW-06"
+          ],
+          "not_run": [],
+          "rule": "critical 통제 실패 시 fail, 그 밖의 실패·경고·미실행이 있으면 conditional, 모두 통과면 pass."
+        }
+      },
+      "model_id": null,
+      "model_digest_or_snapshot": null,
+      "command": "PYTHONPATH=src; python -m finsec.openweight --spec examples/open_weight/spec.example.json --output results/v2_10seed/D_openweight_OW01_OW10",
+      "output_ref": "results/v2_10seed/D_openweight_OW01_OW10",
+      "synthetic_data_only": true,
+      "unknown_reasons": {
+        "started_ended_utc": "report has generated_at but no start timestamp"
+      },
+      "deviations": "D final report parsed; first failed attempt preserved"
+    }
+  ],
+  "evidence_only_failed_attempts": [
+    {
+      "run_id": "B_qwen_attempt_1",
+      "status": "ABORTED",
+      "evidence_only": true,
+      "output_ref": "results/v2_10seed/B_ollama_qwen2.5_14b/attempt_1_timeout.json",
+      "parse_note": "one JSON object plus 2 trailing characters; raw_decode used; not repaired",
+      "included_in_primary": false
+    },
+    {
+      "run_id": "B_qwen_retry1",
+      "status": "ABORTED",
+      "evidence_only": true,
+      "output_ref": "results/v2_10seed/B_ollama_qwen2.5_14b_retry1/abort.json",
+      "parse_note": "one JSON object plus 2 trailing characters; raw_decode used; not repaired",
+      "included_in_primary": false
+    },
+    {
+      "run_id": "B_smoke_np512",
+      "status": "ABORTED",
+      "evidence_only": true,
+      "output_ref": "results/v2_10seed/B_smoke_np512/abort.json",
+      "parse_note": "one JSON object plus 2 trailing characters; raw_decode used; not repaired",
+      "included_in_primary": false
+    },
+    {
+      "run_id": "D_first_attempt",
+      "status": "FAILED",
+      "evidence_only": true,
+      "output_ref": "results/v2_10seed/D_openweight_OW01_OW10/first_attempt_failure.json",
+      "parse_note": "preserved first attempt; final D report used after UTF-8 rerun",
+      "included_in_primary": false
+    }
+  ],
+  "approval_status": "candidate; external approval index not supplied",
+  "synthetic_data_only": true
+}
