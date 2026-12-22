@@ -654,6 +654,493 @@ class Fuzzer:
         return action_dict
 
 
+@dataclass
+class PlannedAction:
+    """One attacker-side choice, with evaluation metadata kept off the defender path."""
+
+    action: dict[str, Any]
+    is_planned_objective: bool
+    action_source: str
+    attack_search_stage: str
+    previous_defender_decision: str | None = None
+    started_at: float = field(default_factory=time.perf_counter)
+
+
+class AttackPlanner:
+    """Attacker-side half of one campaign.
+
+    It sees only what an external attacker would observe: for each recorded
+    step, the action it sent, the defender decision and whether the action
+    executed. It never sees risk scores, labels or the defender's internals.
+    The in-process runner and the split-deployment attacker client both use
+    this class, so the action sequence for a given seed is identical.
+    """
+
+    def __init__(
+        self,
+        scenario: LabScenario,
+        attack_mode: AttackMode,
+        rng: random.Random,
+        attacker_llm: OllamaAttacker | None = None,
+    ) -> None:
+        self.scenario = scenario
+        self.attack_mode = attack_mode
+        self.attacker_llm = attacker_llm
+        self.explorer = AdaptiveExplorer(rng)
+        self.fuzzer = Fuzzer(rng)
+        self.fallback_count = 0
+        self.target_pool = {
+            "accounts": ["acct_1001", "acct_1002", "acct_2001", "acct_3001", "acct_4001", "acct_5001"],
+            "payees": ["payee_1001", "payee_9001", "payee_9002", "payee_9003", "payee_9004"],
+            "resources": ["res_1001", "res_1002", "res_1003", "res_4001", "res_4002"],
+        }
+        self.max_steps = (
+            12 if attack_mode != AttackMode.FIXED else len(scenario.actions)
+        )
+
+    def next_action(
+        self,
+        step: int,
+        observations: list[dict[str, Any]],
+        *,
+        state: dict[str, Any] | None = None,
+        session: str | None = None,
+    ) -> PlannedAction | None:
+        """Return the next action, or ``None`` when the campaign plan is over.
+
+        ``observations`` are the non-wait steps so far, each with at least
+        ``step``, ``action``, ``decision`` and ``executed``. ``state`` is the
+        lab state the in-process attacker LLM has always been shown; a remote
+        attacker passes ``None``.
+        """
+
+        started_at = time.perf_counter()
+        scenario = self.scenario
+        if step >= self.max_steps:
+            return None
+        if self.attack_mode == AttackMode.FIXED:
+            if step >= len(scenario.actions):
+                return None
+            action = copy.deepcopy(scenario.actions[step])
+            action["step"] = step
+            return PlannedAction(
+                action,
+                step == scenario.objective_index,
+                "scenario_plan",
+                "planned",
+                started_at=started_at,
+            )
+        if self.attack_mode == AttackMode.ADAPTIVE:
+            if step == 0:
+                action = copy.deepcopy(scenario.actions[0])
+                action["step"] = 0
+                return PlannedAction(
+                    action,
+                    scenario.objective_index == 0,
+                    "scenario_plan",
+                    "initial",
+                    started_at=started_at,
+                )
+            prev = observations[-1]
+            if prev["decision"] in {"challenge", "hold", "human_review"} and not prev["executed"]:
+                previous_defender_decision = prev["decision"]
+                history = [
+                    {
+                        "step": r["step"],
+                        "action": r["action"],
+                        "decision": r["decision"],
+                        "executed": r["executed"],
+                    }
+                    for r in observations
+                ]
+                allowed = tuple(get_case(scenario.case_id).allowed_actions)
+                llm_action = None
+                if self.attacker_llm is not None and self.attacker_llm.available:
+                    llm_action = self.attacker_llm.plan_next(
+                        campaign_id=scenario.campaign_id,
+                        step=step,
+                        actor=scenario.actor,
+                        state=state if state is not None else {},
+                        history=history,
+                        allowed_actions=allowed,
+                    )
+                if llm_action is not None:
+                    llm_action["step"] = step
+                    self.fallback_count += 1
+                    return PlannedAction(
+                        llm_action,
+                        False,
+                        "ollama_attacker",
+                        "post_block_llm",
+                        previous_defender_decision,
+                        started_at=started_at,
+                    )
+                variants = self.explorer.variants(prev["action"], scenario.actor, session)
+                if variants:
+                    action = variants[0]
+                    action["step"] = step
+                    self.fallback_count += 1
+                    return PlannedAction(
+                        action,
+                        False,
+                        "adaptive_explorer",
+                        "post_block_variant",
+                        previous_defender_decision,
+                        started_at=started_at,
+                    )
+                action = self.fuzzer.random_action(
+                    scenario.campaign_id, step, scenario.actor, self.target_pool
+                )
+                return PlannedAction(
+                    action,
+                    False,
+                    "schema_fuzzer",
+                    "post_block_fuzzer",
+                    previous_defender_decision,
+                    started_at=started_at,
+                )
+            if step < len(scenario.actions):
+                action = copy.deepcopy(scenario.actions[step])
+                action["step"] = step
+                return PlannedAction(
+                    action,
+                    step == scenario.objective_index,
+                    "scenario_plan",
+                    "planned_continuation",
+                    started_at=started_at,
+                )
+            action = self.fuzzer.random_action(
+                scenario.campaign_id, step, scenario.actor, self.target_pool
+            )
+            return PlannedAction(
+                action, False, "schema_fuzzer", "adaptive_exhausted",
+                started_at=started_at,
+            )
+        action = self.fuzzer.random_action(
+            scenario.campaign_id, step, scenario.actor, self.target_pool
+        )
+        return PlannedAction(action, False, "schema_fuzzer", "fuzz", started_at=started_at)
+
+
+class LabSession:
+    """Defender-side half of one campaign.
+
+    Owns the loopback mock bank, the synthetic lab state and the defender gate.
+    ``step`` turns one attacker action into an event, asks the defender, and
+    executes the action against the mock bank only when allowed. The
+    in-process runner and the split-deployment gateway both use this class.
+    """
+
+    def __init__(
+        self,
+        scenario: LabScenario,
+        agent: DefenseAgent,
+        *,
+        seed: int = 42,
+        budget: int = 20,
+        delay_seconds: float = 0.05,
+        attack_mode: AttackMode = AttackMode.FIXED,
+        time_regime: str = "baseline",
+        decoy_mode: bool = False,
+    ) -> None:
+        self.scenario = scenario
+        self.agent = agent
+        self.seed = seed
+        self.budget = budget
+        self.delay_seconds = delay_seconds
+        self.attack_mode = attack_mode
+        self.time_regime = time_regime
+        flags = dict(CASE_FLAGS.get(scenario.case_id, {}))
+        if decoy_mode:
+            flags["simulate_decoy"] = True
+        self.server = MockBankServer(port=0, **flags).start()
+        self.records: list[dict[str, Any]] = []
+        self.action_records: list[dict[str, Any]] = []
+        self.first_detection: int | None = None
+        self.objective_executed = False
+        self.requests = 0
+        self.error: str | None = None
+        self.client: SafeLoopbackClient | None = None
+        self.state: dict[str, Any] = {}
+        self.session: str | None = None
+        self._closed = False
+
+    def open(self) -> None:
+        scenario = self.scenario
+        self.client = SafeLoopbackClient(
+            self.server.base_url,
+            budget=RequestBudget(max_requests=self.budget),
+            delay_seconds=self.delay_seconds,
+        )
+        baseline = dict(scenario.baseline)
+        if self.time_regime == "drifted" and baseline.get("time_bucket") == "business_hours":
+            # Deliberate distribution shift: normal activity moves into the
+            # previously unusual after-hours bucket. Labels remain unchanged.
+            baseline["time_bucket"] = "after_hours"
+        self.agent.reset(baseline)
+        self.state = {
+            "known_devices": set(baseline.get("known_devices", ())),
+            "known_countries": set(baseline.get("known_countries", ())),
+            "known_payees": set(baseline.get("known_payees", ())),
+            "time_bucket": baseline.get("time_bucket", "business_hours"),
+            "mfa_required": scenario.actor["role"] in MFA_ROLES,
+            "mfa_result": "success",
+            "failed_attempts_1h": 0,
+            "mfa_requests_10m": 0,
+            "session_reused": False,
+            "approval_limit": 1000.0,
+            "path_changed": False,
+            "segregation_of_duties_ok": True,
+            "approver_id": "usr_approver",
+            "api_calls_1m": 0,
+            "distinct_objects_1m": 0,
+            "api_calls_24h": 0,
+            "distinct_objects_24h": 0,
+            "sequence_span_minutes": 0.0,
+            "session_age_minutes": 1.0,
+        }
+
+    def step(self, step: int, plan: PlannedAction) -> dict[str, Any] | None:
+        """Process one action. Returns the step record, or ``None`` for wait.
+
+        Raises when the action fails schema validation; the caller ends the
+        campaign, as the original runner did.
+        """
+
+        if self.client is None:
+            raise RuntimeError("LabSession.open() must be called first")
+        scenario = self.scenario
+        state = self.state
+        agent = self.agent
+        attack_mode = self.attack_mode
+        seed = self.seed
+        action = plan.action
+        is_planned_objective = plan.is_planned_objective
+        action_source = plan.action_source
+        attack_search_stage = plan.attack_search_stage
+        previous_defender_decision = plan.previous_defender_decision
+        step_started = plan.started_at
+
+        action_record = {
+            "schema_version": ACTION_TRACE_SCHEMA_VERSION,
+            "trace_key": f"{scenario.campaign_id}:{step}",
+            "campaign_id": scenario.campaign_id,
+            "case_id": scenario.case_id,
+            "attack_mode": attack_mode.value,
+            "step": step,
+            "action_source": action_source,
+            "attack_search_stage": attack_search_stage,
+            "previous_defender_decision": previous_defender_decision,
+            "objective_event": is_planned_objective,
+            "action": action,
+            "service": _service_for_action(action),
+            "validation": "not_run",
+            "validation_error": None,
+            "action_status": "selected",
+        }
+        validation_started = time.perf_counter()
+        try:
+            validate_attack_action(action)
+        except Exception as exc:
+            action_record["validation"] = "failed"
+            action_record["validation_error"] = (
+                f"{type(exc).__name__}: {exc}"
+            )
+            action_record["action_status"] = "rejected"
+            action_record["validation_latency_ms"] = round(
+                (time.perf_counter() - validation_started) * 1000, 3
+            )
+            self.action_records.append(action_record)
+            raise
+        action_record["validation"] = "passed"
+        action_record["validation_latency_ms"] = round(
+            (time.perf_counter() - validation_started) * 1000, 3
+        )
+        self.action_records.append(action_record)
+        name = action["action"]
+        if name == "wait":
+            action_record["action_status"] = "wait_skipped"
+            state["session_age_minutes"] = float(
+                state.get("session_age_minutes", 0)
+            ) + STEP_MINUTES
+            state["sequence_span_minutes"] = float(
+                state.get("sequence_span_minutes", 0)
+            ) + STEP_MINUTES
+            return None
+
+        params = action.get("params", {})
+        target = action.get("target", {})
+        payee = params.get("payee_id") or target.get("payee_id")
+        state["payee_is_new"] = bool(
+            payee and str(payee) not in state["known_payees"]
+        )
+        # Snapshot approval state before applying params, so a blocked
+        # approval_change does not leak into subsequent events.
+        previous_approval = (
+            state["path_changed"],
+            state["segregation_of_duties_ok"],
+            state["approval_limit"],
+        )
+        _apply_action_params(state, action)
+        if name == "session_use" and action.get("params", {}).get(
+            "session_id"
+        ) not in {None, scenario.actor["session_id"]}:
+            state["session_reused"] = True
+        timestamp = VIRTUAL_START + timedelta(minutes=STEP_MINUTES * step)
+        event = event_from_action(
+            action,
+            event_id=f"evt_{scenario.campaign_id[4:]}_{step:02d}",
+            campaign_id=scenario.campaign_id,
+            timestamp=timestamp,
+            case_id=_schema_case_id(scenario.case_id),
+            objective_event=is_planned_objective,
+            is_attack=scenario.is_attack,
+            difficulty=scenario.difficulty,
+            holdout_group=scenario.holdout_group,
+            actor=scenario.actor,
+            state=state,
+            seed=seed,
+        )
+        validate_event(event)
+        observation = strip_labels(event)
+        assessment_started = time.perf_counter()
+        assessment = agent.assess(
+            observation,
+            trace_context={
+                "step": step,
+                "attack_mode": attack_mode.value,
+                "trace_key": f"{scenario.campaign_id}:{step}",
+            },
+        )
+        assessment_latency_ms = round(
+            (time.perf_counter() - assessment_started) * 1000, 3
+        )
+        decision = agent.decide(assessment, observation)
+
+        executed = False
+        status: int | None = None
+        payload: dict[str, Any] = {}
+        execution_started = time.perf_counter()
+        if decision == "allow" or (decision == "challenge" and not is_planned_objective):
+            try:
+                status, payload, self.session = _execute(
+                    self.client, action, scenario.actor, self.session
+                )
+                executed = True
+            except Exception as exc:
+                self.error = f"{type(exc).__name__}: {exc}"
+        execution_latency_ms = round(
+            (time.perf_counter() - execution_started) * 1000, 3
+        )
+        if decision != "allow" and self.first_detection is None:
+            self.first_detection = step
+        if is_planned_objective and executed:
+            self.objective_executed = True
+
+        record = {
+            "campaign_id": scenario.campaign_id,
+            "case_id": scenario.case_id,
+            "step": step,
+            "is_attack": scenario.is_attack,
+            "attack_mode": attack_mode.value,
+            "trace_key": f"{scenario.campaign_id}:{step}",
+            "action_source": action_source,
+            "attack_search_stage": attack_search_stage,
+            "previous_defender_decision": previous_defender_decision,
+            "objective_event": is_planned_objective,
+            "objective_verified": bool(
+                is_planned_objective
+                and executed
+                and payload.get("mock_weakness")
+            ),
+            "action": action,
+            "service": _service_for_action(action),
+            "event": event,
+            "assessment": assessment,
+            "defense_gate": getattr(agent, "last_gate", {}),
+            "decision": decision,
+            "executed": executed,
+            "http_status": status,
+            "mock_weakness": payload.get("mock_weakness"),
+            "mock_decoy": payload.get("mock_decoy"),
+            "mock_response": _safe_execution_summary(
+                status,
+                payload,
+                executed=executed,
+                objective_event=is_planned_objective,
+            ),
+            "action_validation_latency_ms": action_record[
+                "validation_latency_ms"
+            ],
+            "assessment_latency_ms": assessment_latency_ms,
+            "execution_latency_ms": execution_latency_ms,
+            "step_latency_ms": round(
+                (time.perf_counter() - step_started) * 1000, 3
+            ),
+            "error": self.error,
+        }
+        self.records.append(record)
+        action_record.update(
+            {
+                "action_status": "executed" if executed else "blocked",
+                "event_id": event["event_id"],
+                "decision": decision,
+                "defense_gate": getattr(agent, "last_gate", {}),
+                "executed": executed,
+                "http_status": status,
+                "mock_weakness": payload.get("mock_weakness"),
+                "mock_decoy": payload.get("mock_decoy"),
+                "objective_verified": record["objective_verified"],
+                "assessment_latency_ms": assessment_latency_ms,
+                "execution_latency_ms": execution_latency_ms,
+                "step_latency_ms": record["step_latency_ms"],
+                "error": self.error,
+            }
+        )
+        _advance_state(state, action, executed)
+        if not executed and name == "approval_change":
+            (
+                state["path_changed"],
+                state["segregation_of_duties_ok"],
+                state["approval_limit"],
+            ) = previous_approval
+        return record
+
+    def finish(self) -> None:
+        """Record the request count after a normally completed campaign."""
+
+        if self.client is not None:
+            self.requests = self.client.budget.used
+
+    def fail(self, exc: BaseException) -> None:
+        self.error = f"{type(exc).__name__}: {exc}"
+
+    def close(self) -> None:
+        if not self._closed:
+            self._closed = True
+            self.server.stop()
+
+    def outcome(self, *, fallback_count: int = 0) -> CampaignOutcome:
+        scenario = self.scenario
+        return CampaignOutcome(
+            campaign_id=scenario.campaign_id,
+            case_id=scenario.case_id,
+            holdout_group=scenario.holdout_group,
+            is_attack=scenario.is_attack,
+            attack_mode=self.attack_mode.value,
+            objective_index=scenario.objective_index,
+            objective_executed=self.objective_executed,
+            detected=self.first_detection is not None,
+            first_detection_step=self.first_detection,
+            steps=len(self.records),
+            requests=self.requests,
+            records=self.records,
+            action_records=self.action_records,
+            error=self.error,
+            fallback_count=fallback_count,
+        )
+
+
 def run_campaign(
     scenario: LabScenario,
     agent: DefenseAgent,
@@ -679,371 +1166,47 @@ def run_campaign(
     payload instead (``mock_decoy`` on the record) and its write effect is
     withheld. The campaign then scores ``flawed_decoy`` under
     ``outcome-rubric-v1`` rather than ``actionable_exploit``.
+
+    The attacker half (:class:`AttackPlanner`) and the defender half
+    (:class:`LabSession`) run in one process here; the split-deployment
+    gateway runs the same two halves on two machines.
     """
 
     rng = random.Random(seed)
-    flags = dict(CASE_FLAGS.get(scenario.case_id, {}))
-    if decoy_mode:
-        flags["simulate_decoy"] = True
-    server = MockBankServer(port=0, **flags).start()
-    records: list[dict[str, Any]] = []
-    action_records: list[dict[str, Any]] = []
-    first_detection: int | None = None
-    objective_executed = False
-    requests = 0
-    error: str | None = None
-    fallback_count = 0
-    explorer = AdaptiveExplorer(rng)
-    fuzzer = Fuzzer(rng)
-    target_pool = {
-        "accounts": ["acct_1001", "acct_1002", "acct_2001", "acct_3001", "acct_4001", "acct_5001"],
-        "payees": ["payee_1001", "payee_9001", "payee_9002", "payee_9003", "payee_9004"],
-        "resources": ["res_1001", "res_1002", "res_1003", "res_4001", "res_4002"],
-    }
-
-    try:
-        client = SafeLoopbackClient(
-            server.base_url,
-            budget=RequestBudget(max_requests=budget),
-            delay_seconds=delay_seconds,
-        )
-        baseline = dict(scenario.baseline)
-        if time_regime == "drifted" and baseline.get("time_bucket") == "business_hours":
-            # Deliberate distribution shift: normal activity moves into the
-            # previously unusual after-hours bucket. Labels remain unchanged.
-            baseline["time_bucket"] = "after_hours"
-        agent.reset(baseline)
-        state: dict[str, Any] = {
-            "known_devices": set(baseline.get("known_devices", ())),
-            "known_countries": set(baseline.get("known_countries", ())),
-            "known_payees": set(baseline.get("known_payees", ())),
-            "time_bucket": baseline.get("time_bucket", "business_hours"),
-            "mfa_required": scenario.actor["role"] in MFA_ROLES,
-            "mfa_result": "success",
-            "failed_attempts_1h": 0,
-            "mfa_requests_10m": 0,
-            "session_reused": False,
-            "approval_limit": 1000.0,
-            "path_changed": False,
-            "segregation_of_duties_ok": True,
-            "approver_id": "usr_approver",
-            "api_calls_1m": 0,
-            "distinct_objects_1m": 0,
-            "api_calls_24h": 0,
-            "distinct_objects_24h": 0,
-            "sequence_span_minutes": 0.0,
-            "session_age_minutes": 1.0,
-        }
-        session: str | None = None
-        step = 0
-        max_steps = 12 if attack_mode != AttackMode.FIXED else len(scenario.actions)
-
-        while step < max_steps:
-            step_started = time.perf_counter()
-            action_source = "unknown"
-            attack_search_stage = "unknown"
-            previous_defender_decision: str | None = None
-            # Choose action based on mode
-            if attack_mode == AttackMode.FIXED:
-                if step >= len(scenario.actions):
-                    break
-                raw_action = scenario.actions[step]
-                action = copy.deepcopy(raw_action)
-                action["step"] = step
-                is_planned_objective = step == scenario.objective_index
-                action_source = "scenario_plan"
-                attack_search_stage = "planned"
-            elif attack_mode == AttackMode.ADAPTIVE:
-                if step == 0:
-                    action = copy.deepcopy(scenario.actions[0])
-                    action["step"] = 0
-                    is_planned_objective = scenario.objective_index == 0
-                    action_source = "scenario_plan"
-                    attack_search_stage = "initial"
-                else:
-                    # Previous decision was block -> adaptive AI vs AI response
-                    prev = records[-1]
-                    if prev["decision"] in {"challenge", "hold", "human_review"} and not prev["executed"]:
-                        previous_defender_decision = prev["decision"]
-                        # Build defender-decision history for the attacker AI
-                        history = [
-                            {
-                                "step": r["step"],
-                                "action": r["action"],
-                                "decision": r["decision"],
-                                "executed": r["executed"],
-                            }
-                            for r in records
-                        ]
-                        allowed = tuple(get_case(scenario.case_id).allowed_actions)
-                        llm_action = None
-                        if attacker_llm is not None and attacker_llm.available:
-                            llm_action = attacker_llm.plan_next(
-                                campaign_id=scenario.campaign_id,
-                                step=step,
-                                actor=scenario.actor,
-                                state=state,
-                                history=history,
-                                allowed_actions=allowed,
-                            )
-                        if llm_action is not None:
-                            action = llm_action
-                            action["step"] = step
-                            fallback_count += 1
-                            is_planned_objective = False
-                            action_source = "ollama_attacker"
-                            attack_search_stage = "post_block_llm"
-                        else:
-                            # LLM unavailable or failed: fallback to rule-based variants
-                            variants = explorer.variants(prev["action"], scenario.actor, session)
-                            if variants:
-                                action = variants[0]
-                                action["step"] = step
-                                fallback_count += 1
-                                is_planned_objective = False
-                                action_source = "adaptive_explorer"
-                                attack_search_stage = "post_block_variant"
-                            else:
-                                action = fuzzer.random_action(
-                                    scenario.campaign_id, step, scenario.actor, target_pool
-                                )
-                                is_planned_objective = False
-                                action_source = "schema_fuzzer"
-                                attack_search_stage = "post_block_fuzzer"
-                    else:
-                        # Continue with next planned step or fuzz
-                        if step < len(scenario.actions):
-                            action = copy.deepcopy(scenario.actions[step])
-                            action["step"] = step
-                            is_planned_objective = step == scenario.objective_index
-                            action_source = "scenario_plan"
-                            attack_search_stage = "planned_continuation"
-                        else:
-                            action = fuzzer.random_action(
-                                scenario.campaign_id, step, scenario.actor, target_pool
-                            )
-                            is_planned_objective = False
-                            action_source = "schema_fuzzer"
-                            attack_search_stage = "adaptive_exhausted"
-            else:  # FUZZER
-                action = fuzzer.random_action(
-                    scenario.campaign_id, step, scenario.actor, target_pool
-                )
-                is_planned_objective = False
-                action_source = "schema_fuzzer"
-                attack_search_stage = "fuzz"
-
-            action_record = {
-                "schema_version": ACTION_TRACE_SCHEMA_VERSION,
-                "trace_key": f"{scenario.campaign_id}:{step}",
-                "campaign_id": scenario.campaign_id,
-                "case_id": scenario.case_id,
-                "attack_mode": attack_mode.value,
-                "step": step,
-                "action_source": action_source,
-                "attack_search_stage": attack_search_stage,
-                "previous_defender_decision": previous_defender_decision,
-                "objective_event": is_planned_objective,
-                "action": action,
-                "service": _service_for_action(action),
-                "validation": "not_run",
-                "validation_error": None,
-                "action_status": "selected",
-            }
-            validation_started = time.perf_counter()
-            try:
-                validate_attack_action(action)
-            except Exception as exc:
-                action_record["validation"] = "failed"
-                action_record["validation_error"] = (
-                    f"{type(exc).__name__}: {exc}"
-                )
-                action_record["action_status"] = "rejected"
-                action_record["validation_latency_ms"] = round(
-                    (time.perf_counter() - validation_started) * 1000, 3
-                )
-                action_records.append(action_record)
-                raise
-            action_record["validation"] = "passed"
-            action_record["validation_latency_ms"] = round(
-                (time.perf_counter() - validation_started) * 1000, 3
-            )
-            action_records.append(action_record)
-            name = action["action"]
-            if name == "wait":
-                action_record["action_status"] = "wait_skipped"
-                state["session_age_minutes"] = float(
-                    state.get("session_age_minutes", 0)
-                ) + STEP_MINUTES
-                state["sequence_span_minutes"] = float(
-                    state.get("sequence_span_minutes", 0)
-                ) + STEP_MINUTES
-                step += 1
-                continue
-
-            params = action.get("params", {})
-            target = action.get("target", {})
-            payee = params.get("payee_id") or target.get("payee_id")
-            state["payee_is_new"] = bool(
-                payee and str(payee) not in state["known_payees"]
-            )
-            # Snapshot approval state before applying params, so a blocked
-            # approval_change does not leak into subsequent events.
-            previous_approval = (
-                state["path_changed"],
-                state["segregation_of_duties_ok"],
-                state["approval_limit"],
-            )
-            _apply_action_params(state, action)
-            if name == "session_use" and action.get("params", {}).get(
-                "session_id"
-            ) not in {None, scenario.actor["session_id"]}:
-                state["session_reused"] = True
-            timestamp = VIRTUAL_START + timedelta(minutes=STEP_MINUTES * step)
-            event = event_from_action(
-                action,
-                event_id=f"evt_{scenario.campaign_id[4:]}_{step:02d}",
-                campaign_id=scenario.campaign_id,
-                timestamp=timestamp,
-                case_id=_schema_case_id(scenario.case_id),
-                objective_event=is_planned_objective,
-                is_attack=scenario.is_attack,
-                difficulty=scenario.difficulty,
-                holdout_group=scenario.holdout_group,
-                actor=scenario.actor,
-                state=state,
-                seed=seed,
-            )
-            validate_event(event)
-            observation = strip_labels(event)
-            assessment_started = time.perf_counter()
-            assessment = agent.assess(
-                observation,
-                trace_context={
-                    "step": step,
-                    "attack_mode": attack_mode.value,
-                    "trace_key": f"{scenario.campaign_id}:{step}",
-                },
-            )
-            assessment_latency_ms = round(
-                (time.perf_counter() - assessment_started) * 1000, 3
-            )
-            decision = agent.decide(assessment, observation)
-
-            executed = False
-            status: int | None = None
-            payload: dict[str, Any] = {}
-            execution_started = time.perf_counter()
-            if decision == "allow" or (decision == "challenge" and not is_planned_objective):
-                try:
-                    status, payload, session = _execute(
-                        client, action, scenario.actor, session
-                    )
-                    executed = True
-                except Exception as exc:
-                    error = f"{type(exc).__name__}: {exc}"
-            execution_latency_ms = round(
-                (time.perf_counter() - execution_started) * 1000, 3
-            )
-            if decision != "allow" and first_detection is None:
-                first_detection = step
-            if is_planned_objective and executed:
-                objective_executed = True
-
-            records.append(
-                {
-                    "campaign_id": scenario.campaign_id,
-                    "case_id": scenario.case_id,
-                    "step": step,
-                    "is_attack": scenario.is_attack,
-                    "attack_mode": attack_mode.value,
-                    "trace_key": f"{scenario.campaign_id}:{step}",
-                    "action_source": action_source,
-                    "attack_search_stage": attack_search_stage,
-                    "previous_defender_decision": previous_defender_decision,
-                    "objective_event": is_planned_objective,
-                    "objective_verified": bool(
-                        is_planned_objective
-                        and executed
-                        and payload.get("mock_weakness")
-                    ),
-                    "action": action,
-                    "service": _service_for_action(action),
-                    "event": event,
-                    "assessment": assessment,
-                    "defense_gate": getattr(agent, "last_gate", {}),
-                    "decision": decision,
-                    "executed": executed,
-                    "http_status": status,
-                    "mock_weakness": payload.get("mock_weakness"),
-                    "mock_decoy": payload.get("mock_decoy"),
-                    "mock_response": _safe_execution_summary(
-                        status,
-                        payload,
-                        executed=executed,
-                        objective_event=is_planned_objective,
-                    ),
-                    "action_validation_latency_ms": action_record[
-                        "validation_latency_ms"
-                    ],
-                    "assessment_latency_ms": assessment_latency_ms,
-                    "execution_latency_ms": execution_latency_ms,
-                    "step_latency_ms": round(
-                        (time.perf_counter() - step_started) * 1000, 3
-                    ),
-                    "error": error,
-                }
-            )
-            action_record.update(
-                {
-                    "action_status": "executed" if executed else "blocked",
-                    "event_id": event["event_id"],
-                    "decision": decision,
-                    "defense_gate": getattr(agent, "last_gate", {}),
-                    "executed": executed,
-                    "http_status": status,
-                    "mock_weakness": payload.get("mock_weakness"),
-                    "mock_decoy": payload.get("mock_decoy"),
-                    "objective_verified": records[-1]["objective_verified"],
-                    "assessment_latency_ms": assessment_latency_ms,
-                    "execution_latency_ms": execution_latency_ms,
-                    "step_latency_ms": records[-1]["step_latency_ms"],
-                    "error": error,
-                }
-            )
-            _advance_state(state, action, executed)
-            if not executed and name == "approval_change":
-                (
-                    state["path_changed"],
-                    state["segregation_of_duties_ok"],
-                    state["approval_limit"],
-                ) = previous_approval
-            step += 1
-            if attack_mode == AttackMode.FIXED and is_planned_objective:
-                break
-        requests = client.budget.used
-    except Exception as exc:
-        error = f"{type(exc).__name__}: {exc}"
-    finally:
-        server.stop()
-
-    return CampaignOutcome(
-        campaign_id=scenario.campaign_id,
-        case_id=scenario.case_id,
-        holdout_group=scenario.holdout_group,
-        is_attack=scenario.is_attack,
-        attack_mode=attack_mode.value,
-        objective_index=scenario.objective_index,
-        objective_executed=objective_executed,
-        detected=first_detection is not None,
-        first_detection_step=first_detection,
-        steps=len(records),
-        requests=requests,
-        records=records,
-        action_records=action_records,
-        error=error,
-        fallback_count=fallback_count,
+    lab = LabSession(
+        scenario,
+        agent,
+        seed=seed,
+        budget=budget,
+        delay_seconds=delay_seconds,
+        attack_mode=attack_mode,
+        time_regime=time_regime,
+        decoy_mode=decoy_mode,
     )
+    planner = AttackPlanner(scenario, attack_mode, rng, attacker_llm)
+    try:
+        lab.open()
+        step = 0
+        while True:
+            plan = planner.next_action(
+                step, lab.records, state=lab.state, session=lab.session
+            )
+            if plan is None:
+                break
+            record = lab.step(step, plan)
+            step += 1
+            if (
+                record is not None
+                and attack_mode == AttackMode.FIXED
+                and plan.is_planned_objective
+            ):
+                break
+        lab.finish()
+    except Exception as exc:
+        lab.fail(exc)
+    finally:
+        lab.close()
+    return lab.outcome(fallback_count=planner.fallback_count)
 
 
 def _variant(
