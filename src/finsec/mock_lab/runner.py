@@ -1723,6 +1723,7 @@ def run_pilot(
     llm_gate_mode: str = "all",
     llm_boundary_margin: float = 0.10,
     llm_placement: str = "gated_advisor",
+    llm_block_threshold: float | None = None,
     defender_llm_model: str = "qwen2.5:14b",
     attacker_llm_model: str | None = None,
     training_cases: tuple[str, ...] = ("S1", "S2", "S3"),
@@ -1746,6 +1747,8 @@ def run_pilot(
         raise ValueError("progress_interval must be at least 1")
     if llm_placement not in {"inline", "gated_advisor", "async_soc"}:
         raise ValueError("llm_placement must be inline, gated_advisor, or async_soc")
+    if llm_block_threshold is not None and not 0.0 <= llm_block_threshold <= 1.0:
+        raise ValueError("llm_block_threshold must be between 0 and 1")
     seeds = tuple(seeds) if seeds else (seed,)
     output_path = Path(output)
     output_path.mkdir(parents=True, exist_ok=True)
@@ -1776,6 +1779,7 @@ def run_pilot(
         "llm_gate_mode": llm_gate_mode,
         "llm_boundary_margin": llm_boundary_margin,
         "llm_placement": llm_placement,
+        "llm_block_threshold": llm_block_threshold,
         "defender_llm_model": defender_llm_model,
         "attacker_llm_model": attacker_llm_model,
         "training_cases": list(training_cases),
@@ -1803,6 +1807,7 @@ def run_pilot(
         llm_gate_mode=llm_gate_mode,
         llm_boundary_margin=llm_boundary_margin,
         llm_placement=llm_placement,
+        llm_block_threshold=llm_block_threshold,
     )
     env_notes = _ollama_env_notes(llm_config)
 
@@ -1855,6 +1860,9 @@ def run_pilot(
         "llm_boundary_margin"
     ] = llm_boundary_margin
     config["reproducibility"]["defender_ai"]["llm_placement"] = llm_placement
+    config["reproducibility"]["defender_ai"][
+        "llm_block_threshold"
+    ] = llm_block_threshold
     config["reproducibility"]["defender_ai"]["llm_num_predict"] = llm_num_predict
     config["reproducibility"]["defender_ai"]["llm_num_ctx"] = llm_num_ctx
     config["reproducibility"]["defender_ai"]["llm_keep_alive"] = llm_keep_alive
@@ -1880,6 +1888,7 @@ def run_pilot(
                 llm_gate_mode=llm_gate_mode,
                 llm_boundary_margin=llm_boundary_margin,
                 llm_placement=llm_placement,
+                llm_block_threshold=llm_block_threshold,
             ),
             trace_recorder=trace_recorder,
         )

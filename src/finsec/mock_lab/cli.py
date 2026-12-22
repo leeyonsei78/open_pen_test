@@ -113,6 +113,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Risk distance around policy thresholds that triggers the gated LLM.",
     )
     parser.add_argument(
+        "--llm-block-threshold",
+        type=float,
+        default=None,
+        help=(
+            "Optional LLM risk threshold for blocking. Rules/ML blocks remain "
+            "authoritative; omitted preserves current recommended_action behavior."
+        ),
+    )
+    parser.add_argument(
         "--llm-placement",
         choices=["inline", "gated_advisor", "async_soc"],
         default="gated_advisor",
@@ -171,6 +180,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         llm_gate_mode=args.llm_gate_mode,
         llm_boundary_margin=args.llm_boundary_margin,
         llm_placement=args.llm_placement,
+        llm_block_threshold=args.llm_block_threshold,
         defender_llm_model=args.defender_llm_model,
         attacker_llm_model=args.attacker_llm_model,
         attack_modes=attack_modes,

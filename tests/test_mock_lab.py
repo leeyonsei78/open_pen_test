@@ -202,6 +202,63 @@ def test_boundary_llm_gate_is_deterministic_and_label_free() -> None:
     ) == (True, "high_risk_event")
 
 
+def test_llm_block_threshold_preserves_rules_and_filters_llm() -> None:
+    class FakeAdvisor:
+        def advise(
+            self, event: dict, fallback: dict, **kwargs: object
+        ) -> dict:  # noqa: ARG002
+            result = dict(fallback)
+            result["risk_score"] = 0.5
+            result["recommended_action"] = "challenge"
+            result["requires_human_approval"] = False
+            result["confidence"] = 0.5
+            return result
+
+    scenario = build_scenario("NORMAL_DEFAULT", "cmp_threshold_0001")
+    event = strip_labels(
+        run_campaign(
+            scenario, DefenseAgent(DefenseConfig()), delay_seconds=0.0
+        ).records[0]["event"]
+    )
+    conservative = DefenseAgent(
+        DefenseConfig(llm_mode="ollama", llm_block_threshold=0.8)
+    )
+    conservative.llm = FakeAdvisor()
+    conservative.reset(scenario.baseline)
+    assessment = conservative.assess(event)
+    assert conservative.decide(assessment, event) == "allow"
+
+    threshold_match = DefenseAgent(
+        DefenseConfig(llm_mode="ollama", llm_block_threshold=0.5)
+    )
+    threshold_match.llm = FakeAdvisor()
+    threshold_match.reset(scenario.baseline)
+    assessment = threshold_match.assess(event)
+    assert threshold_match.decide(assessment, event) == "challenge"
+
+
+def test_llm_block_threshold_keeps_rules_ml_block() -> None:
+    class FakeAdvisor:
+        def advise(
+            self, event: dict, fallback: dict, **kwargs: object
+        ) -> dict:  # noqa: ARG002
+            result = dict(fallback)
+            result["risk_score"] = 0.1
+            result["recommended_action"] = "allow"
+            result["requires_human_approval"] = False
+            result["confidence"] = 0.9
+            return result
+
+    scenario = build_scenario("S2", "cmp_threshold_rules_0001")
+    agent = DefenseAgent(
+        DefenseConfig(llm_mode="ollama", llm_block_threshold=0.9)
+    )
+    agent.llm = FakeAdvisor()
+    outcome = run_campaign(scenario, agent, delay_seconds=0.0)
+    assert outcome.objective_executed is False
+    assert any(record["decision"] != "allow" for record in outcome.records)
+
+
 def test_llm_assessment_updates_state_tracker() -> None:
     class FakeAdvisor:
         def advise(

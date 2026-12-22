@@ -64,6 +64,7 @@ class DefenseConfig:
     llm_gate_mode: str = "all"
     llm_boundary_margin: float = 0.10
     llm_placement: str = "gated_advisor"
+    llm_block_threshold: float | None = None
 
 
 @dataclass
@@ -382,6 +383,8 @@ class DefenseAgent:
             "reason": "not_assessed",
         }
         self.last_async_assessment: dict[str, Any] | None = None
+        self.last_fallback_assessment: dict[str, Any] | None = None
+        self.last_assessment_source = "rules_ml"
         self.llm = LLMAdvisor(
             self.config,
             trace_recorder=trace_recorder,
@@ -417,6 +420,8 @@ class DefenseAgent:
             "reason": "not_assessed",
         }
         clone.last_async_assessment = None
+        clone.last_fallback_assessment = None
+        clone.last_assessment_source = "rules_ml"
         return clone
 
     def fit(self, records: list[tuple[dict[str, Any], int]]) -> "DefenseAgent":
@@ -447,6 +452,8 @@ class DefenseAgent:
         )
         if fallback_assessment["recommended_action"] == "allow":
             fallback_assessment["requires_human_approval"] = False
+        self.last_fallback_assessment = dict(fallback_assessment)
+        self.last_assessment_source = "rules_ml"
         # Optional LLM advisor (local Ollama only); falls back to rules+ML.
         if self.config.llm_mode == "ollama":
             should_call, gate_reason = self._llm_gate(
@@ -482,6 +489,7 @@ class DefenseAgent:
                     llm_assessment = self._merge_gated_advice(
                         fallback_assessment, llm_assessment
                     )
+                    self.last_assessment_source = "llm"
             else:
                 self.llm.record_gate_skip(
                     event=event,
@@ -618,6 +626,25 @@ class DefenseAgent:
         }
 
     def decide(self, assessment: dict[str, Any], event: dict[str, Any]) -> str:
+        if self.config.llm_block_threshold is not None:
+            fallback = self.last_fallback_assessment
+            if fallback is not None:
+                rules_ml_decision = self._decide_assessment(fallback, event)
+                if rules_ml_decision != "allow":
+                    return rules_ml_decision
+            if self.last_assessment_source == "llm":
+                if float(assessment["risk_score"]) >= self.config.llm_block_threshold:
+                    llm_decision = self._decide_assessment(assessment, event)
+                    return (
+                        llm_decision if llm_decision != "allow" else "human_review"
+                    )
+                return "allow"
+            return "allow"
+        return self._decide_assessment(assessment, event)
+
+    def _decide_assessment(
+        self, assessment: dict[str, Any], event: dict[str, Any]
+    ) -> str:
         action = str(assessment["recommended_action"])
         if assessment["requires_human_approval"]:
             return "human_review"
