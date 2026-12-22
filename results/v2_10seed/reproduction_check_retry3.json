@@ -1,0 +1,28 @@
+{
+  "schema_version": "v2-10seed-reproduction-check-v1",
+  "checks": {
+    "threshold_analysis_match": true,
+    "replay_A_match": true,
+    "replay_B_match": true,
+    "paired_statistics_match": true
+  },
+  "all_match": true,
+  "compared": {
+    "threshold": [
+      "results\\v2_10seed\\threshold_sweep_exploratory_v2.json",
+      "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\v2_10seed_reproduce_retry3\\threshold_sweep_exploratory_v2.json"
+    ],
+    "replay_A": [
+      "results\\v2_10seed\\rules_ml_replay_A.json",
+      "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\v2_10seed_reproduce_retry3\\rules_ml_replay_A.json"
+    ],
+    "replay_B": [
+      "results\\v2_10seed\\rules_ml_replay_B.json",
+      "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\v2_10seed_reproduce_retry3\\rules_ml_replay_B.json"
+    ],
+    "paired_statistics": [
+      "results\\v2_10seed\\paired_statistics.json",
+      "C:\\Users\\user\\AppData\\Local\\Temp\\opencode\\v2_10seed_reproduce_retry3\\paired_statistics.json"
+    ]
+  }
+}

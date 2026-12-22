@@ -110,12 +110,23 @@
     "integrity_crosscheck": "results/v2_10seed/integrity_crosscheck_10seed.json",
     "paper_evidence": "docs/PAPER_EVIDENCE_10SEED.md",
     "sensitivity_and_friction": "results/v2_10seed/sensitivity_and_friction.json/.md",
-    "all_block_baseline": "results/v2_10seed/all_block_baseline.json/.md"
+    "all_block_baseline": "results/v2_10seed/all_block_baseline.json/.md",
+    "threshold_sweep_exploratory": "results/v2_10seed/threshold_sweep_exploratory_v2.json/.md",
+    "threshold_sweep_exploratory_llm_only": "results/v2_10seed/threshold_sweep_exploratory_llm_only_v2.json/.md",
+    "threshold_sweep_exploratory_superseded_initial": "results/v2_10seed/threshold_sweep_exploratory.json/.md and threshold_sweep_exploratory_llm_only.json/.md",
+    "rules_ml_replay_A": "results/v2_10seed/rules_ml_replay_A.json",
+    "rules_ml_replay_B": "results/v2_10seed/rules_ml_replay_B.json",
+    "environment_2026_12_22": "results/v2_10seed/environment_2026-12-22.json",
+    "raw_archive_manifest": "results/v2_10seed/raw_archive_manifest_stage1.json",
+    "reproduction_check": "results/v2_10seed/reproduction_check_retry3.json",
+    "reproduce_all": "scripts/analysis/reproduce_all.ps1"
   },
   "raw_output_policy": {
     "preserve_locally": true,
     "stage_raw_outputs": false,
-    "failed_attempts_preserved": true
+    "failed_attempts_preserved": true,
+    "compressed_archives": "results/v2_10seed/raw/",
+    "compressed_archives_verified": true
   },
   "audit_gate": {
     "independent_external_session_supplied": false,
@@ -156,6 +167,12 @@
       "path": "results/v2_10seed/all_block_baseline.json/.md",
       "no_experiment_rerun": true,
       "reason": "all-block baseline and event-level normal FPR requested"
+    },
+    {
+      "type": "post_hoc_threshold_exploration",
+      "path": "results/v2_10seed/threshold_sweep_exploratory.json/.md",
+      "no_experiment_rerun": true,
+      "reason": "replayed recorded events; LLM-only lower-bound sweep and rules/ML replay after A 100% verification"
     }
   ]
 }
