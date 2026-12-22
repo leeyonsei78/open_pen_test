@@ -90,3 +90,11 @@ The attacker fallback row is a secondary descriptive metric only and is not used
 - Statistics: `results/v2_10seed/paired_statistics.json/.md`, `attacker_fallback_statistics.json`
 - Integrity: `results/v2_10seed/integrity_crosscheck_10seed.json`
 - SHA-256 sealing files: `results/v2_10seed/SHA256SUMS.txt` and `results/v2_10seed/artifact_hashes.json`; `finishing_progress.log` and the two self-referential hash files are excluded from the hash set.
+## 9. Sensitivity and normal-friction analysis
+
+- This is a post hoc read-only analysis; no experiment was rerun.
+- B normal friction: 187/240 event steps (0.779167) across 76/80 normal campaigns. All 187 friction events were non-fallback LLM judgments; fallback-after-rules/ML and rules/ML-only categories were both 0.
+- Fallback replacement: `src/finsec/mock_lab/defense.py:441-443,587-618,485-492,803-826,883-908`; fallback returns the rules+ML `_fallback_assessment`.
+- Three representative non-fallback friction responses are reported in `results/v2_10seed/sensitivity_and_friction.md`.
+- Sensitivity excludes every campaign with at least one B trace fallback from both A and B using the same seed and `campaign_id`; seed counts and paired metrics are in `sensitivity_and_friction.json/.md`.
+- Campaign-level exact McNemar tables for attack blocking and normal friction are included in the same files.

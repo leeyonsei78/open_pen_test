@@ -108,7 +108,8 @@
     "paired_statistics_md": "results/v2_10seed/paired_statistics.md",
     "attacker_fallback_statistics": "results/v2_10seed/attacker_fallback_statistics.json",
     "integrity_crosscheck": "results/v2_10seed/integrity_crosscheck_10seed.json",
-    "paper_evidence": "docs/PAPER_EVIDENCE_10SEED.md"
+    "paper_evidence": "docs/PAPER_EVIDENCE_10SEED.md",
+    "sensitivity_and_friction": "results/v2_10seed/sensitivity_and_friction.json/.md"
   },
   "raw_output_policy": {
     "preserve_locally": true,
@@ -141,5 +142,13 @@
       "results/v2_10seed/artifact_hashes.json"
     ],
     "verification_required": true
-  }
+  },
+  "amendments": [
+    {
+      "type": "post_hoc_sensitivity",
+      "path": "results/v2_10seed/sensitivity_and_friction.json/.md",
+      "no_experiment_rerun": true,
+      "reason": "requested fallback exclusion and friction decomposition"
+    }
+  ]
 }
