@@ -1,0 +1,217 @@
+{
+  "schema_version": "v2-10seed-all-block-and-event-fpr-v1",
+  "created_utc": "2026-12-22T05:31:29.766476+00:00",
+  "branch": "exp/multi-agent-protocol-v2",
+  "synthetic_data_only": true,
+  "no_experiment_rerun": true,
+  "all_block_baseline": {
+    "definition": "campaign-level counterfactual: one first event per existing campaign is blocked; no new trajectory is simulated",
+    "campaigns": 560,
+    "attack_campaigns": 480,
+    "normal_campaigns": 80,
+    "attack_block_rate": 1.0,
+    "attack_detection_rate": 1.0,
+    "normal_friction_rate": 1.0,
+    "event_normal_false_positive_rate": 1.0,
+    "event_f1": 0.923077,
+    "event_counts": {
+      "tp": 480,
+      "fp": 80,
+      "fn": 0,
+      "tn": 0,
+      "total": 560
+    }
+  },
+  "comparison_table": {
+    "A": {
+      "campaigns": 560,
+      "attack_campaigns": 480,
+      "normal_campaigns": 80,
+      "attack_block_rate": 0.875,
+      "attack_detection_rate": 0.9375,
+      "normal_friction_rate": 0.0,
+      "event_normal_false_positive_rate": 0.0,
+      "event_f1": 0.841645,
+      "event_counts": {
+        "tp": 2886,
+        "fp": 0,
+        "fn": 1086,
+        "tn": 240,
+        "total": 4212
+      }
+    },
+    "B": {
+      "campaigns": 560,
+      "attack_campaigns": 480,
+      "normal_campaigns": 80,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "normal_friction_rate": 0.779167,
+      "event_normal_false_positive_rate": 0.779167,
+      "event_f1": 0.971407,
+      "event_counts": {
+        "tp": 3941,
+        "fp": 187,
+        "fn": 45,
+        "tn": 53,
+        "total": 4226
+      }
+    },
+    "all_block": {
+      "definition": "campaign-level counterfactual: one first event per existing campaign is blocked; no new trajectory is simulated",
+      "campaigns": 560,
+      "attack_campaigns": 480,
+      "normal_campaigns": 80,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "normal_friction_rate": 1.0,
+      "event_normal_false_positive_rate": 1.0,
+      "event_f1": 0.923077,
+      "event_counts": {
+        "tp": 480,
+        "fp": 80,
+        "fn": 0,
+        "tn": 0,
+        "total": 560
+      }
+    }
+  },
+  "event_normal_fpr_paired": {
+    "seed_rows": [
+      {
+        "seed": 1,
+        "A_normal_event_fpr": 0.0,
+        "B_normal_event_fpr": 0.791667,
+        "B_minus_A": 0.791667,
+        "A_friction_events": 0,
+        "B_friction_events": 19,
+        "normal_events": 24
+      },
+      {
+        "seed": 2,
+        "A_normal_event_fpr": 0.0,
+        "B_normal_event_fpr": 0.666667,
+        "B_minus_A": 0.666667,
+        "A_friction_events": 0,
+        "B_friction_events": 16,
+        "normal_events": 24
+      },
+      {
+        "seed": 3,
+        "A_normal_event_fpr": 0.0,
+        "B_normal_event_fpr": 0.75,
+        "B_minus_A": 0.75,
+        "A_friction_events": 0,
+        "B_friction_events": 18,
+        "normal_events": 24
+      },
+      {
+        "seed": 4,
+        "A_normal_event_fpr": 0.0,
+        "B_normal_event_fpr": 0.791667,
+        "B_minus_A": 0.791667,
+        "A_friction_events": 0,
+        "B_friction_events": 19,
+        "normal_events": 24
+      },
+      {
+        "seed": 5,
+        "A_normal_event_fpr": 0.0,
+        "B_normal_event_fpr": 0.833333,
+        "B_minus_A": 0.833333,
+        "A_friction_events": 0,
+        "B_friction_events": 20,
+        "normal_events": 24
+      },
+      {
+        "seed": 6,
+        "A_normal_event_fpr": 0.0,
+        "B_normal_event_fpr": 0.708333,
+        "B_minus_A": 0.708333,
+        "A_friction_events": 0,
+        "B_friction_events": 17,
+        "normal_events": 24
+      },
+      {
+        "seed": 7,
+        "A_normal_event_fpr": 0.0,
+        "B_normal_event_fpr": 0.75,
+        "B_minus_A": 0.75,
+        "A_friction_events": 0,
+        "B_friction_events": 18,
+        "normal_events": 24
+      },
+      {
+        "seed": 8,
+        "A_normal_event_fpr": 0.0,
+        "B_normal_event_fpr": 0.791667,
+        "B_minus_A": 0.791667,
+        "A_friction_events": 0,
+        "B_friction_events": 19,
+        "normal_events": 24
+      },
+      {
+        "seed": 9,
+        "A_normal_event_fpr": 0.0,
+        "B_normal_event_fpr": 0.833333,
+        "B_minus_A": 0.833333,
+        "A_friction_events": 0,
+        "B_friction_events": 20,
+        "normal_events": 24
+      },
+      {
+        "seed": 10,
+        "A_normal_event_fpr": 0.0,
+        "B_normal_event_fpr": 0.875,
+        "B_minus_A": 0.875,
+        "A_friction_events": 0,
+        "B_friction_events": 21,
+        "normal_events": 24
+      }
+    ],
+    "mean_difference": 0.779167,
+    "bootstrap_95": {
+      "n": 10,
+      "mean": 0.779167,
+      "ci95": [
+        0.741667,
+        0.816666
+      ],
+      "method": "nonparametric_percentile_bootstrap",
+      "replicates": 10000,
+      "seed": 20261227
+    },
+    "definition": "normal events with decision != allow divided by all normal events in each seed"
+  },
+  "normal_campaign_friction_event_distribution": {
+    "A": {
+      "friction_campaigns": 0,
+      "distribution": {},
+      "percentages": {}
+    },
+    "B": {
+      "friction_campaigns": 76,
+      "distribution": {
+        "1": 11,
+        "2": 19,
+        "3_plus": 46
+      },
+      "percentages": {
+        "1": 0.144737,
+        "2": 0.25,
+        "3_plus": 0.605263
+      }
+    },
+    "definition": "among normal campaigns with at least one friction event, count campaigns with exactly 1, exactly 2, or at least 3 friction events"
+  },
+  "validation": {
+    "baseline_reconstructed_against_summary_per_seed": true,
+    "A_events_total": 4212,
+    "B_events_total": 4226
+  },
+  "limitations": [
+    "The all-block row is a counterfactual with one first event per existing campaign; no experiment or post-block trajectory was simulated.",
+    "Event-level A/B denominators are their recorded event streams: A=4212 and B=4226.",
+    "Normal event FPR is the same event-level quantity as normal friction rate for this comparison."
+  ]
+}

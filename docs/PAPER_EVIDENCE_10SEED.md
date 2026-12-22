@@ -164,3 +164,17 @@ This is a post hoc sensitivity analysis and does not replace the primary analysi
 | False | 76 | 4 |
 
 - Discordant=76; exact two-sided p=2.6469779601696886e-23; b=76, c=0.
+
+## 10. All-block baseline and event-level normal false-positive rate
+
+- The all-block counterfactual presents one first event per existing campaign and blocks it; it does not simulate a new trajectory.
+
+| condition | attack block rate | attack detection rate | normal friction rate | Event F1 | event normal FPR |
+|---|---:|---:|---:|---:|---:|
+| A rules+ML | 0.875 | 0.9375 | 0.0 | 0.841645 | 0.0 |
+| B llama3.1:8b | 1.0 | 1.0 | 0.779167 | 0.971407 | 0.779167 |
+| all-block counterfactual | 1.0 | 1.0 | 1.0 | 0.923077 | 1.0 |
+
+- Event-level normal FPR is normal events with `decision != allow` divided by all normal events. The B−A paired seed difference mean is **0.779167**, with 95% bootstrap CI **[0.741667, 0.816666]**.
+- Friction-event distribution among friction-bearing normal campaigns: A `0/0/0` and B `0/0/76` for exactly 1, exactly 2, and 3+ events respectively.
+- Seed-level rows and the all-block definition are in `results/v2_10seed/all_block_baseline.json/.md`.

@@ -109,7 +109,8 @@
     "attacker_fallback_statistics": "results/v2_10seed/attacker_fallback_statistics.json",
     "integrity_crosscheck": "results/v2_10seed/integrity_crosscheck_10seed.json",
     "paper_evidence": "docs/PAPER_EVIDENCE_10SEED.md",
-    "sensitivity_and_friction": "results/v2_10seed/sensitivity_and_friction.json/.md"
+    "sensitivity_and_friction": "results/v2_10seed/sensitivity_and_friction.json/.md",
+    "all_block_baseline": "results/v2_10seed/all_block_baseline.json/.md"
   },
   "raw_output_policy": {
     "preserve_locally": true,
@@ -149,6 +150,12 @@
       "path": "results/v2_10seed/sensitivity_and_friction.json/.md",
       "no_experiment_rerun": true,
       "reason": "requested fallback exclusion and friction decomposition"
+    },
+    {
+      "type": "post_hoc_counterfactual",
+      "path": "results/v2_10seed/all_block_baseline.json/.md",
+      "no_experiment_rerun": true,
+      "reason": "all-block baseline and event-level normal FPR requested"
     }
   ]
 }

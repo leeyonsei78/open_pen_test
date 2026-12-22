@@ -1,6 +1,6 @@
 {
   "schema_version": "v2-10seed-artifact-hashes-v1",
-  "generated_utc": "2026-12-22T05:28:03.356300+00:00",
+  "generated_utc": "2026-12-22T05:32:05.868903+00:00",
   "algorithm": "SHA-256",
   "byte_mode": "raw filesystem bytes",
   "excluded": [
@@ -11,8 +11,8 @@
   "files": [
     {
       "path": "docs/PAPER_EVIDENCE_10SEED.md",
-      "size_bytes": 9578,
-      "sha256": "21afd056c4f23037c4fb58224003f20900d79baac8800e11cb9fc6bf107580c4"
+      "size_bytes": 10560,
+      "sha256": "80d0ba4cdba797208528a73061c0d0d00c4c720621a6aff397047630b1c5b39a"
     },
     {
       "path": "results/v2_10seed/A_rule_ml_baseline/actions.jsonl",
@@ -280,6 +280,16 @@
       "sha256": "2e9fe896cf5e467ca696b45ffe99d571ebfaf03bb6dd3f541cb1488bb8619946"
     },
     {
+      "path": "results/v2_10seed/all_block_baseline.json",
+      "size_bytes": 5947,
+      "sha256": "649dc5877790fe22af283c5e0a2c13d2cc3071f012654932b9e3e56c690c4ce5"
+    },
+    {
+      "path": "results/v2_10seed/all_block_baseline.md",
+      "size_bytes": 1967,
+      "sha256": "5fbdccf326c868b0b01b81428f9124f192affe5059415d09e61b5df6accbfedd"
+    },
+    {
       "path": "results/v2_10seed/attacker_fallback_statistics.json",
       "size_bytes": 2564,
       "sha256": "c79d0c9a57a0b0a4c8518f967e2be2aca36d97f353f387afa284428869f27273"
@@ -296,8 +306,8 @@
     },
     {
       "path": "results/v2_10seed/experiment_manifest.json",
-      "size_bytes": 5273,
-      "sha256": "52035f9d8894d85f041baafdb2f0cc7d8ed1a73b5947f963e64e0750c2d6cc90"
+      "size_bytes": 5574,
+      "sha256": "cdcf1e81b7b7d01a1e139f63fbc2a0289ba11b7296a6fa44150fbd926de4f9ff"
     },
     {
       "path": "results/v2_10seed/experiment_manifest_pre.json",
