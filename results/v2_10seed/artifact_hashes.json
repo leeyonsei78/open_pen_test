@@ -1,6 +1,6 @@
 {
   "schema_version": "v2-10seed-artifact-hashes-v1",
-  "generated_utc": "2026-12-22T06:25:23.998676+00:00",
+  "generated_utc": "2026-12-22T07:11:56.524888+00:00",
   "algorithm": "SHA-256",
   "byte_mode": "raw filesystem bytes",
   "excluded": [
@@ -16,8 +16,8 @@
     },
     {
       "path": "docs/PREREG_CONFIRMATORY_LOCAL_LLM.md",
-      "size_bytes": 7999,
-      "sha256": "4310de94f1611d17903b37e1d6ee5e9d8209cc21d82e2bedbf57b04d014c0335"
+      "size_bytes": 10080,
+      "sha256": "6b2ef6901c33c803fdcf7e7e55a990b8e89ae83bc328c003469f3d264b0fcc1d"
     },
     {
       "path": "results/v2_10seed/A_rule_ml_baseline/actions.jsonl",
@@ -305,6 +305,16 @@
       "sha256": "7b9ad2da3e37c0967d9bd8177ea4d8b67e6ee80d842b512adbe9fcbf16eddb59"
     },
     {
+      "path": "results/v2_10seed/analysis_logs/confirmatory_smoke_retry2_monitor.err.log",
+      "size_bytes": 425,
+      "sha256": "a7d34bb5f4ebee09d1fac3ee3cd4886afa297e61d19eeafbc6b09796975ba3ea"
+    },
+    {
+      "path": "results/v2_10seed/analysis_logs/confirmatory_smoke_retry2_monitor.out.log",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
       "path": "results/v2_10seed/analysis_logs/environment_capture.err.log",
       "size_bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -426,8 +436,8 @@
     },
     {
       "path": "results/v2_10seed/experiment_manifest.json",
-      "size_bytes": 7297,
-      "sha256": "a6e0c2a83d2456057b9b61a9065ad9a0566e3abdde17e1f40ee9fa640d2860c1"
+      "size_bytes": 7838,
+      "sha256": "073dd64802dd5db9f8ed735d78dbdd792a5df482303e6cf1360ecd6552838c68"
     },
     {
       "path": "results/v2_10seed/experiment_manifest_pre.json",

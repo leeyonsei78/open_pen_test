@@ -3,7 +3,7 @@
 **Version:** `prereg-confirmatory-v1`
 **Branch:** `exp/multi-agent-protocol-v2`
 **Scope:** synthetic loopback mock-lab only
-**Status:** preregistered; seed-11 smoke pending; full seed-11--20 run not started
+**Status:** preregistered; seed-11 smoke complete with exit-code caveat; full seed-11--20 run not started
 
 ## 1. Purpose and safety boundary
 
@@ -213,3 +213,46 @@ Preserve the failed output and command; do not overwrite it with a retry.
 
 No result is called confirmatory success until the full seed-11--20 command
 has actually completed and the recorded artifacts pass validation.
+
+## 9. Smoke result
+
+The authorized seed-11 smoke completed in
+`results/v2_confirmatory/B_star_smoke_seed11_retry2`. The earlier
+`results/v2_confirmatory/B_star_smoke_seed11` attempt remains preserved after
+the user stopped its container at 15:58 local time.
+
+| check | result |
+|---|---:|
+| campaigns completed | 10/10 |
+| campaign errors | 0 |
+| threshold recorded | 0.8 |
+| defender model/digest | `llama3.1:8b` / `46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e` |
+| defender calls | 85 |
+| accepted responses | 84 |
+| fallback count/rate | 1 / 1.1765% |
+| timeout count | 0 |
+| event precision/recall/F1 | 1.000000 / 0.870588 / 0.930818 |
+| attack campaign block/detection | 1.000000 / 1.000000 |
+| normal campaigns | 0; normal friction not estimable |
+
+The retry2 `--rm` container was removed after the completed progress record,
+so its independent Docker exit code was not retained. The PowerShell wrapper
+reported exit code `1` while handling Docker's container-creation stderr, but
+the runner produced the complete `summary.json` and `completed` progress
+record. Accordingly, the smoke status is
+`PASS_WITH_CONTAINER_EXIT_CODE_UNAVAILABLE`, not a clean process-exit pass.
+
+The retry2 wrapper and the first monitor process did not provide reliable
+30-second log lines. The requested 30-second completion snapshots were
+reconstructed transparently from the immutable `progress.jsonl` and appended
+to `finishing_progress.log`. From the user-specified 15:58 local boundary
+(`2026-12-22T06:58:00Z`), the run completed six campaigns in 613.131 seconds:
+35.229 campaigns/hour and a linear 560-campaign projection of 15.896 hours.
+The post-boundary LLM call subset had 36 calls, 35 accepted, one fallback,
+zero timeouts, mean latency 59,382.643 ms, median 57,818.749 ms, and p95
+149,739.963 ms. These are smoke-operational measurements, not confirmatory
+performance estimates.
+
+The machine-readable report is
+`results/v2_confirmatory/B_star_smoke_seed11_retry2/smoke_acceptance.json`.
+The full seed-11--20 command remains prepared but unstarted.

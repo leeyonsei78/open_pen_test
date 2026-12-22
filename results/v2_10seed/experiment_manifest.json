@@ -123,7 +123,7 @@
     "confirmatory_preregistration": "docs/PREREG_CONFIRMATORY_LOCAL_LLM.md"
   },
   "confirmatory": {
-    "status": "PREREGISTERED_SMOKE_PENDING",
+    "status": "SMOKE_COMPLETE_EXIT_CODE_UNAVAILABLE_FULL_RUN_NOT_STARTED",
     "candidate_threshold": 0.8,
     "threshold_option": "--llm-block-threshold 0.8",
     "selection_rule": "Among candidates, minimize mean normal-event friction; break ties by choosing the highest threshold.",
@@ -139,6 +139,17 @@
       19,
       20
     ],
+    "smoke": {
+      "status": "SMOKE_ONLY_NOT_CONFIRMATORY",
+      "output": "results/v2_confirmatory/B_star_smoke_seed11_retry2",
+      "preserved_failed_attempt": "results/v2_confirmatory/B_star_smoke_seed11",
+      "report": "results/v2_confirmatory/B_star_smoke_seed11_retry2/smoke_acceptance.json",
+      "campaigns_completed": 10,
+      "campaign_errors": 0,
+      "artifact_acceptance": "PASS_WITH_CONTAINER_EXIT_CODE_UNAVAILABLE",
+      "wrapper_exit_code": 1,
+      "container_exit_code": null
+    },
     "no_full_execution_before_approval": true
   },
   "raw_output_policy": {

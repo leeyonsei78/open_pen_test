@@ -1,0 +1,91 @@
+{
+  "schema_version": "confirmatory-local-llm-smoke-report-v1",
+  "status": "SMOKE_ONLY_NOT_CONFIRMATORY",
+  "output": "results/v2_confirmatory/B_star_smoke_seed11_retry2",
+  "retry1_preserved": "results/v2_confirmatory/B_star_smoke_seed11",
+  "retry1_last_progress_campaigns": 5,
+  "retry2_container_id": "40fe178cb142",
+  "wrapper_exit_code": 1,
+  "container_exit_code": null,
+  "container_exit_code_note": "The --rm container was removed after the completed progress record; the PowerShell wrapper reported NativeCommandError during compose creation. No independent container exit code was retained.",
+  "start_utc": "2026-12-22T06:29:49.736139+00:00",
+  "completion_recorded_at_utc": "2026-12-22T07:08:13.130810+00:00",
+  "elapsed_seconds": 2303.395,
+  "run_config": {
+    "threshold": 0.8,
+    "defender_model": "llama3.1:8b",
+    "model_digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+    "model_show_sha256": "e050bb7d60ae3ac6939d895c1a45dd966ecc11389831045684fb3045090ac53e",
+    "timeout_seconds": 180.0,
+    "num_predict": 512,
+    "num_ctx": 4096,
+    "gate_mode": "all",
+    "placement": "gated_advisor"
+  },
+  "summary_metrics": {
+    "campaigns_total": 10,
+    "attack_campaigns": 10,
+    "normal_campaigns": 0,
+    "campaign_errors": 0,
+    "attack_block_rate": 1.0,
+    "attack_detection_rate": 1.0,
+    "normal_friction_rate": 0.0,
+    "event_precision": 1.0,
+    "event_recall": 0.870588,
+    "event_f1": 0.930818,
+    "event_fpr": 0.0,
+    "event_fnr": 0.129412,
+    "events_total": 85
+  },
+  "llm_metrics": {
+    "total_calls": 85,
+    "accepted_responses": 84,
+    "fallback_count": 1,
+    "fallback_rate": 0.011765,
+    "timeout_count": 0,
+    "latency_ms": {
+      "n": 85,
+      "mean": 100115.665,
+      "median": 121104.79,
+      "p95": 148353.21,
+      "min": 14304.495,
+      "max": 151618.796
+    },
+    "post_2026_12_22T06_58_00Z": {
+      "cutoff_reason": "user-recorded 15:58 local GPU-sharing boundary",
+      "calls": 36,
+      "accepted_responses": 35,
+      "fallback_count": 1,
+      "timeout_count": 0,
+      "latency_ms": {
+        "n": 36,
+        "mean": 59382.643,
+        "median": 57818.749,
+        "p95": 149739.963,
+        "min": 14304.495,
+        "max": 150082.25
+      },
+      "campaigns_completed_at_cutoff": 4,
+      "campaigns_completed_after_cutoff": 6,
+      "elapsed_seconds_from_cutoff_to_completion": 613.131,
+      "seconds_per_completed_campaign": 102.188,
+      "campaigns_per_hour": 35.229,
+      "projected_hours_for_560_campaigns": 15.896,
+      "calls_per_completed_campaign": 6.0
+    }
+  },
+  "acceptance": {
+    "exactly_10_campaigns_completed": true,
+    "completed_event_present": true,
+    "campaign_errors_zero": true,
+    "threshold_recorded_as_0.8": true,
+    "model_recorded_as_llama3.1:8b": true,
+    "model_digest_recorded": true,
+    "required_artifacts_present": true,
+    "full_confirmatory_run_started": false,
+    "container_exit_code_independently_recorded": false,
+    "artifact_acceptance": true,
+    "overall_status": "PASS_WITH_CONTAINER_EXIT_CODE_UNAVAILABLE"
+  },
+  "full_run_started": false
+}
