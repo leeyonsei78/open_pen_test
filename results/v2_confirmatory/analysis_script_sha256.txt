@@ -1,0 +1,6 @@
+﻿path=scripts/analysis/confirmatory_stats.py
+sha256=023a561116323e385c309883446926646eaa4f5b6ab1ee2ec9b8bcaf10875a08
+git_commit=933a23f7005bf8f895f688a501321f5b7fe75e54
+revision=2
+sha256=db5be2c5a6aeba47563aa9c3f3601a0f23e00899afb6cb34af1912983a786c9f
+git_commit=e8daa417e6f18444d106202b94ae7c1d2a387d9d

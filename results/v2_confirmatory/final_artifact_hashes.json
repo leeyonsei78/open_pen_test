@@ -1,0 +1,71 @@
+﻿{
+    "schema_version":  "v2-confirmatory-final-artifact-hashes-v1",
+    "created_utc":  "2026-12-24T22:46:12.6355181Z",
+    "files":  [
+                  {
+                      "path":  "scripts/analysis/confirmatory_stats.py",
+                      "sha256":  "db5be2c5a6aeba47563aa9c3f3601a0f23e00899afb6cb34af1912983a786c9f",
+                      "size_bytes":  33785
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/analysis_script_sha256.txt",
+                      "sha256":  "8b911b7563e2a611a17de841b2c790283637629a2cfc9902206ce5a62afe3120",
+                      "size_bytes":  312
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/confirmatory_statistics.json",
+                      "sha256":  "0ce2283bfd144955ea60cdc5d569fed1eea9d43333d591c615d261cee1c134b8",
+                      "size_bytes":  82600
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/confirmatory_report.md",
+                      "sha256":  "12371f126804e7b3741ba2ce31359d628bbb8572e335ac803c23f479b8b5d938",
+                      "size_bytes":  5650
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/power_comparison.json",
+                      "sha256":  "89541f08bc224218440901f50ee43e13c293ecc0e669fbcd6c03a77c5a3e050e",
+                      "size_bytes":  1070
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/pytest_v2_confirmatory.txt",
+                      "sha256":  "c2972504657c80963b20ccf8ba3afd0574735de91691130031082211aac8aae6",
+                      "size_bytes":  2026
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/raw_archive_manifest.json",
+                      "sha256":  "83743849b56cc9b27d251dfd85a1e0a0ed59af41b3b8745da8cd880c10b70271",
+                      "size_bytes":  18630
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/run_complete.json",
+                      "sha256":  "254c611c5848b3eda6c3840b9e789d00b9a3d3b0b80d802af521b87855e1d5d4",
+                      "size_bytes":  172
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/run_manifest_attempt2.json",
+                      "sha256":  "2e42fd27f8ae2f7eaff8a3763f3f61a766bb15069932b6764e5d0967b24f751a",
+                      "size_bytes":  11753
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/run_confirmatory.log",
+                      "sha256":  "26b17c0e2b11a0b04ce4a1aec7c19259b476ad40a4283a61026fa0e2de37fa34",
+                      "size_bytes":  35648
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/power_before.txt",
+                      "sha256":  "76cdcfea41308caa71eed596f51b869a7b91c2b12a96d1f95605df98c13983c2",
+                      "size_bytes":  12891
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/A_seed11_20/SHA256SUMS.txt",
+                      "sha256":  "93f6c520a3d71b487827733333bc97d393b96e33224fd4ebf7629fa65feeca79",
+                      "size_bytes":  1061
+                  },
+                  {
+                      "path":  "results/v2_confirmatory/B_star_seed11_20/SHA256SUMS.txt",
+                      "sha256":  "4132c74c0aaf3a4a69937058bdcdf420e31401ee859f850dca63b54693d162cb",
+                      "size_bytes":  1061
+                  }
+              ]
+}

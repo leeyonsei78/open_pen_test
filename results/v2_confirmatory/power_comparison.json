@@ -1,0 +1,26 @@
+﻿{
+    "schema_version":  "v2-confirmatory-power-comparison-v1",
+    "before_path":  "results/v2_confirmatory/power_before.txt",
+    "before_sha256":  "76cdcfea41308caa71eed596f51b869a7b91c2b12a96d1f95605df98c13983c2",
+    "before":  {
+                   "standby_timeout_ac_minutes":  0,
+                   "disk_timeout_dc_minutes":  10,
+                   "hibernate_timeout_dc_minutes":  0,
+                   "disk_timeout_ac_minutes":  20,
+                   "standby_timeout_dc_minutes":  10,
+                   "hibernate_timeout_ac_minutes":  0
+               },
+    "after":  {
+                  "standby_timeout_ac_minutes":  0,
+                  "hibernate_timeout_ac_minutes":  0,
+                  "hibernate_timeout_dc_minutes":  0,
+                  "disk_timeout_dc_minutes":  10,
+                  "disk_timeout_ac_minutes":  20,
+                  "standby_timeout_dc_minutes":  10
+              },
+    "differences":  [
+
+                    ],
+    "restored":  true,
+    "checked_at_utc":  "2026-12-24T22:41:17.6232873Z"
+}

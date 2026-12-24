@@ -1,0 +1,11 @@
+﻿{
+    "condition":  "A",
+    "container_name":  "finsec-confirmatory-A-seed11-20",
+    "container_id":  "f1b362643f5f36fc00c3f792cc86b52b1e051b6f8ebe95ec8c1ff51c8166df85",
+    "exit_code":  0,
+    "docker_wait_command_exit_code":  0,
+    "started_kst":  "2026-12-24T06:22:14.8993827+09:00",
+    "ended_kst":  "2026-12-24T06:24:31.3759922+09:00",
+    "duration_seconds":  136.477,
+    "recorded_utc":  "2026-12-23T21:24:31.3806852+00:00"
+}

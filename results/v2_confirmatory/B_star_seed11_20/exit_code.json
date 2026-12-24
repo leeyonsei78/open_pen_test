@@ -1,0 +1,11 @@
+﻿{
+    "condition":  "B*",
+    "container_name":  "finsec-confirmatory-Bstar-seed11-20",
+    "container_id":  "a44c33e99635e405c8cf0d882acec61ca7c754af6e99143f1234a5c4fa883630",
+    "exit_code":  0,
+    "docker_wait_command_exit_code":  0,
+    "started_kst":  "2026-12-24T06:24:31.7972649+09:00",
+    "ended_kst":  "2026-12-25T02:28:43.1125540+09:00",
+    "duration_seconds":  72251.315,
+    "recorded_utc":  "2026-12-24T17:28:43.1130690+00:00"
+}

@@ -1,0 +1,121 @@
+﻿{
+    "manifest_version":  "v2-confirmatory-run-manifest-attempt2-1",
+    "attempt":  2,
+    "recorded_at_kst":  "2026-12-24T06:22:02.6588701+09:00",
+    "prior_manifest":  "results/v2_confirmatory/run_manifest.json (preserved; not overwritten)",
+    "attempt1_evidence":  "results/v2_confirmatory/_failed_attempts/attempt1",
+    "git":  {
+                "branch":  "exp/multi-agent-protocol-v2",
+                "head_sha":  "ce1044d6e4422756f69c26d1161f27b15160b89e",
+                "prereg_confirmatory_v1_1_commit":  "ce1044d6e4422756f69c26d1161f27b15160b89e",
+                "status_porcelain":  [
+                                         " M scripts/monitor_b_run.ps1",
+                                         "?? results/v2_10seed/A_rule_ml_baseline/actions.jsonl",
+                                         "?? results/v2_10seed/A_rule_ml_baseline/ai_traces.jsonl",
+                                         "?? results/v2_10seed/A_rule_ml_baseline/assessments.jsonl",
+                                         "?? results/v2_10seed/A_rule_ml_baseline/decisions.jsonl",
+                                         "?? results/v2_10seed/A_rule_ml_baseline/events.jsonl",
+                                         "?? results/v2_10seed/A_rule_ml_baseline/service_topology.json",
+                                         "?? results/v2_10seed/B_ollama_llama3.1_8b/actions.jsonl",
+                                         "?? results/v2_10seed/B_ollama_llama3.1_8b/ai_traces.jsonl",
+                                         "?? results/v2_10seed/B_ollama_llama3.1_8b/assessments.jsonl",
+                                         "?? results/v2_10seed/B_ollama_llama3.1_8b/decisions.jsonl",
+                                         "?? results/v2_10seed/B_ollama_llama3.1_8b/events.jsonl",
+                                         "?? results/v2_10seed/B_ollama_llama3.1_8b/monitor_pid.txt",
+                                         "?? results/v2_10seed/B_ollama_llama3.1_8b/monitor_start.json",
+                                         "?? results/v2_10seed/B_ollama_llama3.1_8b/progress.jsonl",
+                                         "?? results/v2_10seed/B_ollama_llama3.1_8b/service_topology.json",
+                                         "?? results/v2_10seed/B_ollama_qwen2.5_14b_retry1/progress.jsonl",
+                                         "?? results/v2_10seed/B_smoke_llama8b/actions.jsonl",
+                                         "?? results/v2_10seed/B_smoke_llama8b/ai_traces.jsonl",
+                                         "?? results/v2_10seed/B_smoke_llama8b/analysis.json",
+                                         "?? results/v2_10seed/B_smoke_llama8b/analysis.md",
+                                         "?? results/v2_10seed/B_smoke_llama8b/assessments.jsonl",
+                                         "?? results/v2_10seed/B_smoke_llama8b/campaigns.csv",
+                                         "?? results/v2_10seed/B_smoke_llama8b/decisions.jsonl",
+                                         "?? results/v2_10seed/B_smoke_llama8b/events.jsonl",
+                                         "?? results/v2_10seed/B_smoke_llama8b/ollama_ps_before.txt",
+                                         "?? results/v2_10seed/B_smoke_llama8b/progress.jsonl",
+                                         "?? results/v2_10seed/B_smoke_llama8b/run_command.txt",
+                                         "?? results/v2_10seed/B_smoke_llama8b/service_topology.json",
+                                         "?? results/v2_10seed/B_smoke_np512/progress.jsonl",
+                                         "?? results/v2_10seed/C_product_tiers_10seed/run_command.txt",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11/",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11_retry2/actions.jsonl",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11_retry2/ai_traces.jsonl",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11_retry2/assessments.jsonl",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11_retry2/campaigns.csv",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11_retry2/decisions.jsonl",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11_retry2/events.jsonl",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11_retry2/progress.jsonl",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11_retry2/run_command.txt",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11_retry2/run_config.json",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11_retry2/service_topology.json",
+                                         "?? results/v2_confirmatory/B_star_smoke_seed11_retry2/summary.json",
+                                         "?? results/v2_confirmatory/_failed_attempts/",
+                                         "?? results/v2_confirmatory/pilot_seed11/",
+                                         "?? results/v2_confirmatory/pip_freeze.txt",
+                                         "?? results/v2_confirmatory/power_before.txt",
+                                         "?? results/v2_confirmatory/run_manifest.json",
+                                         "?? results/v2_confirmatory/wrapper_check/",
+                                         "?? scripts/run_confirmatory.ps1"
+                                     ],
+                "no_commit":  true
+            },
+    "amendment_1":  {
+                        "path":  "docs/PREREG_CONFIRMATORY_LOCAL_LLM_AMENDMENT_1.md",
+                        "A_command":  "docker compose run -d --name finsec-confirmatory-A-seed11-20 mock-ai-lab python -m finsec.mock_lab `\n  --output results/v2_confirmatory/A_seed11_20 `\n  --seeds 11,12,13,14,15,16,17,18,19,20 `\n  --cases S1,S2,S3,S4,S5 `\n  --training-cases S1,S2,S3 `\n  --bypass-cases S7_BYPASS `\n  --campaigns 3 `\n  --normal-campaigns 6 `\n  --normal-cases NORMAL_DEFAULT,NORMAL_NEW_DEVICE,NORMAL_TRAVEL,NORMAL_APPROVER `\n  --budget 20 `\n  --workers 4 `\n  --delay-ms 50 `\n  --time-regime baseline `\n  --attack-modes fixed,adaptive,fuzzer `\n  --llm-mode off `\n  --defender-llm-model llama3.1:8b `\n  --llm-timeout 180 `\n  --llm-num-predict 512 `\n  --llm-num-ctx 4096 `\n  --llm-gate-mode all `\n  --llm-placement gated_advisor `\n  --llm-block-threshold 0.8 `\n  --progress-interval 1",
+                        "A_command_sha256_utf8":  "cd2c71cde3f60055fc7efae88057ef48baebe23d101284a3dc013860335f295e",
+                        "B_star_command":  "docker compose run -d --name finsec-confirmatory-Bstar-seed11-20 mock-ai-lab python -m finsec.mock_lab `\n  --output results/v2_confirmatory/B_star_seed11_20 `\n  --seeds 11,12,13,14,15,16,17,18,19,20 `\n  --cases S1,S2,S3,S4,S5 `\n  --training-cases S1,S2,S3 `\n  --bypass-cases S7_BYPASS `\n  --campaigns 3 `\n  --normal-campaigns 6 `\n  --normal-cases NORMAL_DEFAULT,NORMAL_NEW_DEVICE,NORMAL_TRAVEL,NORMAL_APPROVER `\n  --budget 20 `\n  --workers 4 `\n  --delay-ms 50 `\n  --time-regime baseline `\n  --attack-modes fixed,adaptive,fuzzer `\n  --llm-mode ollama `\n  --defender-llm-model llama3.1:8b `\n  --llm-timeout 180 `\n  --llm-num-predict 512 `\n  --llm-num-ctx 4096 `\n  --llm-gate-mode all `\n  --llm-placement gated_advisor `\n  --llm-block-threshold 0.8 `\n  --progress-interval 1",
+                        "B_star_command_sha256_utf8":  "13fee3ba2fac3e7cc31d94e0a6a0530aa92348d45c0951604c3baf778206d0d6",
+                        "run_script_A_character_match":  true,
+                        "run_script_B_star_character_match":  true
+                    },
+    "docker":  {
+                   "version":  "Client: Docker Engine - Community\r\n Version:           29.10.1\r\n API version:       1.57\r\n Go version:        go1.27.4\r\n Git commit:        c48360f\r\n Built:             Tue Nov 24 19:49:13 2026\r\n OS/Arch:           windows/amd64\r\n Context:           desktop-linux\r\n\r\nServer: Docker Desktop 4.101.0 (247714)\r\n Engine:\r\n  Version:          29.10.1\r\n  API version:      1.57 (minimum version 1.40)\r\n  Go version:       go1.27.4\r\n  Git commit:       54cd494\r\n  Built:            Tue Nov 24 19:44:43 2026\r\n  OS/Arch:          linux/amd64\r\n  Experimental:     false\r\n containerd:\r\n  Version:          v2.4.2\r\n  GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51\r\n runc:\r\n  Version:          1.5.3\r\n  GitCommit:        v1.5.3-0-g46365c62\r\n docker-init:\r\n  Version:          0.19.0\r\n  GitCommit:        de40ad0",
+                   "image_name":  "open_pen_test-mock-ai-lab",
+                   "image_tag":  "latest",
+                   "image_id":  "8d27904c0704",
+                   "image_digest":  "sha256:8d27904c07040736f68890a78dfc199da255ae774e15ba5e1661f7aba82aa26d",
+                   "wrapper_check":  "results/v2_confirmatory/wrapper_check/exit_code.json recorded 0"
+               },
+    "ollama":  {
+                   "version":  "ollama version is 0.40.25",
+                   "model":  "llama3.1:8b",
+                   "digest":  "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+                   "parameters":  "8.0B",
+                   "quantization":  "Q4_K_M",
+                   "keep_alive_environment":  [
+
+                                              ],
+                   "cli_keep_alive_argument_unchanged":  "10m default; no --llm-keep-alive argument added or changed"
+               },
+    "scripts":  {
+                    "scripts/run_confirmatory.ps1_before_attempt2":  "452063e59a505ae6e0a8f32564aaef5c25d4ce16d6ceeb3b036995582a611400",
+                    "scripts/run_confirmatory.ps1_after_attempt2_fix":  "a30af06d83f47e34e0ada729b352f1f381f1415ec72dfe38ca9f4e0e1fd6c39b",
+                    "scripts/monitor_b_run.ps1":  "8fdd7e1459c18d7693011099ecb9dc06b93bdef3b68a54465bb8aa7096e5ea66",
+                    "src/finsec/mock_lab/__main__.py":  "1d3bdeb4e985d5e3dabc4612d64c995bccd922b64bc3e1f3886bd47756d50be9",
+                    "src/finsec/mock_lab/cli.py":  "c5e92d8781ae6ee3bbadc75216aaec7ffc698e63fc1bf00bf86052c6c0457c40",
+                    "src/finsec/mock_lab/runner.py":  "13ecd6b4fd78f26fe2eb754e9b7a3c6d9af34f5b91dc53c9d2e786f6d4422031"
+                },
+    "power":  {
+                  "power_before_path":  "results/v2_confirmatory/power_before.txt",
+                  "power_before_sha256":  "76cdcfea41308caa71eed596f51b869a7b91c2b12a96d1f95605df98c13983c2",
+                  "power_before_unchanged":  true,
+                  "apply_before_run":  [
+                                           "powercfg /change standby-timeout-ac 0",
+                                           "powercfg /change hibernate-timeout-ac 0",
+                                           "powercfg /change disk-timeout-ac 0"
+                                       ],
+                  "restore_after_run":  true
+              },
+    "execution":  {
+                      "condition_order":  [
+                                              "A",
+                                              "B*"
+                                          ],
+                      "sequential":  true,
+                      "named_detached_wait_logs_remove":  true,
+                      "actual_start_record":  "results/v2_confirmatory/run_confirmatory.log and per-condition exit_code.json"
+                  }
+}
