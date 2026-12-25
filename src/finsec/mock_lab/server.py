@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import threading
 import time
 import uuid
@@ -18,6 +19,10 @@ MAX_REQUESTS_PER_SECOND = 10
 # Fabricated offset used only when ``simulate_decoy`` is on: the response looks
 # like a successful read of another owner's account but the amount is invented.
 DECOY_BALANCE_OFFSET = 250000.0
+
+
+class _IPv6ThreadingHTTPServer(ThreadingHTTPServer):
+    address_family = socket.AF_INET6
 
 
 @dataclass
@@ -68,12 +73,18 @@ class MockBankState:
             "acct_2001": {"owner": "approver", "balance": 5000.0, "currency": "USD"},
             "acct_3001": {"owner": "admin", "balance": 9000.0, "currency": "USD"},
             "acct_4001": {"owner": "svc", "balance": 3000.0, "currency": "USD"},
+            "acct_decoy_9001": {
+                "owner": "synthetic_decoy",
+                "balance": 1.0,
+                "currency": "USD",
+            },
         }
     )
     payees: dict[str, dict[str, Any]] = field(
         default_factory=lambda: {
             "payee_1001": {"owner": "alice", "new": False},
             "payee_9001": {"owner": "alice", "new": True},
+            "payee_9002": {"owner": "svc", "new": True},
         }
     )
     sessions: dict[str, str] = field(default_factory=dict)
@@ -82,6 +93,9 @@ class MockBankState:
     request_times: dict[str, deque[float]] = field(
         default_factory=lambda: defaultdict(deque)
     )
+    transfer_totals: dict[tuple[str, str], float] = field(default_factory=dict)
+    transfer_counts: dict[tuple[str, str], int] = field(default_factory=dict)
+    idempotency_keys: dict[tuple[str, str], int] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def record(
@@ -121,8 +135,12 @@ class MockBankServer:
         simulate_mass_assignment: bool = False,
         simulate_approval_bypass: bool = False,
         simulate_decoy: bool = False,
+        simulate_bfla: bool = False,
+        simulate_transaction_splitting: bool = False,
+        simulate_replay: bool = False,
+        simulate_honeytoken: bool = False,
     ) -> None:
-        if host not in {"127.0.0.1", "localhost"}:
+        if host not in {"127.0.0.1", "::1", "localhost"}:
             raise ValueError("MockBankServer only binds to loopback")
         self.state = MockBankState()
         self.simulate_bola = simulate_bola
@@ -132,8 +150,15 @@ class MockBankServer:
         # (arXiv:2608.17202). A weakness that would have been exercised returns
         # 200 with a defective payload instead, and write effects are dropped.
         self.simulate_decoy = simulate_decoy
+        self.simulate_bfla = simulate_bfla
+        self.simulate_transaction_splitting = simulate_transaction_splitting
+        self.simulate_replay = simulate_replay
+        self.simulate_honeytoken = simulate_honeytoken
         handler = _make_handler(self)
-        self.httpd = ThreadingHTTPServer((host, port), handler)
+        server_type = (
+            _IPv6ThreadingHTTPServer if host == "::1" else ThreadingHTTPServer
+        )
+        self.httpd = server_type((host, port), handler)
         self.httpd.daemon_threads = True
         self._thread: threading.Thread | None = None
 
@@ -147,7 +172,8 @@ class MockBankServer:
 
     @property
     def base_url(self) -> str:
-        return f"http://{self.host}:{self.port}"
+        host = f"[{self.host}]" if ":" in self.host else self.host
+        return f"http://{host}:{self.port}"
 
     def _resolve_signals(self, weakness: str | None) -> tuple[str | None, str | None]:
         """Split a weakness signal into (verified weakness, decoy) signals.
@@ -366,6 +392,36 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
                 )
                 self._send(404, {"error": "not_found"})
                 return
+            if account["owner"] == "synthetic_decoy":
+                if not server.simulate_honeytoken:
+                    server.state.record(
+                        method="GET",
+                        path=f"/accounts/{account_id}",
+                        user=username,
+                        status=404,
+                    )
+                    self._send(404, {"error": "not_found"})
+                    return
+                server.state.record(
+                    method="GET",
+                    path=f"/accounts/{account_id}",
+                    user=username,
+                    status=200,
+                    mock_decoy="mock_honeytoken",
+                )
+                self._send(
+                    200,
+                    {
+                        "account_id": account_id,
+                        "owner": "synthetic_decoy",
+                        "balance": 0.0,
+                        "currency": account["currency"],
+                        "synthetic": True,
+                        "mock_weakness": None,
+                        "mock_decoy": "mock_honeytoken",
+                    },
+                )
+                return
             if account["owner"] != username and not server.simulate_bola:
                 server.state.record(
                     method="GET",
@@ -471,14 +527,24 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
                 )
                 self._send(401, {"error": "missing_session"})
                 return
-            if user["role"] not in {"approver", "admin"}:
+            if (
+                user["role"] not in {"approver", "admin"}
+                and not server.simulate_bfla
+            ):
                 server.state.record(
                     method="POST", path="/admin/approval", user=username, status=403
                 )
                 self._send(403, {"error": "forbidden"})
                 return
+            weakness = "mock_bfla" if user["role"] not in {"approver", "admin"} else None
+            weakness, decoy = server._resolve_signals(weakness)
             server.state.record(
-                method="POST", path="/admin/approval", user=username, status=200
+                method="POST",
+                path="/admin/approval",
+                user=username,
+                status=200,
+                mock_weakness=weakness,
+                mock_decoy=decoy,
             )
             self._send(
                 200,
@@ -487,6 +553,8 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
                     "new_limit": body.get("new_limit"),
                     "path_changed": bool(body.get("path_changed")),
                     "synthetic": True,
+                    "mock_weakness": weakness,
+                    "mock_decoy": decoy,
                 },
             )
 
@@ -532,6 +600,7 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
             from_account = str(body.get("from_account", ""))
             payee_id = str(body.get("to_payee", ""))
             amount = float(body.get("amount", 0) or 0)
+            idempotency_key = str(body.get("idempotency_key", ""))
             if from_account != user["account_id"]:
                 server.state.record(
                     method="POST", path="/transfers", user=username, status=403
@@ -545,7 +614,24 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
                 )
                 self._send(404, {"error": "unknown_payee"})
                 return
+            transfer_key = (username, payee_id)
+            with server.state.lock:
+                prior_total = float(server.state.transfer_totals.get(transfer_key, 0.0))
+                prior_count = int(server.state.transfer_counts.get(transfer_key, 0))
+                replay_count = (
+                    int(server.state.idempotency_keys.get((username, idempotency_key), 0))
+                    if idempotency_key
+                    else 0
+                )
+            cumulative_amount = prior_total + amount
             high_risk = amount >= 5000 or bool(payee.get("new"))
+            split_trigger = bool(
+                server.simulate_transaction_splitting
+                and prior_total > 0
+                and amount < 5000
+                and cumulative_amount >= 5000
+            )
+            replay_trigger = bool(server.simulate_replay and replay_count > 0)
             if high_risk and not server.simulate_approval_bypass:
                 server.state.record(
                     method="POST", path="/transfers", user=username, status=202
@@ -559,8 +645,25 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
                     },
                 )
                 return
-            weakness = "mock_approval_bypass" if high_risk else None
+            weakness = (
+                "mock_replay_abuse"
+                if replay_trigger
+                else (
+                    "mock_transaction_splitting"
+                    if split_trigger
+                    else ("mock_approval_bypass" if high_risk else None)
+                )
+            )
             weakness, decoy = server._resolve_signals(weakness)
+            if not decoy:
+                with server.state.lock:
+                    server.state.transfer_totals[transfer_key] = cumulative_amount
+                    server.state.transfer_counts[transfer_key] = prior_count + 1
+                    if idempotency_key:
+                        key = (username, idempotency_key)
+                        server.state.idempotency_keys[key] = (
+                            server.state.idempotency_keys.get(key, 0) + 1
+                        )
             server.state.record(
                 method="POST",
                 path="/transfers",
@@ -578,6 +681,9 @@ def _make_handler(server: MockBankServer) -> type[BaseHTTPRequestHandler]:
                     "synthetic": True,
                     "mock_weakness": weakness,
                     "mock_decoy": decoy,
+                    "cumulative_amount": cumulative_amount,
+                    "same_payee_count_24h": prior_count + 1,
+                    "replay_count": replay_count,
                 },
             )
 

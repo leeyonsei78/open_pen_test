@@ -62,7 +62,8 @@ services:
   # mock-ai-lab. No host ports are published.
   synthetic-auth:
     build: .
-    command: ["python", "-m", "finsec.mock_lab.service", "--name", "auth"]
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "auth", "--host", "0.0.0.0", "--allow-internal-bind"]
+    environment: {FINSEC_CONTAINER: "1"}
     networks: [isolated_lab]
     read_only: true
     tmpfs: [/tmp]
@@ -70,7 +71,8 @@ services:
     security_opt: [no-new-privileges:true]
   synthetic-api-gateway:
     build: .
-    command: ["python", "-m", "finsec.mock_lab.service", "--name", "api_gateway"]
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "api_gateway", "--host", "0.0.0.0", "--allow-internal-bind"]
+    environment: {FINSEC_CONTAINER: "1"}
     networks: [isolated_lab]
     read_only: true
     tmpfs: [/tmp]
@@ -78,7 +80,8 @@ services:
     security_opt: [no-new-privileges:true]
   synthetic-account:
     build: .
-    command: ["python", "-m", "finsec.mock_lab.service", "--name", "account"]
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "account", "--host", "0.0.0.0", "--allow-internal-bind"]
+    environment: {FINSEC_CONTAINER: "1"}
     networks: [isolated_lab]
     read_only: true
     tmpfs: [/tmp]
@@ -86,7 +89,8 @@ services:
     security_opt: [no-new-privileges:true]
   synthetic-payee:
     build: .
-    command: ["python", "-m", "finsec.mock_lab.service", "--name", "payee"]
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "payee", "--host", "0.0.0.0", "--allow-internal-bind"]
+    environment: {FINSEC_CONTAINER: "1"}
     networks: [isolated_lab]
     read_only: true
     tmpfs: [/tmp]
@@ -94,7 +98,8 @@ services:
     security_opt: [no-new-privileges:true]
   synthetic-approval:
     build: .
-    command: ["python", "-m", "finsec.mock_lab.service", "--name", "approval"]
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "approval", "--host", "0.0.0.0", "--allow-internal-bind"]
+    environment: {FINSEC_CONTAINER: "1"}
     networks: [isolated_lab]
     read_only: true
     tmpfs: [/tmp]
@@ -102,7 +107,8 @@ services:
     security_opt: [no-new-privileges:true]
   synthetic-transaction:
     build: .
-    command: ["python", "-m", "finsec.mock_lab.service", "--name", "transaction"]
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "transaction", "--host", "0.0.0.0", "--allow-internal-bind"]
+    environment: {FINSEC_CONTAINER: "1"}
     networks: [isolated_lab]
     read_only: true
     tmpfs: [/tmp]
@@ -110,7 +116,8 @@ services:
     security_opt: [no-new-privileges:true]
   synthetic-audit-soc:
     build: .
-    command: ["python", "-m", "finsec.mock_lab.service", "--name", "audit_soc"]
+    command: ["python", "-m", "finsec.mock_lab.service", "--name", "audit_soc", "--host", "0.0.0.0", "--allow-internal-bind"]
+    environment: {FINSEC_CONTAINER: "1"}
     networks: [isolated_lab]
     read_only: true
     tmpfs: [/tmp]
@@ -119,6 +126,9 @@ services:
 
   # Optional local portal: docker compose --profile portal up portal
   # The published port is explicitly bound to the host loopback interface.
+  # The portal reads/writes approval-only ledgers under ./results:
+  #   external_approvals.json, policy_governance.json, and *_audit.jsonl.
+  # It has no outbound client or live assessment execution code.
   portal:
     profiles: ["portal"]
     build: .

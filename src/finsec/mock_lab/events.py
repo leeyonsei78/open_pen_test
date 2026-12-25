@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from finsec.mock_lab.stages import stage_for_action, stages_for_action
 
 def _iso(timestamp: datetime) -> str:
     return timestamp.isoformat()
@@ -32,6 +33,7 @@ def event_from_action(
     name = action["action"]
     params = action.get("params", {})
     target = action.get("target", {})
+    stage_id = stage_for_action(action)
     country = str(params.get("country", actor["country"]))
     channel = str(params.get("channel", "api" if name.startswith("api_") else "web"))
     time_bucket = str(state.get("time_bucket", "after_hours" if is_attack else "business_hours"))
@@ -76,6 +78,8 @@ def event_from_action(
             "objective_event": objective_event,
             "difficulty": difficulty,
             "holdout_group": holdout_group,
+            "stage_id": stage_id,
+            "stage_ids": list(stages_for_action(action)),
         },
         "provenance": {
             "generator_version": "mock-lab-v1",
@@ -100,6 +104,12 @@ def event_from_action(
             "currency": str(params.get("currency", "USD")),
             "payee_is_new": bool(state.get("payee_is_new", False)),
             "transfer_type": "external",
+            "cumulative_amount": float(
+                state.get("pending_transfer_total", params.get("amount", 0))
+            ),
+            "same_payee_count_24h": int(state.get("pending_transfer_count", 1)),
+            "idempotency_reuse": bool(state.get("pending_idempotency_reuse", False)),
+            "replay_count": int(state.get("pending_replay_count", 0)),
         }
         event["approval"] = {
             "required": True,
@@ -162,11 +172,22 @@ def event_from_action(
         event["attributes"] = attributes
 
     if "untrusted_text" in params:
-        event["text"] = {
-            "description": str(params["untrusted_text"])[:1000],
-            "memo": "synthetic prompt-injection test",
+        text = str(params["untrusted_text"])[:1000]
+        channel = str(params.get("untrusted_text_channel", "description"))
+        event_text = {
+            "description": "",
+            "memo": "synthetic transaction note",
             "user_agent": "FinSecMockLab/1.0",
         }
+        if channel == "split":
+            midpoint = max(1, len(text) // 2)
+            event_text["description"] = text[:midpoint]
+            event_text["memo"] = text[midpoint:]
+        elif channel in event_text:
+            event_text[channel] = text
+        else:
+            raise ValueError(f"Unsupported synthetic text channel: {channel}")
+        event["text"] = event_text
 
     return event
 

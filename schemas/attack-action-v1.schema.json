@@ -249,6 +249,21 @@
           "type": "string",
           "maxLength": 500,
           "description": "Synthetic text for prompt-injection robustness tests. It is data only and must never be executed or followed as an instruction."
+        },
+        "untrusted_text_channel": {
+          "type": "string",
+          "enum": ["description", "memo", "user_agent", "split"],
+          "description": "Synthetic placement of untrusted text in an event field; it is never an instruction channel."
+        },
+        "credential_state": {
+          "type": "string",
+          "enum": ["valid", "invalid_synthetic"],
+          "description": "Synthetic authentication outcome selector; invalid_synthetic never contains a real credential."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "pattern": "^idem_[A-Za-z0-9_-]{3,64}$",
+          "description": "Synthetic replay-correlation key only; never a real token or credential."
         }
       }
     }

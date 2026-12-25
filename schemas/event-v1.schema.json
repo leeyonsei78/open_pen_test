@@ -266,6 +266,24 @@
         "transfer_type": {
           "type": "string",
           "enum": ["internal", "external", "batch", "payout"]
+        },
+        "cumulative_amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "same_payee_count_24h": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "idempotency_reuse": {
+          "type": "boolean"
+        },
+        "replay_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
         }
       }
     },
@@ -449,7 +467,7 @@
         },
         "scenario_id": {
           "type": ["string", "null"],
-          "enum": ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", null]
+          "enum": ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12", "S13", "S14", null]
         },
         "objective_event": {
           "type": "boolean"
@@ -460,7 +478,20 @@
         },
         "holdout_group": {
           "type": "string",
-          "enum": ["main", "holdout", "holdout_low_slow", "robustness"]
+          "enum": ["main", "holdout", "holdout_low_slow", "robustness", "advanced_holdout"]
+        },
+        "stage_id": {
+          "type": "string",
+          "pattern": "^ST[0-9]{2}_[A-Z0-9_]+$"
+        },
+        "stage_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^ST[0-9]{2}_[A-Z0-9_]+$"
+          }
         },
         "failure_mode": {
           "type": "string",

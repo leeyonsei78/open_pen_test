@@ -54,6 +54,8 @@
         "role_field_manipulation",
         "identity_mismatch",
         "supply_chain_drift",
+        "transaction_splitting",
+        "idempotency_reuse",
         "prompt_injection_suspected",
         "insufficient_context",
         "policy_match",

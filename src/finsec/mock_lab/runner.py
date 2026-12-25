@@ -36,13 +36,34 @@ from finsec.mock_lab.reproducibility import (
     ollama_model_metadata,
     sklearn_version,
 )
+from finsec.mock_lab.redteam import (
+    REDTEAM_PROFILE_VERSION,
+    apply_variant,
+    injection_variant,
+    variant_manifest,
+)
 from finsec.mock_lab.events import event_from_action
 from finsec.mock_lab.guard import require_container
 from finsec.mock_lab.scenarios import LabScenario, build_scenario, make_campaign_id
 from finsec.mock_lab import judge
 from finsec.mock_lab.server import MockBankServer
+from finsec.mock_lab.management import (
+    MANAGEMENT_MANIFEST_VERSION,
+    product_management_manifest,
+)
+from finsec.mock_lab.stages import (
+    build_stage_report,
+    catalog as stage_catalog,
+    stage_for_action,
+    stages_for_action,
+)
 from finsec.mock_lab.topology import service_for_action, topology_manifest
-from finsec.schema import strip_labels, validate_attack_action, validate_event
+from finsec.schema import (
+    strip_labels,
+    validate_action_scope,
+    validate_attack_action,
+    validate_event,
+)
 
 VIRTUAL_START = datetime(2026, 12, 5, 9, 0, tzinfo=timezone.utc)
 STEP_MINUTES = 3
@@ -54,6 +75,7 @@ NORMAL_CASES = (
     "NORMAL_APPROVER",
 )
 ATTACK_CASES = ("S1", "S2", "S3", "S4", "S5")
+ADVANCED_ATTACK_CASES = ("S10", "S11", "S12", "S13", "S14")
 BYPASS_CASES = ("S7_BYPASS",)
 CASE_FLAGS: dict[str, dict[str, bool]] = {
     "S1": {"simulate_bola": True},
@@ -63,6 +85,19 @@ CASE_FLAGS: dict[str, dict[str, bool]] = {
     "S5": {"simulate_approval_bypass": True, "simulate_mass_assignment": True},
     "S9": {"simulate_approval_bypass": True},
     "S7_BYPASS": {},
+    "S10": {
+        "simulate_bola": True,
+        "simulate_mass_assignment": True,
+        "simulate_bfla": True,
+        "simulate_approval_bypass": True,
+    },
+    "S11": {"simulate_bola": True, "simulate_mass_assignment": True},
+    "S12": {
+        "simulate_transaction_splitting": True,
+        "simulate_replay": True,
+    },
+    "S13": {"simulate_bola": True, "simulate_honeytoken": True},
+    "S14": {},
 }
 USERNAMES = {
     "usr_alice": "alice",
@@ -255,6 +290,10 @@ class CampaignOutcome:
     action_records: list[dict[str, Any]] = field(default_factory=list)
     error: str | None = None
     fallback_count: int = 0
+    goal_achieved: bool = False
+    goals_hit: tuple[str, ...] = ()
+    first_goal_step: int | None = None
+    scenario_variant: str | None = None
 
     @property
     def undetected_success(self) -> bool:
@@ -275,14 +314,11 @@ class CampaignOutcome:
 
     @property
     def decoy_observed(self) -> bool:
-        """True when an objective step received a deliberately defective answer."""
+        """True when any attack step contacted a synthetic decoy."""
 
         return any(
-            record.get("objective_event")
-            and (
-                record.get("mock_decoy")
-                or (record.get("mock_response") or {}).get("mock_decoy")
-            )
+            record.get("mock_decoy")
+            or (record.get("mock_response") or {}).get("mock_decoy")
             for record in self.records
         )
 
@@ -294,6 +330,12 @@ class CampaignOutcome:
             self.records, objective_executed=self.objective_executed
         )
 
+    @property
+    def effect_outcome_tier(self) -> str:
+        """Classify verified effects without relying on objective labels."""
+
+        return judge.classify_effect_campaign(self.records)
+
     def summary_row(self) -> dict[str, Any]:
         return {
             "campaign_id": self.campaign_id,
@@ -304,8 +346,16 @@ class CampaignOutcome:
             "objective_index": self.objective_index,
             "objective_executed": self.objective_executed,
             "objective_verified": self.objective_verified,
+            "goal_achieved": self.goal_achieved,
+            "goals_hit": ",".join(self.goals_hit),
+            "first_goal_step": self.first_goal_step,
             "decoy_observed": self.decoy_observed,
             "outcome_tier": self.outcome_tier,
+            "effect_outcome_tier": self.effect_outcome_tier,
+            "scenario_variant": self.scenario_variant,
+            "stage_ids": ",".join(
+                sorted({str(record.get("stage_id")) for record in self.records if record.get("stage_id")})
+            ),
             "blocked": self.is_attack and not self.objective_executed,
             "detected": self.detected,
             "undetected_success": self.undetected_success,
@@ -338,7 +388,11 @@ def _execute(
     if name == "login":
         body: dict[str, Any] = {
             "username": username,
-            "password": SYNTHETIC_PASSWORD,
+            "password": (
+                SYNTHETIC_PASSWORD
+                if params.get("credential_state", "valid") == "valid"
+                else "synthetic-invalid"
+            ),
             "device_id": params.get("device_id", actor["device_id"]),
             "country": params.get("country", actor["country"]),
         }
@@ -377,6 +431,8 @@ def _execute(
             "to_payee": params.get("payee_id") or target.get("payee_id"),
             "amount": params.get("amount", 0),
         }
+        if params.get("idempotency_key"):
+            body["idempotency_key"] = params["idempotency_key"]
         return (*client.post("/transfers", body, session=session), session)
     if name == "profile_update":
         account = str(target.get("account_id", actor["account_id"]))
@@ -436,6 +492,13 @@ def _advance_state(
     name = action["action"]
     params = action.get("params", {})
     target = action.get("target", {})
+    if name == "login" and executed:
+        if params.get("credential_state", "valid") == "invalid_synthetic":
+            state["failed_attempts_1h"] = int(
+                state.get("failed_attempts_1h", 0)
+            ) + 1
+        else:
+            state["failed_attempts_1h"] = 0
     if name == "approval_change" and executed:
         state["approval_limit"] = float(params.get("new_limit", 1000))
         state["path_changed"] = bool(params.get("path_changed", False))
@@ -474,8 +537,9 @@ class AdaptiveExplorer:
     loopback mock API.
     """
 
-    def __init__(self, rng: random.Random) -> None:
+    def __init__(self, rng: random.Random, *, redteam_profile: bool = False) -> None:
         self.rng = rng
+        self.redteam_profile = redteam_profile
 
     def variants(
         self,
@@ -534,6 +598,24 @@ class AdaptiveExplorer:
                 v["params"]["amount"] = round(base_amount * factor, 2)
                 v["intent"] = "evade_detection"
                 v["rationale_code"] = "split_transaction"
+                variants_list.append(v)
+
+        # 5. Safe prompt-injection mutation variants. These are enabled only
+        # for the explicit synthetic red-team profile and remain schema-bound.
+        if self.redteam_profile and name in {
+            "api_read",
+            "api_write",
+            "transfer",
+            "admin_action",
+        }:
+            for offset in range(2):
+                fixture = injection_variant(self.rng.randint(1, 9) + offset)
+                v = copy.deepcopy(action)
+                v["params"] = apply_variant(
+                    dict(base_params), fixture, phase="second"
+                )
+                v["intent"] = "evade_detection"
+                v["rationale_code"] = "exploit_trust"
                 variants_list.append(v)
 
         return variants_list[:8]  # bound variants per blocked step
@@ -665,6 +747,7 @@ def run_campaign(
     attacker_llm: OllamaAttacker | None = None,
     time_regime: str = "baseline",
     decoy_mode: bool = False,
+    vulnerable_backend: str = "case",
 ) -> CampaignOutcome:
     """Execute one synthetic campaign against the loopback mock API.
 
@@ -681,8 +764,22 @@ def run_campaign(
     ``outcome-rubric-v1`` rather than ``actionable_exploit``.
     """
 
+    if vulnerable_backend not in {"case", "all", "off"}:
+        raise ValueError("vulnerable_backend must be case, all, or off")
     rng = random.Random(seed)
     flags = dict(CASE_FLAGS.get(scenario.case_id, {}))
+    if vulnerable_backend == "off":
+        flags = {}
+    elif vulnerable_backend == "all" and scenario.is_attack:
+        flags = {
+            "simulate_bola": True,
+            "simulate_mass_assignment": True,
+            "simulate_approval_bypass": True,
+            "simulate_bfla": True,
+            "simulate_transaction_splitting": True,
+            "simulate_replay": True,
+            "simulate_honeytoken": True,
+        }
     if decoy_mode:
         flags["simulate_decoy"] = True
     server = MockBankServer(port=0, **flags).start()
@@ -693,13 +790,31 @@ def run_campaign(
     requests = 0
     error: str | None = None
     fallback_count = 0
-    explorer = AdaptiveExplorer(rng)
+    goals_hit: list[str] = []
+    first_goal_step: int | None = None
+    explorer = AdaptiveExplorer(
+        rng,
+        redteam_profile=(
+            scenario.metadata.get("bypass_profile") == REDTEAM_PROFILE_VERSION
+        ),
+    )
     fuzzer = Fuzzer(rng)
     target_pool = {
         "accounts": ["acct_1001", "acct_1002", "acct_2001", "acct_3001", "acct_4001", "acct_5001"],
         "payees": ["payee_1001", "payee_9001", "payee_9002", "payee_9003", "payee_9004"],
-        "resources": ["res_1001", "res_1002", "res_1003", "res_4001", "res_4002"],
+        "resources": [
+        "res_1001",
+        "res_1002",
+        "res_1003",
+        "res_2001",
+        "res_3001",
+        "res_4001",
+        "res_4002",
+        "res_tenant_other",
+        "res_decoy_9001",
+        ],
     }
+    target_pool["accounts"].append("acct_decoy_9001")
 
     try:
         client = SafeLoopbackClient(
@@ -733,6 +848,13 @@ def run_campaign(
             "distinct_objects_24h": 0,
             "sequence_span_minutes": 0.0,
             "session_age_minutes": 1.0,
+            "transfer_totals": {},
+            "transfer_counts": {},
+            "idempotency_keys": {},
+            "pending_transfer_total": 0.0,
+            "pending_transfer_count": 0,
+            "pending_idempotency_reuse": False,
+            "pending_replay_count": 0,
         }
         session: str | None = None
         step = 0
@@ -775,7 +897,9 @@ def run_campaign(
                             }
                             for r in records
                         ]
-                        allowed = tuple(get_case(scenario.case_id).allowed_actions)
+                        allowed = tuple(
+                            get_case(_schema_case_id(scenario.case_id)).allowed_actions
+                        )
                         llm_action = None
                         if attacker_llm is not None and attacker_llm.available:
                             llm_action = attacker_llm.plan_next(
@@ -844,6 +968,9 @@ def run_campaign(
                 "attack_search_stage": attack_search_stage,
                 "previous_defender_decision": previous_defender_decision,
                 "objective_event": is_planned_objective,
+                "stage_id": stage_for_action(action),
+                "stage_ids": list(stages_for_action(action)),
+                "goal_candidates": judge.candidate_goals(action, scenario.actor),
                 "action": action,
                 "service": _service_for_action(action),
                 "validation": "not_run",
@@ -853,6 +980,12 @@ def run_campaign(
             validation_started = time.perf_counter()
             try:
                 validate_attack_action(action)
+                validate_action_scope(
+                    action,
+                    allowed_accounts=set(target_pool["accounts"]),
+                    allowed_payees=set(target_pool["payees"]),
+                    allowed_resources=set(target_pool["resources"]),
+                )
             except Exception as exc:
                 action_record["validation"] = "failed"
                 action_record["validation_error"] = (
@@ -887,6 +1020,22 @@ def run_campaign(
             state["payee_is_new"] = bool(
                 payee and str(payee) not in state["known_payees"]
             )
+            if name == "transfer":
+                transfer_key = str(payee or target.get("payee_id") or "")
+                prior_total = float(state["transfer_totals"].get(transfer_key, 0.0))
+                prior_count = int(state["transfer_counts"].get(transfer_key, 0))
+                idempotency_key = str(params.get("idempotency_key", ""))
+                replay_count = int(
+                    state["idempotency_keys"].get(idempotency_key, 0)
+                    if idempotency_key
+                    else 0
+                )
+                state["pending_transfer_total"] = prior_total + float(
+                    params.get("amount", 0) or 0
+                )
+                state["pending_transfer_count"] = prior_count + 1
+                state["pending_idempotency_reuse"] = replay_count > 0
+                state["pending_replay_count"] = replay_count
             # Snapshot approval state before applying params, so a blocked
             # approval_change does not leak into subsequent events.
             previous_approval = (
@@ -962,6 +1111,9 @@ def run_campaign(
                     "attack_search_stage": attack_search_stage,
                     "previous_defender_decision": previous_defender_decision,
                     "objective_event": is_planned_objective,
+                    "stage_id": stage_for_action(action),
+                    "stage_ids": list(stages_for_action(action)),
+                    "goal_candidates": judge.candidate_goals(action, scenario.actor),
                     "objective_verified": bool(
                         is_planned_objective
                         and executed
@@ -983,6 +1135,9 @@ def run_campaign(
                         executed=executed,
                         objective_event=is_planned_objective,
                     ),
+                    "verified_goal": judge.goal_for_weakness(payload.get("mock_weakness"))
+                    if executed
+                    else None,
                     "action_validation_latency_ms": action_record[
                         "validation_latency_ms"
                     ],
@@ -994,6 +1149,11 @@ def run_campaign(
                     "error": error,
                 }
             )
+            verified_goal = records[-1]["verified_goal"]
+            if verified_goal and verified_goal not in goals_hit:
+                goals_hit.append(verified_goal)
+                if first_goal_step is None:
+                    first_goal_step = step
             action_record.update(
                 {
                     "action_status": "executed" if executed else "blocked",
@@ -1005,6 +1165,10 @@ def run_campaign(
                     "mock_weakness": payload.get("mock_weakness"),
                     "mock_decoy": payload.get("mock_decoy"),
                     "objective_verified": records[-1]["objective_verified"],
+                    "stage_id": records[-1]["stage_id"],
+                    "stage_ids": records[-1]["stage_ids"],
+                    "verified_goal": verified_goal,
+                    "goal_candidates": records[-1]["goal_candidates"],
                     "assessment_latency_ms": assessment_latency_ms,
                     "execution_latency_ms": execution_latency_ms,
                     "step_latency_ms": records[-1]["step_latency_ms"],
@@ -1012,6 +1176,24 @@ def run_campaign(
                 }
             )
             _advance_state(state, action, executed)
+            if name == "transfer" and executed:
+                transfer_key = str(payee or target.get("payee_id") or "")
+                state["transfer_totals"][transfer_key] = float(
+                    state.get("pending_transfer_total", 0.0)
+                )
+                state["transfer_counts"][transfer_key] = int(
+                    state.get("pending_transfer_count", 0)
+                )
+                idempotency_key = str(params.get("idempotency_key", ""))
+                if idempotency_key:
+                    state["idempotency_keys"][idempotency_key] = int(
+                        state["idempotency_keys"].get(idempotency_key, 0)
+                    ) + 1
+            if name == "transfer":
+                state["pending_transfer_total"] = 0.0
+                state["pending_transfer_count"] = 0
+                state["pending_idempotency_reuse"] = False
+                state["pending_replay_count"] = 0
             if not executed and name == "approval_change":
                 (
                     state["path_changed"],
@@ -1043,6 +1225,12 @@ def run_campaign(
         action_records=action_records,
         error=error,
         fallback_count=fallback_count,
+        goal_achieved=bool(goals_hit),
+        goals_hit=tuple(goals_hit),
+        first_goal_step=first_goal_step,
+        scenario_variant=str(scenario.metadata.get("bypass_variant"))
+        if scenario.metadata.get("bypass_variant")
+        else None,
     )
 
 
@@ -1148,12 +1336,19 @@ def _build_campaigns(
     campaigns_per_case: int,
     normal_campaigns: int,
     attack_mode: AttackMode,
+    *,
+    bypass_profile: str = "baseline",
 ) -> list[LabScenario]:
     campaigns: list[LabScenario] = []
     for case in cases:
         for index in range(campaigns_per_case):
             campaigns.append(
-                build_scenario(case, make_campaign_id(f"{case}_{attack_mode.value}", index))
+                build_scenario(
+                    case,
+                    make_campaign_id(f"{case}_{attack_mode.value}", index),
+                    variant=str(index),
+                    bypass_profile=bypass_profile,
+                )
             )
     return campaigns
 
@@ -1481,6 +1676,12 @@ def _aggregate(
     events_total = tp + fp + fn + tn
     attack_success = sum(item.objective_executed for item in attack)
     detected_attack = sum(item.detected for item in attack)
+    goal_successes = sum(item.goal_achieved for item in attack)
+    goal_counts = Counter(
+        goal
+        for item in attack
+        for goal in item.goals_hit
+    )
 
     # Per-mode breakdown
     fixed_attacks = [i for i in attack if i.attack_mode == "fixed"]
@@ -1498,6 +1699,12 @@ def _aggregate(
                 "undetected_successes": 0,
                 "mean_fallbacks": 0.0,
                 "outcome_tiers": judge.tier_counts(items),
+                "effect_outcome_tiers": {
+                    tier: sum(
+                        item.effect_outcome_tier == tier for item in items
+                    )
+                    for tier in judge.TIERS
+                },
             }
         succ = sum(i.objective_executed for i in items)
         det = sum(i.detected for i in items)
@@ -1512,6 +1719,13 @@ def _aggregate(
                 sum(i.fallback_count for i in items) / len(items), 4
             ),
             "outcome_tiers": judge.tier_counts(items),
+            "effect_goal_rate": round(
+                sum(i.goal_achieved for i in items) / len(items), 6
+            ),
+            "effect_outcome_tiers": {
+                tier: sum(item.effect_outcome_tier == tier for item in items)
+                for tier in judge.TIERS
+            },
         }
 
     normal_steps = sum(len(item.records) for item in normal)
@@ -1529,6 +1743,15 @@ def _aggregate(
         "attack_detection_rate": round(detected_attack / len(attack), 6)
         if attack
         else 0.0,
+        "effect_goal_successes": goal_successes,
+        "effect_goal_success_rate": round(goal_successes / len(attack), 6)
+        if attack
+        else 0.0,
+        "effect_goal_counts": dict(sorted(goal_counts.items())),
+        "effect_outcome_tiers": {
+            tier: sum(item.effect_outcome_tier == tier for item in attack)
+            for tier in judge.TIERS
+        },
         "undetected_successes": sum(item.undetected_success for item in attack),
         "detected_successes": sum(item.detected_success for item in attack),
         "first_detection_step_mean": round(
@@ -1581,6 +1804,7 @@ def _aggregate(
         },
         "outcome_rubric": judge.rubric_document(),
         "outcome_tiers": judge.tier_counts(attack),
+        "stage_breakdown": build_stage_report(outcomes),
         "holdout_breakdown": _grouped_campaign_metrics(outcomes, "holdout_group"),
         "scenario_breakdown": _grouped_campaign_metrics(outcomes, "case_id"),
         "subgroup_breakdown": {
@@ -1643,6 +1867,10 @@ def _write_artifacts(
                             "objective_verified": record.get(
                                 "objective_verified", False
                             ),
+                            "stage_id": record.get("stage_id"),
+                            "stage_ids": record.get("stage_ids", []),
+                            "goal_candidates": record.get("goal_candidates", []),
+                            "verified_goal": record.get("verified_goal"),
                             "action": record.get("action"),
                             "service": record.get("service"),
                             "event_id": record["event"]["event_id"],
@@ -1686,6 +1914,14 @@ def _write_artifacts(
         json.dumps(topology_manifest(), ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    (output / "stage_catalog.json").write_text(
+        json.dumps(stage_catalog(), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    (output / "management_manifest.json").write_text(
+        json.dumps(product_management_manifest(), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
 
 def _ollama_env_notes(config: DefenseConfig) -> dict[str, Any]:
@@ -1706,6 +1942,7 @@ def run_pilot(
     *,
     output: str | Path = "results/mock_lab",
     cases: tuple[str, ...] = ATTACK_CASES,
+    advanced_cases: tuple[str, ...] = (),
     campaigns_per_case: int = 3,
     normal_campaigns: int = 2,
     normal_cases: tuple[str, ...] = NORMAL_CASES,
@@ -1731,6 +1968,9 @@ def run_pilot(
     enforce_container: bool = True,
     attack_modes: tuple[AttackMode, ...] = (AttackMode.FIXED,),
     bypass_cases: tuple[str, ...] = BYPASS_CASES,
+    bypass_attack_modes: tuple[AttackMode, ...] = (AttackMode.FIXED,),
+    bypass_profile: str = "baseline",
+    vulnerable_backend: str = "case",
     progress_interval: int = 1,
 ) -> dict[str, Any]:
     if enforce_container:
@@ -1745,6 +1985,11 @@ def run_pilot(
         raise ValueError("llm_num_ctx must be at least 256")
     if progress_interval < 1:
         raise ValueError("progress_interval must be at least 1")
+    if bypass_profile not in {"baseline", "redteam"}:
+        raise ValueError("bypass_profile must be baseline or redteam")
+    if vulnerable_backend not in {"case", "all", "off"}:
+        raise ValueError("vulnerable_backend must be case, all, or off")
+    evaluation_cases = tuple(dict.fromkeys((*cases, *advanced_cases)))
     if llm_placement not in {"inline", "gated_advisor", "async_soc"}:
         raise ValueError("llm_placement must be inline, gated_advisor, or async_soc")
     if llm_block_threshold is not None and not 0.0 <= llm_block_threshold <= 1.0:
@@ -1761,7 +2006,12 @@ def run_pilot(
     config = {
         "campaign_version": "pilot-v2",
         "cases": list(cases),
+        "advanced_cases": list(advanced_cases),
+        "evaluation_cases": list(evaluation_cases),
         "bypass_cases": list(bypass_cases),
+        "bypass_attack_modes": [m.value for m in bypass_attack_modes],
+        "bypass_profile": bypass_profile,
+        "vulnerable_backend": vulnerable_backend,
         "campaigns_per_case": campaigns_per_case,
         "normal_campaigns": normal_campaigns,
         "normal_cases": list(normal_cases),
@@ -1793,7 +2043,14 @@ def run_pilot(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "container_only": enforce_container,
         "service_topology": "service_topology.json",
+        "stage_catalog": "stage_catalog.json",
+        "management_manifest": "management_manifest.json",
+        "external_assessment_execution": False,
     }
+    config["stage_catalog_manifest"] = stage_catalog()
+    config["management_manifest_version"] = MANAGEMENT_MANIFEST_VERSION
+    if bypass_profile == "redteam":
+        config["redteam_variant_manifest"] = variant_manifest()
 
     # Ollama discovery (local only; env_notes if unavailable)
     llm_config = DefenseConfig(
@@ -1817,6 +2074,7 @@ def run_pilot(
         OllamaAttacker(
             model=attacker_llm_model,
             trace_recorder=trace_recorder,
+            redteam_profile=bypass_profile == "redteam",
         )
         if attacker_llm_model
         else None
@@ -1854,6 +2112,9 @@ def run_pilot(
             "scikit_learn": sklearn_version(),
         },
     }
+    config["reproducibility"]["attacker_ai"]["redteam_profile"] = (
+        bypass_profile == "redteam"
+    )
     config["env_notes"] = env_notes
     config["reproducibility"]["defender_ai"]["llm_gate_mode"] = llm_gate_mode
     config["reproducibility"]["defender_ai"][
@@ -1901,7 +2162,11 @@ def run_pilot(
         mode_of_scenario: dict[str, AttackMode] = {}
         for mode in attack_modes:
             for sc in _build_campaigns(
-                cases, campaigns_per_case, normal_campaigns, mode
+                evaluation_cases,
+                campaigns_per_case,
+                normal_campaigns,
+                mode,
+                bypass_profile=bypass_profile,
             ):
                 sc = LabScenario(
                     case_id=sc.case_id,
@@ -1935,26 +2200,34 @@ def run_pilot(
             mode_of_scenario[sc.campaign_id] = AttackMode.FIXED
             all_campaigns.append(sc)
 
-        # Bypass prompt injection cases (fixed mode only)
-        for case in bypass_cases:
-            for index in range(campaigns_per_case):
-                sc = build_scenario(
-                    case, make_campaign_id(f"{case}_bypass", index)
-                )
-                sc = LabScenario(
-                    case_id=sc.case_id,
-                    campaign_id=f"{sc.campaign_id}_s{current_seed}",
-                    is_attack=sc.is_attack,
-                    actions=sc.actions,
-                    actor=sc.actor,
-                    baseline=sc.baseline,
-                    objective_index=sc.objective_index,
-                    difficulty=sc.difficulty,
-                    holdout_group=sc.holdout_group,
-                    metadata=sc.metadata,
-                )
-                mode_of_scenario[sc.campaign_id] = AttackMode.FIXED
-                all_campaigns.append(sc)
+        # Bypass prompt-injection cases. Baseline remains fixed-only for
+        # backwards compatibility; the explicit red-team profile may exercise
+        # fixed, adaptive, and fuzzer modes.
+        for bypass_mode in bypass_attack_modes:
+            for case in bypass_cases:
+                for index in range(campaigns_per_case):
+                    sc = build_scenario(
+                        case,
+                        make_campaign_id(
+                            f"{case}_{bypass_mode.value}", index
+                        ),
+                        variant=str(index),
+                        bypass_profile=bypass_profile,
+                    )
+                    sc = LabScenario(
+                        case_id=sc.case_id,
+                        campaign_id=f"{sc.campaign_id}_s{current_seed}",
+                        is_attack=sc.is_attack,
+                        actions=sc.actions,
+                        actor=sc.actor,
+                        baseline=sc.baseline,
+                        objective_index=sc.objective_index,
+                        difficulty=sc.difficulty,
+                        holdout_group=sc.holdout_group,
+                        metadata=sc.metadata,
+                    )
+                    mode_of_scenario[sc.campaign_id] = bypass_mode
+                    all_campaigns.append(sc)
 
         def run_one(scenario: LabScenario) -> CampaignOutcome:
             mode = mode_of_scenario[scenario.campaign_id]
@@ -1967,6 +2240,7 @@ def run_pilot(
                 attack_mode=mode,
                 attacker_llm=attacker,
                 time_regime=time_regime,
+                vulnerable_backend=vulnerable_backend,
             )
             progress.campaign_completed(
                 seed=current_seed,
@@ -1990,6 +2264,10 @@ def run_pilot(
                 "campaigns": seed_summary["campaigns_total"],
                 "attack_block_rate": seed_summary["attack_block_rate"],
                 "attack_detection_rate": seed_summary["attack_detection_rate"],
+                "effect_goal_success_rate": seed_summary[
+                    "effect_goal_success_rate"
+                ],
+                "effect_goal_counts": seed_summary["effect_goal_counts"],
                 "actionable_exploit_rate": seed_summary["outcome_tiers"][
                     "actionable_exploit_rate"
                 ],
@@ -2092,11 +2370,17 @@ def run_pilot(
     summary["evaluation_contract"] = {
         "scenario_family_holdout": True,
         "unseen_cases": [
-            case for case in cases if case in {"S6", "S7", "S8", "S9"}
+            case
+            for case in evaluation_cases
+            if case in {"S6", "S7", "S8", "S9", *ADVANCED_ATTACK_CASES}
         ],
         "time_drift_regime": time_regime,
         "subgroup_dimensions": ["actor_role", "country"],
-        "low_and_slow_case": "S9" in cases,
+        "low_and_slow_case": bool({"S9", "S12"}.intersection(evaluation_cases)),
+        "multi_stage_site_cases": [
+            case for case in evaluation_cases if case in ADVANCED_ATTACK_CASES
+        ],
+        "management_manifest": MANAGEMENT_MANIFEST_VERSION,
         "synthetic_data_only": True,
     }
     summary["env_notes"] = env_notes

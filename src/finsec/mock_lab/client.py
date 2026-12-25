@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import ipaddress
+import socket
 import time
 import urllib.error
 import urllib.parse
@@ -8,7 +10,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
+ALLOWED_HOSTS = {"127.0.0.1", "::1", "localhost"}
 
 
 class UnsafeTargetError(ValueError):
@@ -55,13 +57,45 @@ class SafeLoopbackClient:
             raise UnsafeTargetError(
                 f"Only loopback hosts are allowed, got {parsed.hostname!r}"
             )
+        if parsed.username is not None or parsed.password is not None:
+            raise UnsafeTargetError("Credentials are forbidden in mock target URLs")
+        if parsed.params:
+            raise UnsafeTargetError("URL parameters are forbidden in mock target URLs")
         if parsed.query or parsed.fragment:
             raise UnsafeTargetError("Base URL must not include query or fragment")
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        if not 1 <= port <= 65535:
+            raise UnsafeTargetError("Mock target URL must include a valid port")
+        self._assert_resolves_to_loopback(parsed.hostname, port)
         self.base_url = base_url.rstrip("/")
         self.budget = budget or RequestBudget()
         self.delay_seconds = max(0.0, delay_seconds)
         self.timeout_seconds = timeout_seconds
-        self._opener = urllib.request.build_opener(_NoRedirect())
+        # Do not inherit HTTP(S)_PROXY/ALL_PROXY from the host environment.
+        # Proxy use would defeat the loopback boundary even when the URL looks
+        # local.
+        self._opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}),
+            _NoRedirect(),
+        )
+
+    @staticmethod
+    def _assert_resolves_to_loopback(hostname: str | None, port: int) -> None:
+        if hostname in {"127.0.0.1", "::1"}:
+            return
+        if hostname != "localhost":
+            raise UnsafeTargetError("Only literal loopback or localhost is allowed")
+        try:
+            infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+        except OSError as exc:
+            raise UnsafeTargetError("Mock target hostname did not resolve") from exc
+        addresses = {str(info[4][0]).split("%", 1)[0] for info in infos}
+        if not addresses or any(
+            not ipaddress.ip_address(address).is_loopback for address in addresses
+        ):
+            raise UnsafeTargetError(
+                f"Mock target hostname resolved outside loopback: {sorted(addresses)}"
+            )
 
     def _url(self, path: str) -> str:
         if not path.startswith("/"):
@@ -71,6 +105,10 @@ class SafeLoopbackClient:
         base = urllib.parse.urlparse(self.base_url)
         if parsed.hostname not in ALLOWED_HOSTS:
             raise UnsafeTargetError("Request escaped the loopback host")
+        if parsed.username is not None or parsed.password is not None:
+            raise UnsafeTargetError("Request URL contains forbidden credentials")
+        port = base.port or (443 if base.scheme == "https" else 80)
+        self._assert_resolves_to_loopback(parsed.hostname, parsed.port or port)
         if parsed.netloc != base.netloc:
             raise UnsafeTargetError("Request escaped the configured mock API")
         return url

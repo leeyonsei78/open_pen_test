@@ -19,6 +19,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", default="results/mock_lab")
     parser.add_argument("--cases", default="S1,S2,S3,S4,S5")
     parser.add_argument(
+        "--advanced-cases",
+        default="",
+        help=(
+            "Opt-in comma-separated multi-stage site scenarios: "
+            "S10,S11,S12,S13,S14. They are excluded from the legacy default."
+        ),
+    )
+    parser.add_argument(
         "--training-cases",
         default="S1,S2,S3",
         help="Comma-separated attack cases used to fit/calibrate ML; keep holdouts out.",
@@ -30,6 +38,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Evaluation time distribution; drifted moves normal activity to after-hours.",
     )
     parser.add_argument("--bypass-cases", default="S7_BYPASS")
+    parser.add_argument(
+        "--bypass-profile",
+        choices=["baseline", "redteam"],
+        default="baseline",
+        help=(
+            "Synthetic bypass profile. baseline preserves the legacy fixed "
+            "episode; redteam enables multi-turn injection variants."
+        ),
+    )
+    parser.add_argument(
+        "--bypass-attack-modes",
+        default="fixed",
+        help=(
+            "Comma-separated modes for bypass cases. Use fixed,adaptive,fuzzer "
+            "with --bypass-profile redteam."
+        ),
+    )
+    parser.add_argument(
+        "--vulnerable-backend",
+        choices=["case", "all", "off"],
+        default="case",
+        help=(
+            "Synthetic backend weakness profile: case-specific (default), "
+            "all attack weaknesses, or off."
+        ),
+    )
     parser.add_argument("--campaigns", type=int, default=3)
     parser.add_argument("--normal-campaigns", type=int, default=2)
     parser.add_argument(
@@ -138,6 +172,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     cases = tuple(item.strip() for item in args.cases.split(",") if item.strip())
+    advanced_cases = tuple(
+        item.strip() for item in args.advanced_cases.split(",") if item.strip()
+    )
     training_cases = tuple(
         item.strip() for item in args.training_cases.split(",") if item.strip()
     )
@@ -152,6 +189,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         for item in args.attack_modes.split(",")
         if item.strip()
     )
+    bypass_attack_modes = tuple(
+        AttackMode(item.strip())
+        for item in args.bypass_attack_modes.split(",")
+        if item.strip()
+    )
     seeds = (
         tuple(int(item.strip()) for item in args.seeds.split(",") if item.strip())
         if args.seeds
@@ -160,9 +202,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     summary = run_pilot(
         output=Path(args.output),
         cases=cases,
+        advanced_cases=advanced_cases,
         training_cases=training_cases,
         time_regime=args.time_regime,
         bypass_cases=bypass_cases,
+        bypass_attack_modes=bypass_attack_modes,
+        bypass_profile=args.bypass_profile,
+        vulnerable_backend=args.vulnerable_backend,
         campaigns_per_case=args.campaigns,
         normal_campaigns=args.normal_campaigns,
         normal_cases=normal_cases,

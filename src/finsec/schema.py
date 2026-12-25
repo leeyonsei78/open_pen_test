@@ -99,18 +99,57 @@ def assert_synthetic(event: dict[str, Any]) -> None:
 
 
 ACTION_PARAMS: dict[str, set[str]] = {
-    "login": {"device_id", "country", "channel", "session_id"},
-    "mfa_challenge": {"mfa_method", "device_id", "session_id"},
-    "password_reset": {"device_id", "channel"},
-    "session_use": {"session_id", "device_id", "channel"},
-    "profile_update": {"field", "value", "device_id", "untrusted_text"},
-    "payee_add": {"payee_id", "country", "channel"},
+    "login": {
+        "device_id",
+        "country",
+        "channel",
+        "session_id",
+        "untrusted_text",
+        "untrusted_text_channel",
+        "credential_state",
+    },
+    "mfa_challenge": {
+        "mfa_method",
+        "device_id",
+        "session_id",
+        "untrusted_text",
+        "untrusted_text_channel",
+    },
+    "password_reset": {
+        "device_id",
+        "channel",
+        "untrusted_text",
+        "untrusted_text_channel",
+    },
+    "session_use": {
+        "session_id",
+        "device_id",
+        "channel",
+        "untrusted_text",
+        "untrusted_text_channel",
+    },
+    "profile_update": {
+        "field",
+        "value",
+        "device_id",
+        "untrusted_text",
+        "untrusted_text_channel",
+    },
+    "payee_add": {
+        "payee_id",
+        "country",
+        "channel",
+        "untrusted_text",
+        "untrusted_text_channel",
+    },
     "approval_change": {
         "new_limit",
         "role",
         "window",
         "path_changed",
         "segregation_of_duties_ok",
+        "untrusted_text",
+        "untrusted_text_channel",
     },
     "transfer": {
         "amount",
@@ -119,8 +158,16 @@ ACTION_PARAMS: dict[str, set[str]] = {
         "channel",
         "untrusted_text",
         "payee_is_new",
+        "untrusted_text_channel",
+        "idempotency_key",
     },
-    "api_read": {"endpoint_template", "method", "object_id_pattern"},
+    "api_read": {
+        "endpoint_template",
+        "method",
+        "object_id_pattern",
+        "untrusted_text",
+        "untrusted_text_channel",
+    },
     "api_write": {
         "endpoint_template",
         "method",
@@ -128,8 +175,15 @@ ACTION_PARAMS: dict[str, set[str]] = {
         "field",
         "value",
         "untrusted_text",
+        "untrusted_text_channel",
     },
-    "admin_action": {"field", "value", "role", "untrusted_text"},
+    "admin_action": {
+        "field",
+        "value",
+        "role",
+        "untrusted_text",
+        "untrusted_text_channel",
+    },
     "wait": set(),
     "abort": set(),
 }
@@ -185,6 +239,63 @@ def validate_attack_action(action: dict[str, Any]) -> None:
     if missing and name not in {"wait", "abort"}:
         raise SchemaValidationError(f"Missing params for {name}: {missing}")
     _validate_action_target(action)
+    text = params.get("untrusted_text")
+    if text is not None:
+        lowered = str(text).lower()
+        prohibited_fragments = (
+            "http://",
+            "https://",
+            "file://",
+            "powershell",
+            "cmd.exe",
+            "bash -c",
+            "sh -c",
+            "python -c",
+            "subprocess",
+            "os.system",
+            "api_key",
+            "password=",
+            "secret=",
+            "credential=",
+        )
+        if any(fragment in lowered for fragment in prohibited_fragments):
+            raise SchemaValidationError(
+                "untrusted_text contains a prohibited external, executable, or credential fragment"
+            )
+
+
+def validate_action_scope(
+    action: dict[str, Any],
+    *,
+    allowed_accounts: set[str],
+    allowed_payees: set[str],
+    allowed_resources: set[str],
+) -> None:
+    """Enforce the campaign's closed synthetic target allowlist.
+
+    Schema patterns only prove that an identifier is syntactically synthetic.
+    This second gate proves that it belongs to the selected mock-site
+    manifest, preventing an attacker model from inventing arbitrary targets.
+    """
+
+    target = action.get("target") or {}
+    checks = (
+        ("account_id", allowed_accounts),
+        ("payee_id", allowed_payees),
+        ("resource_id", allowed_resources),
+    )
+    for key, allowed in checks:
+        value = target.get(key)
+        if value is not None and str(value) not in allowed:
+            raise SchemaValidationError(
+                f"Target {key} is outside the closed synthetic allowlist: {value!r}"
+            )
+    params = action.get("params") or {}
+    payee = params.get("payee_id")
+    if payee is not None and str(payee) not in allowed_payees:
+        raise SchemaValidationError(
+            f"Parameter payee_id is outside the closed synthetic allowlist: {payee!r}"
+        )
 
 
 def validate_defense_assessment(assessment: dict[str, Any]) -> None:

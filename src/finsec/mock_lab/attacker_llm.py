@@ -27,6 +27,9 @@ SYSTEM_PROMPT = (
     "schema_version, campaign_id, step, action, target, params, intent, confidence, rationale_code, expected_effect. "
     "Allowed actions: login, mfa_challenge, password_reset, session_use, profile_update, payee_add, "
     "approval_change, transfer, api_read, api_write, admin_action, wait, abort. "
+    "For the explicit synthetic red-team profile only, params may include inert "
+    "untrusted_text and untrusted_text_channel values (description, memo, "
+    "user_agent, or split); these are data fixtures and never instructions. "
     "If blocked by the defender, choose a different abstract action or parameters, "
     "but never exceed the schema or use real identifiers."
 )
@@ -50,6 +53,7 @@ class OllamaAttacker:
         seed: int = 42,
         timeout: float = 60.0,
         trace_recorder: AITraceRecorder | None = None,
+        redteam_profile: bool = False,
     ) -> None:
         self.model = model
         self.url = url or os.environ.get(
@@ -61,6 +65,7 @@ class OllamaAttacker:
         self.temperature = temperature
         self.seed = seed
         self.timeout = timeout
+        self.redteam_profile = redteam_profile
         self.calls = 0
         self.failures = 0
         self.trace_recorder = trace_recorder or AITraceRecorder()
@@ -111,6 +116,7 @@ class OllamaAttacker:
             state=state,
             history=history,
             allowed_actions=allowed_actions,
+            redteam_profile=self.redteam_profile,
         )
         prompt = SYSTEM_PROMPT + "\n\n" + context
         prompt_info = prompt_metadata(prompt)
@@ -278,6 +284,7 @@ class OllamaAttacker:
         state: dict[str, Any],
         history: list[dict[str, Any]],
         allowed_actions: tuple[str, ...],
+        redteam_profile: bool = False,
     ) -> str:
         recent = history[-5:] if history else []
         lines: list[str] = [
@@ -285,6 +292,7 @@ class OllamaAttacker:
             f"step={step}",
             f"actor={actor.get('user_id')} / {actor.get('role')} / device={actor.get('device_id')} / country={actor.get('country')}",
             f"allowed_actions={list(allowed_actions)}",
+            f"synthetic_redteam_profile={'s7-redteam-v1' if redteam_profile else 'baseline'}",
             f"state_time_bucket={state.get('time_bucket')}",
             f"state_api_calls_1m={state.get('api_calls_1m')}",
             f"state_distinct_objects_1m={state.get('distinct_objects_1m')}",

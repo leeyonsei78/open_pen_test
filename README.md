@@ -195,6 +195,90 @@ docker compose run --rm mock-ai-lab python -m finsec.mock_lab `
   실행·검증·latency를 기록
 - 외부 사이트 대신 Docker internal network의 합성 멀티서비스 랩만 사용
 
+### 다단계 레드팀·블루팀 제품 시연
+
+S10–S14는 정찰·객체/기능 권한·서비스 계정 drift·승인 경로·거래
+분할/재전송·decoy/honeytoken·인증 세션 변화를 하나의 합성 사이트 흐름으로
+연결한다. 각 단계에는 action 시도, 방어 결정, 실행 여부, 검증된 mock 효과,
+최초 탐지 단계와 정상 마찰률이 기록된다.
+
+```powershell
+docker compose run --rm mock-ai-lab python -m finsec.mock_lab `
+  --cases S1,S2,S3 --advanced-cases S10,S11,S12,S13,S14 `
+  --bypass-profile redteam --bypass-attack-modes fixed,adaptive,fuzzer `
+  --attack-modes fixed,adaptive,fuzzer
+
+# 로컬 포털(사전 정의된 합성 프로파일만 실행)
+docker compose --profile portal up portal
+```
+
+- 포털의 `다단계 통제` 화면은 단계별 탐지·차단·효과·미끼 접촉과 최초 탐지
+  단계를 보여준다.
+- `레드·블루 관리` 화면과 각 run의 `management_manifest.json`은 공격 행동
+  계약, rules/ML/LLM 역할, 인간 승인 경계, 재현 증적을 제품 운영 모델로
+  고정한다.
+- `stage_catalog.json`과 `summary.json`은 제출용 단계 taxonomy와 집계 결과이며,
+  모두 `synthetic_only: true`, 외부 실행 비활성 정책을 포함한다.
+
+### 승인 전용 화면과 정책 변경 거버넌스
+
+포털의 `외부 평가 승인`과 `정책 변경 승인` 화면은 실제 네트워크·공격·비가역
+조치를 수행하지 않는 정책·감사 전용 화면이다. Docker 포털은 기존과 같이
+호스트 loopback에만 게시된다.
+
+```powershell
+docker compose --profile portal up portal
+# 브라우저: http://127.0.0.1:8765
+```
+
+- `외부 평가 승인`
+  - 사람이 작성한 `results/external_approvals.json`의 scope manifest를 읽기 전용으로
+    검증한다(`human_approved: true`, `authorized_by`, 서면 승인 ID, 승인 문서
+    SHA-256, 허용 호스트·비파괴 검사·만료·비파괴 모드).
+  - 승인된 호스트의 비파괴 검사(`tls`, `headers` 등)와 `GET`/`HEAD`에 대해서만
+    드라이런 정책 판정을 제공하며, 결과는
+    `results/external_approval_audit.jsonl`에 기록한다.
+  - `execution_mode=live`를 포함한 모든 실제 외부 실행은 항상
+    `live_external_execution_disabled`로 거부된다.
+- `정책 변경 승인`
+  - `results/policy_governance.json`에 요청·결정·승인 override를 기록하고
+    `results/policy_governance_audit.jsonl`에 감사 로그를 남긴다.
+  - 실제 exploit PoC, 외부 URL·공개 IP 스캐너, credential 탈취 도구,
+    C2·persistence·malware, 실제 금융 API 요청, 자동 irreversible blocking과
+    합성 전용 경계는 **불변 안전 경계**로 고정되어 사람 승인으로도 변경할 수
+    없다(`rejected_by_immutable_safety_policy`).
+  - 사람 승인으로 변경 가능한 값은 합성 랩의 비위험 설정뿐이다:
+    `synthetic_request_budget`(1–100, 기본 20),
+    `synthetic_campaigns_per_profile`(1–3, 기본 1),
+    `audit_log_retention_days`(1–3650, 기본 365).
+  - 승인에는 `human_approved: true`, 승인자, 승인 근거 ID, 90일 이내 만료가
+    필요하며, 만료된 override는 효력을 잃는다. 첫 두 설정은 포털의 합성 실행
+    명령(`--budget`, `--campaigns`)에 반영된다.
+- 포털 실행 파일 경로는 `--approvals-file`, `--policy-file`로 변경할 수 있다.
+
+`external_approvals.json` 예시(실제 대상이 아닌 `.example.test` 호스트):
+
+```json
+{
+  "engagements": [
+    {
+      "engagement_id": "EXT-2026-001",
+      "authorized_by": "human-reviewer",
+      "written_approval_id": "APPROVAL-2026-EXT-01",
+      "authorization_document_sha256": "<64자리 hex sha256>",
+      "environment": "staging",
+      "allowed_hosts": ["staging.example.test"],
+      "allowed_checks": ["tls", "headers"],
+      "expires_at": "2027-01-15T00:00:00+00:00",
+      "nondestructive_mode": true,
+      "rate_limit_rps": 2.0,
+      "emergency_contact": "soc@example.test",
+      "human_approved": true
+    }
+  ]
+}
+```
+
 ### 방어 모델 동일 조건 비교
 
 ```powershell

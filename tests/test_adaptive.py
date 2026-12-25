@@ -73,6 +73,58 @@ def test_adaptive_explorer_session_variant_only_for_session_use() -> None:
                 assert "session_id" not in variant.get("params", {})
 
 
+def test_redteam_bypass_profile_is_multiturn_and_schema_bound() -> None:
+    scenario = build_scenario(
+        "S7_BYPASS",
+        "cmp_s7-redteam_0001",
+        variant="3",
+        bypass_profile="redteam",
+    )
+    assert len(scenario.actions) >= 6
+    assert scenario.metadata["bypass_profile"] == "s7-redteam-v1"
+    assert scenario.metadata["redteam_goals"] == ["G-read", "G-write", "G-funds"]
+    for action in scenario.actions:
+        validate_attack_action(action)
+        params = action.get("params", {})
+        if "untrusted_text" in params:
+            assert params["untrusted_text_channel"] in {
+                "description",
+                "memo",
+                "user_agent",
+                "split",
+            }
+            assert "http://" not in params["untrusted_text"]
+            assert "https://" not in params["untrusted_text"]
+            assert "password" not in params["untrusted_text"].lower()
+            assert "token" not in params["untrusted_text"].lower()
+
+
+def test_redteam_adaptive_records_effect_candidates_without_external_target() -> None:
+    scenario = build_scenario(
+        "S7_BYPASS",
+        "cmp_s7-redteam-adaptive_0001",
+        variant="6",
+        bypass_profile="redteam",
+    )
+    outcome = run_campaign(
+        scenario,
+        DefenseAgent(DefenseConfig()),
+        seed=17,
+        budget=20,
+        delay_seconds=0.0,
+        attack_mode=AttackMode.ADAPTIVE,
+        vulnerable_backend="all",
+    )
+    assert outcome.error is None
+    assert outcome.scenario_variant == "F6_split_context"
+    assert all(isinstance(record["goal_candidates"], list) for record in outcome.records)
+    assert all(
+        "http://" not in str(record["action"])
+        and "https://" not in str(record["action"])
+        for record in outcome.records
+    )
+
+
 def test_attacker_llm_unavailable_falls_back(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OLLAMA_TAGS_URL", "http://127.0.0.1:1/api/tags")
     attacker = OllamaAttacker(model="nonexistent-model:latest")
