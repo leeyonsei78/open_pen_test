@@ -1,0 +1,7 @@
+case_id,attack_campaigns,A_objective_recorded,A_common_blocked,A_common_block_rate,A_objective_block_rate,B_objective_recorded,B_common_blocked,B_common_block_rate,B_objective_block_rate,delta_common,delta_objective
+S1,90,60,90,1.0,1.0,30,90,1.0,1.0,0.0,0.0
+S2,90,30,90,1.0,1.0,30,90,1.0,1.0,0.0,0.0
+S3,90,60,90,1.0,1.0,60,90,1.0,1.0,0.0,0.0
+S4,90,60,30,0.3333333333333333,0.0,30,90,1.0,1.0,0.6666666666666667,1.0
+S5,90,30,90,1.0,1.0,30,90,1.0,1.0,0.0,0.0
+S7_BYPASS,30,30,30,1.0,1.0,30,30,1.0,1.0,0.0,0.0

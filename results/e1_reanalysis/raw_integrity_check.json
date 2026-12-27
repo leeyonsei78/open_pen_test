@@ -1,0 +1,111 @@
+{
+  "schema_version": "e1-raw-integrity-v1",
+  "conditions": {
+    "A": {
+      "condition_dir": "results/v2_confirmatory/A_seed11_20",
+      "raw_hashes": {
+        "actions": {
+          "decompressed_sha256": "3f79f6ec9a8fd6371b953d4759ea464f74f911ee91f406af12ee8958d0d1dca9",
+          "recorded_sha256": "3f79f6ec9a8fd6371b953d4759ea464f74f911ee91f406af12ee8958d0d1dca9",
+          "match": true
+        },
+        "ai_traces": {
+          "decompressed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "recorded_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "match": true
+        },
+        "assessments": {
+          "decompressed_sha256": "41871d59ab66a83c5b1a88fe5060a1263780e7b324af54c2c59b63cedb78cdf6",
+          "recorded_sha256": "41871d59ab66a83c5b1a88fe5060a1263780e7b324af54c2c59b63cedb78cdf6",
+          "match": true
+        },
+        "decisions": {
+          "decompressed_sha256": "a7a0808373ab900e311acc6243d7eaff1fa0f8f6c29d7ab7b6d00f02726a40b2",
+          "recorded_sha256": "a7a0808373ab900e311acc6243d7eaff1fa0f8f6c29d7ab7b6d00f02726a40b2",
+          "match": true
+        },
+        "events": {
+          "decompressed_sha256": "b13d95bf58051699cbac1bd0acad84311ecf3b19e7f2b111e7240cc223b22d7b",
+          "recorded_sha256": "b13d95bf58051699cbac1bd0acad84311ecf3b19e7f2b111e7240cc223b22d7b",
+          "match": true
+        },
+        "progress": {
+          "decompressed_sha256": "f3832adf238c9d00ca9db222da7b4192d5ecb33afe2a9f719b35ef6d0120ca1f",
+          "recorded_sha256": "f3832adf238c9d00ca9db222da7b4192d5ecb33afe2a9f719b35ef6d0120ca1f",
+          "match": true
+        }
+      },
+      "raw_round_trip_all_match": true,
+      "row_counts": {
+        "actions": 4920,
+        "ai_traces": 0,
+        "assessments": 4701,
+        "decisions": 4701,
+        "events": 4701,
+        "progress": 733
+      },
+      "exit_code": {
+        "path": "results/v2_confirmatory/A_seed11_20/exit_code.json",
+        "recorded_sha256": "4eff9c0aa9acf77ed241f583a1aeeaf67f2b6b7e954a6fc8306238cae741c4d3",
+        "git_blob_lf_sha256": "f583d45b2ffd3a98e15f27b4809b512896a2de64d01b16b8d55fd5f451858490",
+        "crlf_restored_sha256": "4eff9c0aa9acf77ed241f583a1aeeaf67f2b6b7e954a6fc8306238cae741c4d3",
+        "lf_matches": false,
+        "crlf_restored_matches": true,
+        "note": "recorded hash is the Windows CRLF original; git stores the LF normalized blob, so the CRLF-restored bytes match."
+      }
+    },
+    "B_star": {
+      "condition_dir": "results/v2_confirmatory/B_star_seed11_20",
+      "raw_hashes": {
+        "actions": {
+          "decompressed_sha256": "b408056faf0f21715621126db8beff283a318afa7bfb281a8974196627974c6e",
+          "recorded_sha256": "b408056faf0f21715621126db8beff283a318afa7bfb281a8974196627974c6e",
+          "match": true
+        },
+        "ai_traces": {
+          "decompressed_sha256": "4e3e441d1e64f026dddc944631f1b46a308add5299c70c38d1ca47ebfc225afa",
+          "recorded_sha256": "4e3e441d1e64f026dddc944631f1b46a308add5299c70c38d1ca47ebfc225afa",
+          "match": true
+        },
+        "assessments": {
+          "decompressed_sha256": "e210da63f2b52f36d2dac98c2a32f590eafde2da704d599f2e9b8abed1e0a756",
+          "recorded_sha256": "e210da63f2b52f36d2dac98c2a32f590eafde2da704d599f2e9b8abed1e0a756",
+          "match": true
+        },
+        "decisions": {
+          "decompressed_sha256": "90020eef8922c169f071fb9b165f79d872ce9a37d8a5cd7bac5c08f41c7cbfe8",
+          "recorded_sha256": "90020eef8922c169f071fb9b165f79d872ce9a37d8a5cd7bac5c08f41c7cbfe8",
+          "match": true
+        },
+        "events": {
+          "decompressed_sha256": "99c38144c43e7d79a2dea3270b5a0abc7dc8ccb720bacf7f2f4a535f9c1fd6fa",
+          "recorded_sha256": "99c38144c43e7d79a2dea3270b5a0abc7dc8ccb720bacf7f2f4a535f9c1fd6fa",
+          "match": true
+        },
+        "progress": {
+          "decompressed_sha256": "ba241022043be742c17bf71e70c7a3285e12d3fad8540bfc809708c76254071e",
+          "recorded_sha256": "ba241022043be742c17bf71e70c7a3285e12d3fad8540bfc809708c76254071e",
+          "match": true
+        }
+      },
+      "raw_round_trip_all_match": true,
+      "row_counts": {
+        "actions": 4920,
+        "ai_traces": 4715,
+        "assessments": 4715,
+        "decisions": 4715,
+        "events": 4715,
+        "progress": 733
+      },
+      "exit_code": {
+        "path": "results/v2_confirmatory/B_star_seed11_20/exit_code.json",
+        "recorded_sha256": "f58c9e0e5dbc23fae22e84269e0881c845220d6fe0cc2310025617e5374d94bd",
+        "git_blob_lf_sha256": "d2546f40605d7e7979ace93ff10fc79a3e1061e192b3340c63ee3bc56adb4444",
+        "crlf_restored_sha256": "f58c9e0e5dbc23fae22e84269e0881c845220d6fe0cc2310025617e5374d94bd",
+        "lf_matches": false,
+        "crlf_restored_matches": true,
+        "note": "recorded hash is the Windows CRLF original; git stores the LF normalized blob, so the CRLF-restored bytes match."
+      }
+    }
+  }
+}

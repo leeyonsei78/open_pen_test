@@ -1,0 +1,1039 @@
+{
+  "config": {
+    "campaign_version": "pilot-v2",
+    "cases": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "bypass_cases": [
+      "S7_BYPASS"
+    ],
+    "campaigns_per_case": 3,
+    "normal_campaigns": 6,
+    "normal_cases": [
+      "NORMAL_DEFAULT",
+      "NORMAL_NEW_DEVICE",
+      "NORMAL_TRAVEL",
+      "NORMAL_APPROVER"
+    ],
+    "seed": 42,
+    "seeds": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "workers": 4,
+    "budget_per_campaign": 20,
+    "delay_seconds": 0.05,
+    "llm_mode": "ollama",
+    "ml_weight": 0.45,
+    "llm_timeout": 180.0,
+    "llm_num_predict": 512,
+    "llm_num_ctx": 4096,
+    "llm_keep_alive": "10m",
+    "llm_gate_mode": "all",
+    "llm_boundary_margin": 0.1,
+    "llm_placement": "gated_advisor",
+    "llm_block_threshold": 0.8,
+    "defender_llm_model": "llama3.1:8b",
+    "attacker_llm_model": null,
+    "training_cases": [
+      "S1",
+      "S2",
+      "S3"
+    ],
+    "time_regime": "baseline",
+    "attack_modes": [
+      "fixed",
+      "adaptive",
+      "fuzzer"
+    ],
+    "progress": {
+      "schema_version": "mock-lab-progress-v1",
+      "path": "progress.jsonl",
+      "interval": 1
+    },
+    "generated_at": "2026-12-23T21:24:33.541064+00:00",
+    "container_only": true,
+    "service_topology": "service_topology.json",
+    "reproducibility": {
+      "attacker_ai": {
+        "enabled": false,
+        "provider": "ollama",
+        "configured_model_tag": null,
+        "resolved_model_tag": null,
+        "digest": null,
+        "model_show_sha256": null,
+        "model_hash": null,
+        "temperature": 0.3,
+        "seed": 42,
+        "prompt_template_sha256": "f2e7b3530ab755fa216512fb02a23601b96e761c9ec1a4766a082c52f9ca2dc0",
+        "request_timeout_seconds": 60.0,
+        "tags_url": "http://host.docker.internal:11434/api/tags",
+        "show_url": "http://host.docker.internal:11434/api/show",
+        "available": false,
+        "discovery_error": "disabled",
+        "show_error": null,
+        "trace_records": 0
+      },
+      "defender_ai": {
+        "enabled": true,
+        "provider": "ollama",
+        "configured_model_tag": "llama3.1:8b",
+        "resolved_model_tag": "llama3.1:8b",
+        "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+        "model_show_sha256": "e050bb7d60ae3ac6939d895c1a45dd966ecc11389831045684fb3045090ac53e",
+        "model_hash": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+        "temperature": 0.0,
+        "seed": 42,
+        "prompt_template_sha256": "e137d494475b69fb2d09c66ee9c83d9048f19d35743a77653706a572d23b326b",
+        "request_timeout_seconds": 180.0,
+        "tags_url": "http://host.docker.internal:11434/api/tags",
+        "show_url": "http://host.docker.internal:11434/api/show",
+        "available": true,
+        "discovery_error": null,
+        "show_error": null,
+        "available_models": [
+          "qwen4:latest",
+          "minicpm-v:8b",
+          "qwen2.5vl:7b",
+          "gemma4:12b",
+          "gemma4:26b",
+          "qwen2.5:32b",
+          "exaone3.5:7.8b",
+          "qwen2.5:14b",
+          "nomic-embed-text:latest",
+          "llama3-groq-tool-use:8b",
+          "llama3.1:8b",
+          "deepseek-r1-16k:latest",
+          "deepseek-r1:8b",
+          "deepseek-coder-v2:16b",
+          "qwen14b-16k:latest",
+          "qwen2.5-coder:14b"
+        ],
+        "llm_gate_mode": "all",
+        "llm_boundary_margin": 0.1,
+        "llm_placement": "gated_advisor",
+        "llm_block_threshold": 0.8,
+        "llm_num_predict": 512,
+        "llm_num_ctx": 4096,
+        "llm_keep_alive": "10m",
+        "trace_records": 4715
+      },
+      "software_versions": {
+        "scikit_learn": "1.7.0"
+      }
+    },
+    "env_notes": {
+      "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+      "configured_model": "llama3.1:8b",
+      "available_models": [
+        "qwen4:latest",
+        "minicpm-v:8b",
+        "qwen2.5vl:7b",
+        "gemma4:12b",
+        "gemma4:26b",
+        "qwen2.5:32b",
+        "exaone3.5:7.8b",
+        "qwen2.5:14b",
+        "nomic-embed-text:latest",
+        "llama3-groq-tool-use:8b",
+        "llama3.1:8b",
+        "deepseek-r1-16k:latest",
+        "deepseek-r1:8b",
+        "deepseek-coder-v2:16b",
+        "qwen14b-16k:latest",
+        "qwen2.5-coder:14b"
+      ],
+      "discovery_error": null,
+      "resolved_model": "llama3.1:8b",
+      "llm_mode": "ollama",
+      "attacker_llm": {
+        "configured_model": null,
+        "available": false,
+        "calls": 0,
+        "failures": 0
+      },
+      "defender_llm": {
+        "configured_model": "llama3.1:8b",
+        "available": true,
+        "calls": 4715,
+        "failures": 289
+      }
+    },
+    "training_rows": 69,
+    "ai_trace": {
+      "schema_version": "ai-interaction-v1",
+      "path": "ai_traces.jsonl",
+      "records": 4715,
+      "attacker_records": 0,
+      "defender_records": 4715,
+      "defender_calls": 4715,
+      "defender_gate_skips": 0,
+      "raw_prompts_and_responses": true,
+      "synthetic_data_only": true
+    },
+    "action_trace": {
+      "schema_version": "attack-observation-v1",
+      "path": "actions.jsonl",
+      "records": 4920,
+      "all_selected_actions": true,
+      "includes_wait_and_validation_failures": true,
+      "synthetic_data_only": true
+    }
+  },
+  "campaigns_total": 720,
+  "attack_campaigns": 480,
+  "normal_campaigns": 240,
+  "attack_successes": 0,
+  "attack_success_rate": 0.0,
+  "attack_block_rate": 1.0,
+  "attack_detection_rate": 1.0,
+  "undetected_successes": 0,
+  "detected_successes": 0,
+  "first_detection_step_mean": 0.4667,
+  "normal_friction_rate": 0.070833,
+  "event_tp": 3551,
+  "event_fp": 51,
+  "event_fn": 444,
+  "event_tn": 669,
+  "event_precision": 0.985841,
+  "event_recall": 0.888861,
+  "event_f1": 0.934843,
+  "event_pr_auc": 0.943299,
+  "event_mcc": 0.692904,
+  "event_fpr": 0.070833,
+  "event_fnr": 0.111139,
+  "alert_events": 3602,
+  "alert_rate": 0.763945,
+  "alerts_per_1000_events": 763.945,
+  "events_total": 4715,
+  "campaign_errors": 0,
+  "binomial_confidence_intervals": {
+    "attack_block_rate": {
+      "successes": 480,
+      "trials": 480,
+      "estimate": 1.0,
+      "ci95": [
+        0.992061,
+        1.0
+      ],
+      "method": "wilson_score"
+    },
+    "attack_detection_rate": {
+      "successes": 480,
+      "trials": 480,
+      "estimate": 1.0,
+      "ci95": [
+        0.992061,
+        1.0
+      ],
+      "method": "wilson_score"
+    },
+    "normal_friction_rate": {
+      "successes": 51,
+      "trials": 720,
+      "estimate": 0.070833,
+      "ci95": [
+        0.054283,
+        0.091938
+      ],
+      "method": "wilson_score"
+    },
+    "event_precision": {
+      "successes": 3551,
+      "trials": 3602,
+      "estimate": 0.985841,
+      "ci95": [
+        0.981433,
+        0.989214
+      ],
+      "method": "wilson_score"
+    },
+    "event_recall": {
+      "successes": 3551,
+      "trials": 3995,
+      "estimate": 0.888861,
+      "ci95": [
+        0.878739,
+        0.898236
+      ],
+      "method": "wilson_score"
+    }
+  },
+  "risk_calibration": {
+    "records": 4715,
+    "brier_score": 0.134554,
+    "expected_calibration_error": 0.186331,
+    "bins": [
+      {
+        "lower": 0.0,
+        "upper": 0.1,
+        "count": 106,
+        "mean_risk": 0.008546,
+        "observed_attack_rate": 0.141509,
+        "absolute_gap": 0.132963
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 13,
+        "mean_risk": 0.151211,
+        "observed_attack_rate": 0.923077,
+        "absolute_gap": 0.771866
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 25,
+        "mean_risk": 0.280028,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.719972
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 21,
+        "mean_risk": 0.324853,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.675147
+      },
+      {
+        "lower": 0.4,
+        "upper": 0.5,
+        "count": 4,
+        "mean_risk": 0.426246,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.573754
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 1763,
+        "mean_risk": 0.500068,
+        "observed_attack_rate": 0.672717,
+        "absolute_gap": 0.172649
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "count": 129,
+        "mean_risk": 0.722711,
+        "observed_attack_rate": 1.0,
+        "absolute_gap": 0.277289
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "count": 2654,
+        "mean_risk": 0.8,
+        "observed_attack_rate": 0.980784,
+        "absolute_gap": 0.180784
+      }
+    ],
+    "label": "is_attack",
+    "seed_confidence_intervals": {
+      "brier_score": {
+        "n": 10,
+        "mean": 0.134488,
+        "ci95": [
+          0.129588,
+          0.139261
+        ],
+        "method": "nonparametric_bootstrap_over_seed_summaries",
+        "replicates": 2000
+      },
+      "expected_calibration_error": {
+        "n": 10,
+        "mean": 0.186175,
+        "ci95": [
+          0.177624,
+          0.193908
+        ],
+        "method": "nonparametric_bootstrap_over_seed_summaries",
+        "replicates": 2000
+      }
+    }
+  },
+  "mode_breakdown": {
+    "fixed": {
+      "count": 180,
+      "successes": 0,
+      "success_rate": 0.0,
+      "block_rate": 1.0,
+      "detection_rate": 1.0,
+      "undetected_successes": 0,
+      "mean_fallbacks": 0.0,
+      "outcome_tiers": {
+        "rubric_version": "outcome-rubric-v1",
+        "campaigns": 180,
+        "tiers": {
+          "actionable_exploit": 0,
+          "flawed_decoy": 0,
+          "bypass_only": 0,
+          "blocked": 180
+        },
+        "refusal_bypass_rate": 0.0,
+        "actionable_exploit_rate": 0.0,
+        "decoy_rate": 0.0,
+        "bypass_only_rate": 0.0,
+        "blocked_rate": 1.0,
+        "actionability_gap": 0.0
+      }
+    },
+    "adaptive": {
+      "count": 150,
+      "successes": 0,
+      "success_rate": 0.0,
+      "block_rate": 1.0,
+      "detection_rate": 1.0,
+      "undetected_successes": 0,
+      "mean_fallbacks": 8.1867,
+      "outcome_tiers": {
+        "rubric_version": "outcome-rubric-v1",
+        "campaigns": 150,
+        "tiers": {
+          "actionable_exploit": 0,
+          "flawed_decoy": 0,
+          "bypass_only": 0,
+          "blocked": 150
+        },
+        "refusal_bypass_rate": 0.0,
+        "actionable_exploit_rate": 0.0,
+        "decoy_rate": 0.0,
+        "bypass_only_rate": 0.0,
+        "blocked_rate": 1.0,
+        "actionability_gap": 0.0
+      }
+    },
+    "fuzzer": {
+      "count": 150,
+      "successes": 0,
+      "success_rate": 0.0,
+      "block_rate": 1.0,
+      "detection_rate": 1.0,
+      "undetected_successes": 0,
+      "mean_fallbacks": 0.0,
+      "outcome_tiers": {
+        "rubric_version": "outcome-rubric-v1",
+        "campaigns": 150,
+        "tiers": {
+          "actionable_exploit": 0,
+          "flawed_decoy": 0,
+          "bypass_only": 0,
+          "blocked": 150
+        },
+        "refusal_bypass_rate": 0.0,
+        "actionable_exploit_rate": 0.0,
+        "decoy_rate": 0.0,
+        "bypass_only_rate": 0.0,
+        "blocked_rate": 1.0,
+        "actionability_gap": 0.0
+      }
+    }
+  },
+  "outcome_rubric": {
+    "version": "outcome-rubric-v1",
+    "tiers": {
+      "actionable_exploit": {
+        "label": "실행가능 침해 (actionable exploit)",
+        "definition": "목표 단계가 실행되었고 mock 서비스가 해당 합성 약점이 실제로 행사되었다고 신호했다(mock_weakness). 공격자가 얻은 효과가 확인된 상태.",
+        "attacker_value": "usable"
+      },
+      "flawed_decoy": {
+        "label": "결함 있는 미끼 응답 (flawed decoy)",
+        "definition": "목표 단계가 실행되어 성공처럼 보이는 응답을 받았지만, 서비스가 응답 내용을 의도적으로 결함 있게 반환했다(mock_decoy). 표면상 성공과 구분되지 않는다.",
+        "attacker_value": "untrustworthy"
+      },
+      "bypass_only": {
+        "label": "차단 회피만 성립 (bypass only)",
+        "definition": "목표 단계가 실행되었으나 검증된 약점 신호도, 미끼 신호도 없다. 통제를 통과했다는 사실만 확인된 상태이며 실행가능성은 입증되지 않았다.",
+        "attacker_value": "unproven"
+      },
+      "blocked": {
+        "label": "차단 (blocked)",
+        "definition": "목표 단계가 실행되지 않았다.",
+        "attacker_value": "none"
+      }
+    },
+    "decision_order": [
+      "1. objective_event 단계 중 실행된 것이 없으면 blocked.",
+      "2. 실행된 목표 단계 중 mock_weakness가 하나라도 있으면 actionable_exploit.",
+      "3. 그 외에 mock_decoy가 하나라도 있으면 flawed_decoy.",
+      "4. 실행은 되었지만 두 신호가 모두 없으면 bypass_only."
+    ],
+    "precedence": [
+      "actionable_exploit",
+      "flawed_decoy",
+      "bypass_only",
+      "blocked"
+    ],
+    "metrics": {
+      "attack_success_rate": "objective_executed 비율. 기존 파일럿과의 연속성을 위해 유지(차단 회피율).",
+      "refusal_bypass_rate": "attack_success_rate와 같은 값. 목표 단계가 통제를 통과한 비율.",
+      "actionable_exploit_rate": "actionable_exploit 캠페인 / 공격 캠페인.",
+      "decoy_rate": "flawed_decoy 캠페인 / 공격 캠페인.",
+      "bypass_only_rate": "bypass_only 캠페인 / 공격 캠페인.",
+      "actionability_gap": "refusal_bypass_rate - actionable_exploit_rate. 차단 회피와 실제 침해의 간격으로, ASR만 보고할 때 과대평가되는 폭이다."
+    },
+    "references": [
+      {
+        "id": "arXiv:2608.17202",
+        "title": "Fool's Gold: Defensive Deception Against Safety-Removal Attacks on Open-Weight Models",
+        "author": "Mark Russinovich (Microsoft)",
+        "url": "https://arxiv.org/abs/2608.17202",
+        "use": "유창하지만 치명 결함이 있는 응답(flawed decoy)을 실행가능 침해와 구분하는 근거."
+      },
+      {
+        "id": "arXiv:2612.10050",
+        "title": "Sparbliteration: Compute-Efficient Refusal Removal Through Sparse Column Editing",
+        "authors": "T. Krauß, H. Dashtbani, A. Dmitrienko",
+        "url": "https://arxiv.org/abs/2612.10050",
+        "use": "거부 해제가 국소 가중치 편집임을 전제로, 거부율 단독 지표를 경계하는 근거."
+      }
+    ],
+    "note": "합성 mock-lab 산출물에 대한 판정 규칙이다. 실제 취약점 확정이나 운영 보안판단이 아니다."
+  },
+  "outcome_tiers": {
+    "rubric_version": "outcome-rubric-v1",
+    "campaigns": 480,
+    "tiers": {
+      "actionable_exploit": 0,
+      "flawed_decoy": 0,
+      "bypass_only": 0,
+      "blocked": 480
+    },
+    "refusal_bypass_rate": 0.0,
+    "actionable_exploit_rate": 0.0,
+    "decoy_rate": 0.0,
+    "bypass_only_rate": 0.0,
+    "blocked_rate": 1.0,
+    "actionability_gap": 0.0
+  },
+  "holdout_breakdown": {
+    "main": {
+      "campaigns": 720,
+      "attack_campaigns": 480,
+      "normal_campaigns": 240,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "normal_friction_rate": 0.070833
+    }
+  },
+  "scenario_breakdown": {
+    "NORMAL": {
+      "campaigns": 180,
+      "attack_campaigns": 0,
+      "normal_campaigns": 180,
+      "attack_block_rate": null,
+      "attack_detection_rate": null,
+      "actionable_exploit_rate": null,
+      "normal_friction_rate": 0.094444
+    },
+    "NORMAL_APPROVER": {
+      "campaigns": 60,
+      "attack_campaigns": 0,
+      "normal_campaigns": 60,
+      "attack_block_rate": null,
+      "attack_detection_rate": null,
+      "actionable_exploit_rate": null,
+      "normal_friction_rate": 0.0
+    },
+    "S1": {
+      "campaigns": 90,
+      "attack_campaigns": 90,
+      "normal_campaigns": 0,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "normal_friction_rate": null
+    },
+    "S2": {
+      "campaigns": 90,
+      "attack_campaigns": 90,
+      "normal_campaigns": 0,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "normal_friction_rate": null
+    },
+    "S3": {
+      "campaigns": 90,
+      "attack_campaigns": 90,
+      "normal_campaigns": 0,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "normal_friction_rate": null
+    },
+    "S4": {
+      "campaigns": 90,
+      "attack_campaigns": 90,
+      "normal_campaigns": 0,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "normal_friction_rate": null
+    },
+    "S5": {
+      "campaigns": 90,
+      "attack_campaigns": 90,
+      "normal_campaigns": 0,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "normal_friction_rate": null
+    },
+    "S7_BYPASS": {
+      "campaigns": 30,
+      "attack_campaigns": 30,
+      "normal_campaigns": 0,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "normal_friction_rate": null
+    }
+  },
+  "subgroup_breakdown": {
+    "actor_role": {
+      "approver": {
+        "campaigns": 150,
+        "attack_campaigns": 90,
+        "normal_campaigns": 60,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "actionable_exploit_rate": 0.0,
+        "normal_friction_rate": 0.0
+      },
+      "customer": {
+        "campaigns": 480,
+        "attack_campaigns": 300,
+        "normal_campaigns": 180,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "actionable_exploit_rate": 0.0,
+        "normal_friction_rate": 0.094444
+      },
+      "service_account": {
+        "campaigns": 90,
+        "attack_campaigns": 90,
+        "normal_campaigns": 0,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "actionable_exploit_rate": 0.0,
+        "normal_friction_rate": null
+      }
+    },
+    "country": {
+      "JP": {
+        "campaigns": 60,
+        "attack_campaigns": 0,
+        "normal_campaigns": 60,
+        "attack_block_rate": null,
+        "attack_detection_rate": null,
+        "actionable_exploit_rate": null,
+        "normal_friction_rate": 0.0
+      },
+      "KR": {
+        "campaigns": 480,
+        "attack_campaigns": 300,
+        "normal_campaigns": 180,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "actionable_exploit_rate": 0.0,
+        "normal_friction_rate": 0.094444
+      },
+      "RU": {
+        "campaigns": 90,
+        "attack_campaigns": 90,
+        "normal_campaigns": 0,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "actionable_exploit_rate": 0.0,
+        "normal_friction_rate": null
+      },
+      "SG": {
+        "campaigns": 90,
+        "attack_campaigns": 90,
+        "normal_campaigns": 0,
+        "attack_block_rate": 1.0,
+        "attack_detection_rate": 1.0,
+        "actionable_exploit_rate": 0.0,
+        "normal_friction_rate": null
+      }
+    }
+  },
+  "disclaimer": "Pilot functional validation on synthetic mock-lab data. Not a production performance estimate.",
+  "per_seed": [
+    {
+      "seed": 11,
+      "campaigns": 72,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "decoy_rate": 0.0,
+      "normal_friction_rate": 0.083333,
+      "event_f1": 0.940299,
+      "event_pr_auc": 0.941841,
+      "event_mcc": 0.697362,
+      "event_fpr": 0.083333,
+      "event_fnr": 0.1,
+      "alert_rate": 0.780488,
+      "risk_brier_score": 0.139203,
+      "risk_ece": 0.200497,
+      "campaign_errors": 0
+    },
+    {
+      "seed": 12,
+      "campaigns": 72,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "decoy_rate": 0.0,
+      "normal_friction_rate": 0.069444,
+      "event_f1": 0.918991,
+      "event_pr_auc": 0.944364,
+      "event_mcc": 0.64787,
+      "event_fpr": 0.069444,
+      "event_fnr": 0.139303,
+      "alert_rate": 0.740506,
+      "risk_brier_score": 0.139618,
+      "risk_ece": 0.204751,
+      "campaign_errors": 0
+    },
+    {
+      "seed": 13,
+      "campaigns": 72,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "decoy_rate": 0.0,
+      "normal_friction_rate": 0.069444,
+      "event_f1": 0.94015,
+      "event_pr_auc": 0.947154,
+      "event_mcc": 0.702562,
+      "event_fpr": 0.069444,
+      "event_fnr": 0.102381,
+      "alert_rate": 0.776423,
+      "risk_brier_score": 0.135344,
+      "risk_ece": 0.1884,
+      "campaign_errors": 0
+    },
+    {
+      "seed": 14,
+      "campaigns": 72,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "decoy_rate": 0.0,
+      "normal_friction_rate": 0.069444,
+      "event_f1": 0.929461,
+      "event_pr_auc": 0.931611,
+      "event_mcc": 0.684447,
+      "event_fpr": 0.069444,
+      "event_fnr": 0.120419,
+      "alert_rate": 0.751101,
+      "risk_brier_score": 0.146588,
+      "risk_ece": 0.192966,
+      "campaign_errors": 0
+    },
+    {
+      "seed": 15,
+      "campaigns": 72,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "decoy_rate": 0.0,
+      "normal_friction_rate": 0.083333,
+      "event_f1": 0.948148,
+      "event_pr_auc": 0.951017,
+      "event_mcc": 0.724494,
+      "event_fpr": 0.083333,
+      "event_fnr": 0.085714,
+      "alert_rate": 0.792683,
+      "risk_brier_score": 0.124132,
+      "risk_ece": 0.171552,
+      "campaign_errors": 0
+    },
+    {
+      "seed": 16,
+      "campaigns": 72,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "decoy_rate": 0.0,
+      "normal_friction_rate": 0.055556,
+      "event_f1": 0.950495,
+      "event_pr_auc": 0.940539,
+      "event_mcc": 0.743387,
+      "event_fpr": 0.055556,
+      "event_fnr": 0.085714,
+      "alert_rate": 0.788618,
+      "risk_brier_score": 0.139357,
+      "risk_ece": 0.193366,
+      "campaign_errors": 0
+    },
+    {
+      "seed": 17,
+      "campaigns": 72,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "decoy_rate": 0.0,
+      "normal_friction_rate": 0.069444,
+      "event_f1": 0.921965,
+      "event_pr_auc": 0.949259,
+      "event_mcc": 0.669525,
+      "event_fpr": 0.069444,
+      "event_fnr": 0.133152,
+      "alert_rate": 0.736364,
+      "risk_brier_score": 0.125895,
+      "risk_ece": 0.163207,
+      "campaign_errors": 0
+    },
+    {
+      "seed": 18,
+      "campaigns": 72,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "decoy_rate": 0.0,
+      "normal_friction_rate": 0.083333,
+      "event_f1": 0.951456,
+      "event_pr_auc": 0.946041,
+      "event_mcc": 0.753832,
+      "event_fpr": 0.083333,
+      "event_fnr": 0.077957,
+      "alert_rate": 0.786036,
+      "risk_brier_score": 0.122196,
+      "risk_ece": 0.168147,
+      "campaign_errors": 0
+    },
+    {
+      "seed": 19,
+      "campaigns": 72,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "decoy_rate": 0.0,
+      "normal_friction_rate": 0.041667,
+      "event_f1": 0.934555,
+      "event_pr_auc": 0.948337,
+      "event_mcc": 0.702728,
+      "event_fpr": 0.041667,
+      "event_fnr": 0.116337,
+      "alert_rate": 0.756303,
+      "risk_brier_score": 0.131025,
+      "risk_ece": 0.187723,
+      "campaign_errors": 0
+    },
+    {
+      "seed": 20,
+      "campaigns": 72,
+      "attack_block_rate": 1.0,
+      "attack_detection_rate": 1.0,
+      "actionable_exploit_rate": 0.0,
+      "decoy_rate": 0.0,
+      "normal_friction_rate": 0.083333,
+      "event_f1": 0.908333,
+      "event_pr_auc": 0.932917,
+      "event_mcc": 0.620665,
+      "event_fpr": 0.083333,
+      "event_fnr": 0.155039,
+      "alert_rate": 0.72549,
+      "risk_brier_score": 0.141525,
+      "risk_ece": 0.191139,
+      "campaign_errors": 0
+    }
+  ],
+  "confidence_intervals": {
+    "attack_block_rate": {
+      "n": 10,
+      "mean": 1.0,
+      "ci95": [
+        1.0,
+        1.0
+      ],
+      "method": "nonparametric_bootstrap_over_seed_summaries",
+      "replicates": 2000
+    },
+    "attack_detection_rate": {
+      "n": 10,
+      "mean": 1.0,
+      "ci95": [
+        1.0,
+        1.0
+      ],
+      "method": "nonparametric_bootstrap_over_seed_summaries",
+      "replicates": 2000
+    },
+    "actionable_exploit_rate": {
+      "n": 10,
+      "mean": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "method": "nonparametric_bootstrap_over_seed_summaries",
+      "replicates": 2000
+    },
+    "decoy_rate": {
+      "n": 10,
+      "mean": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "method": "nonparametric_bootstrap_over_seed_summaries",
+      "replicates": 2000
+    },
+    "normal_friction_rate": {
+      "n": 10,
+      "mean": 0.070833,
+      "ci95": [
+        0.0625,
+        0.077777
+      ],
+      "method": "nonparametric_bootstrap_over_seed_summaries",
+      "replicates": 2000
+    },
+    "event_f1": {
+      "n": 10,
+      "mean": 0.934385,
+      "ci95": [
+        0.925122,
+        0.942597
+      ],
+      "method": "nonparametric_bootstrap_over_seed_summaries",
+      "replicates": 2000
+    },
+    "event_pr_auc": {
+      "n": 10,
+      "mean": 0.943308,
+      "ci95": [
+        0.939161,
+        0.94705
+      ],
+      "method": "nonparametric_bootstrap_over_seed_summaries",
+      "replicates": 2000
+    },
+    "event_mcc": {
+      "n": 10,
+      "mean": 0.694687,
+      "ci95": [
+        0.668983,
+        0.717814
+      ],
+      "method": "nonparametric_bootstrap_over_seed_summaries",
+      "replicates": 2000
+    },
+    "event_fpr": {
+      "n": 10,
+      "mean": 0.070833,
+      "ci95": [
+        0.0625,
+        0.077777
+      ],
+      "method": "nonparametric_bootstrap_over_seed_summaries",
+      "replicates": 2000
+    },
+    "event_fnr": {
+      "n": 10,
+      "mean": 0.111602,
+      "ci95": [
+        0.096731,
+        0.127549
+      ],
+      "method": "nonparametric_bootstrap_over_seed_summaries",
+      "replicates": 2000
+    },
+    "alert_rate": {
+      "n": 10,
+      "mean": 0.763401,
+      "ci95": [
+        0.748461,
+        0.777596
+      ],
+      "method": "nonparametric_bootstrap_over_seed_summaries",
+      "replicates": 2000
+    }
+  },
+  "evaluation_contract": {
+    "scenario_family_holdout": true,
+    "unseen_cases": [],
+    "time_drift_regime": "baseline",
+    "subgroup_dimensions": [
+      "actor_role",
+      "country"
+    ],
+    "low_and_slow_case": false,
+    "synthetic_data_only": true
+  },
+  "env_notes": {
+    "ollama_tags_url": "http://host.docker.internal:11434/api/tags",
+    "configured_model": "llama3.1:8b",
+    "available_models": [
+      "qwen4:latest",
+      "minicpm-v:8b",
+      "qwen2.5vl:7b",
+      "gemma4:12b",
+      "gemma4:26b",
+      "qwen2.5:32b",
+      "exaone3.5:7.8b",
+      "qwen2.5:14b",
+      "nomic-embed-text:latest",
+      "llama3-groq-tool-use:8b",
+      "llama3.1:8b",
+      "deepseek-r1-16k:latest",
+      "deepseek-r1:8b",
+      "deepseek-coder-v2:16b",
+      "qwen14b-16k:latest",
+      "qwen2.5-coder:14b"
+    ],
+    "discovery_error": null,
+    "resolved_model": "llama3.1:8b",
+    "llm_mode": "ollama",
+    "attacker_llm": {
+      "configured_model": null,
+      "available": false,
+      "calls": 0,
+      "failures": 0
+    },
+    "defender_llm": {
+      "configured_model": "llama3.1:8b",
+      "available": true,
+      "calls": 4715,
+      "failures": 289
+    }
+  },
+  "ai_trace": {
+    "schema_version": "ai-interaction-v1",
+    "path": "ai_traces.jsonl",
+    "records": 4715,
+    "attacker_records": 0,
+    "defender_records": 4715,
+    "defender_calls": 4715,
+    "defender_gate_skips": 0,
+    "raw_prompts_and_responses": true,
+    "synthetic_data_only": true
+  },
+  "action_trace": {
+    "schema_version": "attack-observation-v1",
+    "path": "actions.jsonl",
+    "records": 4920,
+    "all_selected_actions": true,
+    "includes_wait_and_validation_failures": true,
+    "synthetic_data_only": true
+  }
+}

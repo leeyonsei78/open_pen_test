@@ -1,0 +1,3 @@
+arm,calls,accepted,schema_failures,fallbacks,fallback_rate,timeouts,latency_ms_p50,latency_ms_p95,latency_ms_mean
+A,0,0,0,0,,0,,,
+B_star,4715,4426,289,289,0.06129374337221633,0,60298.591,75767.8778,60996.188643690344

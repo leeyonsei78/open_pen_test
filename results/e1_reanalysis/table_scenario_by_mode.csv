@@ -1,0 +1,4 @@
+attack_mode,attack_campaigns,A_objective_recorded,A_common_blocked,A_common_block_rate,A_objective_block_rate,B_objective_recorded,B_common_blocked,B_common_block_rate,B_objective_block_rate,delta_common,delta_objective
+adaptive,150,90,120,0.8,0.6666666666666666,30,150,1.0,1.0,0.19999999999999996,0.33333333333333337
+fixed,180,180,150,0.8333333333333334,0.8333333333333334,180,180,1.0,1.0,0.16666666666666663,0.16666666666666663
+fuzzer,150,0,150,1.0,,0,150,1.0,,0.0,

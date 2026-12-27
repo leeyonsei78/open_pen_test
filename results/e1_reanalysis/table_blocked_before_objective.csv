@@ -1,0 +1,4 @@
+case_id,attack_mode,count
+S1,adaptive,30
+S4,adaptive,30
+TOTAL,all,60

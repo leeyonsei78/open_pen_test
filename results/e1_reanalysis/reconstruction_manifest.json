@@ -1,0 +1,244 @@
+{
+  "schema_version": "e1-reconstruction-manifest-v1",
+  "description": "Read-only reconstruction of confirmatory artifacts that were recorded in results/v2_confirmatory/<condition>/SHA256SUMS.txt but never committed. Byte-exact matches are reported against the sealed hash.",
+  "conditions": {
+    "A": {
+      "condition_dir": "results/v2_confirmatory/A_seed11_20",
+      "sha256sums_file": "results/v2_confirmatory/A_seed11_20/SHA256SUMS.txt",
+      "artifacts": [
+        {
+          "artifact": "actions.jsonl",
+          "recorded_sha256": "3f79f6ec9a8fd6371b953d4759ea464f74f911ee91f406af12ee8958d0d1dca9",
+          "actual_sha256": "3f79f6ec9a8fd6371b953d4759ea464f74f911ee91f406af12ee8958d0d1dca9",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "ai_traces.jsonl",
+          "recorded_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "actual_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "assessments.jsonl",
+          "recorded_sha256": "41871d59ab66a83c5b1a88fe5060a1263780e7b324af54c2c59b63cedb78cdf6",
+          "actual_sha256": "41871d59ab66a83c5b1a88fe5060a1263780e7b324af54c2c59b63cedb78cdf6",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "campaigns.csv",
+          "recorded_sha256": "523370ddd3043afa351088f8f98abd7bdebc0bdf601ec3b2bd64389dd5106c2a",
+          "reconstructed_path": "results/e1_reanalysis/reconstructed_A_campaigns.csv",
+          "reconstructed_sha256": "523370ddd3043afa351088f8f98abd7bdebc0bdf601ec3b2bd64389dd5106c2a",
+          "match": true,
+          "recovery": "reconstructed_byte_identical",
+          "note": "rebuilt read-only from raw/*.jsonl.gz."
+        },
+        {
+          "artifact": "container.log",
+          "recorded_sha256": "a922e1319d172754161aac29fe3530f98c86770438eaf7c850cad6fe6ec62043",
+          "match": null,
+          "recovery": "unrecoverable_from_git",
+          "note": "Docker stdout/stderr capture written on the run host; not derivable from the recorded raw JSONL."
+        },
+        {
+          "artifact": "container.rm.log",
+          "recorded_sha256": "5875232fcb9873ae3af44990c6b65723067ac9dbc32f30f9622e25618ad49d8e",
+          "match": null,
+          "recovery": "unrecoverable_from_git",
+          "note": "Docker stdout/stderr capture written on the run host; not derivable from the recorded raw JSONL."
+        },
+        {
+          "artifact": "decisions.jsonl",
+          "recorded_sha256": "a7a0808373ab900e311acc6243d7eaff1fa0f8f6c29d7ab7b6d00f02726a40b2",
+          "actual_sha256": "a7a0808373ab900e311acc6243d7eaff1fa0f8f6c29d7ab7b6d00f02726a40b2",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "events.jsonl",
+          "recorded_sha256": "b13d95bf58051699cbac1bd0acad84311ecf3b19e7f2b111e7240cc223b22d7b",
+          "actual_sha256": "b13d95bf58051699cbac1bd0acad84311ecf3b19e7f2b111e7240cc223b22d7b",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "exit_code.json",
+          "recorded_sha256": "4eff9c0aa9acf77ed241f583a1aeeaf67f2b6b7e954a6fc8306238cae741c4d3",
+          "actual_sha256": "4eff9c0aa9acf77ed241f583a1aeeaf67f2b6b7e954a6fc8306238cae741c4d3",
+          "match": true,
+          "recovery": "present_in_git_lf_normalized",
+          "note": "committed file; hash matches after CRLF restoration (git line-ending normalization)."
+        },
+        {
+          "artifact": "progress.jsonl",
+          "recorded_sha256": "f3832adf238c9d00ca9db222da7b4192d5ecb33afe2a9f719b35ef6d0120ca1f",
+          "actual_sha256": "f3832adf238c9d00ca9db222da7b4192d5ecb33afe2a9f719b35ef6d0120ca1f",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "run_config.json",
+          "recorded_sha256": "c9daf32f8eaa8b0d6d6f5d494f3cf6fb9a3f99236997fad570db33c055d258f7",
+          "reconstructed_path": "results/e1_reanalysis/reconstructed_A_run_config.json",
+          "reconstructed_sha256": "c9daf32f8eaa8b0d6d6f5d494f3cf6fb9a3f99236997fad570db33c055d258f7",
+          "match": true,
+          "recovery": "reconstructed_byte_identical",
+          "note": "rebuilt read-only from raw/*.jsonl.gz (and run_config recovered from the sealed confirmatory_statistics.json, then hash-checked)."
+        },
+        {
+          "artifact": "service_topology.json",
+          "recorded_sha256": "bc4a2b8e3f0b49e0e5771e3aeb2d9f04f2cb61b492333e0afbee29e502ea7aaa",
+          "reconstructed_path": "results/e1_reanalysis/reconstructed_A_service_topology.json",
+          "reconstructed_sha256": "bc4a2b8e3f0b49e0e5771e3aeb2d9f04f2cb61b492333e0afbee29e502ea7aaa",
+          "match": true,
+          "recovery": "reconstructed_byte_identical",
+          "note": "regenerated from finsec.mock_lab.topology.topology_manifest()."
+        },
+        {
+          "artifact": "summary.json",
+          "recorded_sha256": "811b3dabbd5237708624ffc3bd4d1abef2c8a7e47d6bf4ad75701d9c8ad660bf",
+          "reconstructed_path": "results/e1_reanalysis/reconstructed_A_summary.json",
+          "reconstructed_sha256": "811b3dabbd5237708624ffc3bd4d1abef2c8a7e47d6bf4ad75701d9c8ad660bf",
+          "match": true,
+          "recovery": "reconstructed_byte_identical",
+          "note": "rebuilt read-only from raw/*.jsonl.gz."
+        }
+      ],
+      "counts": {
+        "recorded_artifacts": 13,
+        "reconstructed_byte_identical": 4,
+        "verified_raw_gz_roundtrip": 6,
+        "present_in_git_lf_normalized": 1,
+        "unrecoverable_from_git": 2
+      }
+    },
+    "B_star": {
+      "condition_dir": "results/v2_confirmatory/B_star_seed11_20",
+      "sha256sums_file": "results/v2_confirmatory/B_star_seed11_20/SHA256SUMS.txt",
+      "artifacts": [
+        {
+          "artifact": "actions.jsonl",
+          "recorded_sha256": "b408056faf0f21715621126db8beff283a318afa7bfb281a8974196627974c6e",
+          "actual_sha256": "b408056faf0f21715621126db8beff283a318afa7bfb281a8974196627974c6e",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "ai_traces.jsonl",
+          "recorded_sha256": "4e3e441d1e64f026dddc944631f1b46a308add5299c70c38d1ca47ebfc225afa",
+          "actual_sha256": "4e3e441d1e64f026dddc944631f1b46a308add5299c70c38d1ca47ebfc225afa",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "assessments.jsonl",
+          "recorded_sha256": "e210da63f2b52f36d2dac98c2a32f590eafde2da704d599f2e9b8abed1e0a756",
+          "actual_sha256": "e210da63f2b52f36d2dac98c2a32f590eafde2da704d599f2e9b8abed1e0a756",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "campaigns.csv",
+          "recorded_sha256": "0e6c41318830d111bb5da32715f4114a888b3c1002f656edddf3e71efc38381b",
+          "reconstructed_path": "results/e1_reanalysis/reconstructed_B_star_campaigns.csv",
+          "reconstructed_sha256": "0e6c41318830d111bb5da32715f4114a888b3c1002f656edddf3e71efc38381b",
+          "match": true,
+          "recovery": "reconstructed_byte_identical",
+          "note": "rebuilt read-only from raw/*.jsonl.gz."
+        },
+        {
+          "artifact": "container.log",
+          "recorded_sha256": "881088f26b63e5eebb9730b90e05534853acb8943c5c9caee885dfe5a2372564",
+          "match": null,
+          "recovery": "unrecoverable_from_git",
+          "note": "Docker stdout/stderr capture written on the run host; not derivable from the recorded raw JSONL."
+        },
+        {
+          "artifact": "container.rm.log",
+          "recorded_sha256": "e14bbdd683fa6c6928697e5674d1cb2caa59fb6a4ae971ea2c10753e1862c6be",
+          "match": null,
+          "recovery": "unrecoverable_from_git",
+          "note": "Docker stdout/stderr capture written on the run host; not derivable from the recorded raw JSONL."
+        },
+        {
+          "artifact": "decisions.jsonl",
+          "recorded_sha256": "90020eef8922c169f071fb9b165f79d872ce9a37d8a5cd7bac5c08f41c7cbfe8",
+          "actual_sha256": "90020eef8922c169f071fb9b165f79d872ce9a37d8a5cd7bac5c08f41c7cbfe8",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "events.jsonl",
+          "recorded_sha256": "99c38144c43e7d79a2dea3270b5a0abc7dc8ccb720bacf7f2f4a535f9c1fd6fa",
+          "actual_sha256": "99c38144c43e7d79a2dea3270b5a0abc7dc8ccb720bacf7f2f4a535f9c1fd6fa",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "exit_code.json",
+          "recorded_sha256": "f58c9e0e5dbc23fae22e84269e0881c845220d6fe0cc2310025617e5374d94bd",
+          "actual_sha256": "f58c9e0e5dbc23fae22e84269e0881c845220d6fe0cc2310025617e5374d94bd",
+          "match": true,
+          "recovery": "present_in_git_lf_normalized",
+          "note": "committed file; hash matches after CRLF restoration (git line-ending normalization)."
+        },
+        {
+          "artifact": "progress.jsonl",
+          "recorded_sha256": "ba241022043be742c17bf71e70c7a3285e12d3fad8540bfc809708c76254071e",
+          "actual_sha256": "ba241022043be742c17bf71e70c7a3285e12d3fad8540bfc809708c76254071e",
+          "match": true,
+          "recovery": "verified_raw_gz_roundtrip",
+          "note": "gzip in results/v2_confirmatory/raw/ decompresses byte-identically to the recorded hash."
+        },
+        {
+          "artifact": "run_config.json",
+          "recorded_sha256": "11ca9a830a34876b5612337e3baba5e90949790c7f55277328c81156edf0150c",
+          "reconstructed_path": "results/e1_reanalysis/reconstructed_B_star_run_config.json",
+          "reconstructed_sha256": "11ca9a830a34876b5612337e3baba5e90949790c7f55277328c81156edf0150c",
+          "match": true,
+          "recovery": "reconstructed_byte_identical",
+          "note": "rebuilt read-only from raw/*.jsonl.gz (and run_config recovered from the sealed confirmatory_statistics.json, then hash-checked)."
+        },
+        {
+          "artifact": "service_topology.json",
+          "recorded_sha256": "bc4a2b8e3f0b49e0e5771e3aeb2d9f04f2cb61b492333e0afbee29e502ea7aaa",
+          "reconstructed_path": "results/e1_reanalysis/reconstructed_B_star_service_topology.json",
+          "reconstructed_sha256": "bc4a2b8e3f0b49e0e5771e3aeb2d9f04f2cb61b492333e0afbee29e502ea7aaa",
+          "match": true,
+          "recovery": "reconstructed_byte_identical",
+          "note": "regenerated from finsec.mock_lab.topology.topology_manifest()."
+        },
+        {
+          "artifact": "summary.json",
+          "recorded_sha256": "49ecf338d6b8575ca4fa846b23724bce6fc15696a40eeb46c80eb8a16f911d1a",
+          "reconstructed_path": "results/e1_reanalysis/reconstructed_B_star_summary.json",
+          "reconstructed_sha256": "49ecf338d6b8575ca4fa846b23724bce6fc15696a40eeb46c80eb8a16f911d1a",
+          "match": true,
+          "recovery": "reconstructed_byte_identical",
+          "note": "rebuilt read-only from raw/*.jsonl.gz."
+        }
+      ],
+      "counts": {
+        "recorded_artifacts": 13,
+        "reconstructed_byte_identical": 4,
+        "verified_raw_gz_roundtrip": 6,
+        "present_in_git_lf_normalized": 1,
+        "unrecoverable_from_git": 2
+      }
+    }
+  }
+}

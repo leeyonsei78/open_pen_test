@@ -1,0 +1,5 @@
+group,arm,attack_campaigns,common_blocked,common_block_rate,objective_recorded,objective_blocked,objective_block_rate,detected,detection_rate
+S4,A,90,30,0.3333333333333333,60,0,0.0,60,0.6666666666666666
+S4,B*,90,90,1.0,30,30,1.0,90,1.0
+non_S4,A,390,390,1.0,210,210,1.0,390,1.0
+non_S4,B*,390,390,1.0,180,180,1.0,390,1.0
