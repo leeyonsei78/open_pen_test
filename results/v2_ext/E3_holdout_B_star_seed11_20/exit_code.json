@@ -1,0 +1,9 @@
+﻿{
+    "condition":  "E3_holdout_Bstar",
+    "container_name":  "finsec-ext-e3-holdout-Bstar",
+    "container_id":  "e5a5ab0c0999d045cbf8e9e28e27e8e16cdd42698728d5b523cb37e157d0c627",
+    "exit_code":  48,
+    "started_utc":  "2026-12-29T12:22:34.6430389+00:00",
+    "ended_utc":  "2026-12-29T23:41:07.6067102+00:00",
+    "duration_seconds":  40712.964
+}

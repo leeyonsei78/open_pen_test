@@ -1,0 +1,9 @@
+﻿{
+    "condition":  "E3_holdout_A",
+    "container_name":  "finsec-ext-e3-holdout-A",
+    "container_id":  "1fc06644d17fb587221cbb192d6319c4999d0bc5140ade17514b0f6a457beca3",
+    "exit_code":  0,
+    "started_utc":  "2026-12-29T12:12:40.425571474Z",
+    "ended_utc":  "2026-12-29T12:14:21.371996495Z",
+    "recovered_via":  "docker_cp"
+}
