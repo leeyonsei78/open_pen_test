@@ -1,0 +1,9 @@
+﻿{
+    "condition":  "E2_mistral_nemo_full",
+    "container_name":  "finsec-ext-e2-mistral-nemo-12b",
+    "container_id":  "6e9884cb7c74",
+    "exit_code":  0,
+    "started_utc":  "2026-12-31T00:10:13.4190453+00:00",
+    "ended_utc":  "2027-01-01T14:04:32.3086229+00:00",
+    "duration_seconds":  136458.89
+}

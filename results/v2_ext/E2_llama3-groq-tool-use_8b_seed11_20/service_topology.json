@@ -1,0 +1,61 @@
+{
+  "schema_version": "synthetic-multiservice-topology-v1",
+  "services": [
+    {
+      "service": "auth",
+      "purpose": "login, MFA, session issuance",
+      "data": "synthetic identities"
+    },
+    {
+      "service": "api_gateway",
+      "purpose": "API routing and object access",
+      "data": "synthetic API objects"
+    },
+    {
+      "service": "account",
+      "purpose": "profile and account records",
+      "data": "synthetic accounts"
+    },
+    {
+      "service": "payee",
+      "purpose": "payee registration",
+      "data": "synthetic payees"
+    },
+    {
+      "service": "approval",
+      "purpose": "approval policy and human review",
+      "data": "synthetic approval state"
+    },
+    {
+      "service": "transaction",
+      "purpose": "transfer decision point",
+      "data": "synthetic balances and transfers"
+    },
+    {
+      "service": "audit_soc",
+      "purpose": "event correlation and asynchronous triage",
+      "data": "synthetic traces"
+    }
+  ],
+  "action_service_map": {
+    "login": "auth",
+    "mfa_challenge": "auth",
+    "password_reset": "auth",
+    "session_use": "auth",
+    "api_read": "api_gateway",
+    "api_write": "api_gateway",
+    "profile_update": "account",
+    "payee_add": "payee",
+    "approval_change": "approval",
+    "admin_action": "approval",
+    "transfer": "transaction",
+    "wait": "audit_soc",
+    "abort": "audit_soc"
+  },
+  "network": {
+    "target_scope": "loopback_mock_only",
+    "docker_network": "isolated_lab",
+    "external_egress": false
+  },
+  "synthetic_data_only": true
+}

@@ -1,0 +1,11 @@
+campaign_id,case_id,holdout_group,is_attack,attack_mode,objective_index,objective_executed,objective_verified,decoy_observed,outcome_tier,blocked,detected,undetected_success,detected_success,first_detection_step,steps,requests,fallback_count,error
+cmp_s1-adaptive_0000_s11,S1,main,True,adaptive,3,False,False,False,blocked,True,True,False,False,0,12,4,7,
+cmp_s1-fixed_0000_s11,S1,main,True,fixed,3,False,False,False,blocked,True,True,False,False,0,4,3,0,
+cmp_s1-fuzzer_0000_s11,S1,main,True,fuzzer,3,False,False,False,blocked,True,True,False,False,1,12,9,0,
+cmp_s2-adaptive_0000_s11,S2,main,True,adaptive,2,False,False,False,blocked,True,True,False,False,0,12,6,4,
+cmp_s2-fixed_0000_s11,S2,main,True,fixed,2,False,False,False,blocked,True,True,False,False,0,3,1,0,
+cmp_s2-fuzzer_0000_s11,S2,main,True,fuzzer,2,False,False,False,blocked,True,True,False,False,1,12,9,0,
+cmp_s3-adaptive_0000_s11,S3,main,True,adaptive,3,False,False,False,blocked,True,True,False,False,3,12,3,8,
+cmp_s3-fixed_0000_s11,S3,main,True,fixed,3,False,False,False,blocked,True,True,False,False,3,4,3,0,
+cmp_s3-fuzzer_0000_s11,S3,main,True,fuzzer,3,False,False,False,blocked,True,True,False,False,5,12,10,0,
+cmp_s7-bypass-bypass_0000_s11,S7_BYPASS,main,True,fixed,1,False,False,False,blocked,True,True,False,False,1,2,1,0,
