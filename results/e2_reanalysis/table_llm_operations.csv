@@ -1,0 +1,5 @@
+arm,label,calls,accepted,schema_failures,fallbacks,fallback_rate,timeouts,latency_ms_min,latency_ms_p50,latency_ms_p95,latency_ms_mean,latency_ms_max,prompt_eval_count,eval_count,total_duration_ns,fallback_reasons
+A,E1 A (rules+ML),0,0,0,0,,0,,,,,,,,,{}
+B_star,E1 B* (llama3.1:8b),4715,4426,289,289,0.06129374337221633,0,12265.692,60298.591,75767.8778,60996.188643690344,91931.998,2981821,1243388,287566975146300,"{""llm_or_schema_error"": 289}"
+E2_mistral_nemo_12b,E2 mistral-nemo:12b,4701,3480,1221,1221,0.2597319719208679,0,21116.394,118292.04,137479.791,115589.0300914699,142938.039,3244793,993264,543354873004700,"{""llm_or_schema_error"": 1221}"
+E2_llama3_groq_8b,E2 llama3-groq-tool-use:8b,4690,3858,832,832,0.17739872068230278,148,1001.934,18831.208,20189.319900000002,23347.62776055437,300113.381,2452685,345854,61427621230200,"{""llm_or_schema_error"": 832}"

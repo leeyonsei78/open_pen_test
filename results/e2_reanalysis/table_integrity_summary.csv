@@ -1,0 +1,3 @@
+model,sha256sums_present,recorded_artifacts,match_direct,match_after_crlf_restore,missing_from_git,mismatch,raw_jsonl_all_match,campaigns_reconstruction_equals_committed,summary_reconstruction_byte_identical,campaign_errors
+E2_mistral_nemo_12b,True,13,9,2,2,0,True,True,True,0
+E2_llama3_groq_8b,False,0,0,0,0,0,,True,True,2

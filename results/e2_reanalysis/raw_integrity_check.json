@@ -1,0 +1,295 @@
+{
+  "schema_version": "e2-raw-integrity-v1",
+  "description": "SHA-256 of every committed file in each E2 condition directory, verified against that condition's recorded SHA256SUMS.txt when one exists. Git checks out CRLF-original files with LF endings, so both the committed bytes and the CRLF-restored bytes are hashed.",
+  "models": {
+    "E2_mistral_nemo_12b": {
+      "condition_dir": "results/v2_ext/E2_mistral-nemo_12b_seed11_20",
+      "sha256sums_present": true,
+      "recorded_artifacts": 13,
+      "files": {
+        "SHA256SUMS.txt": {
+          "present": true,
+          "raw_sha256": "a8796fa84c952cc4f1b6c885fd3ffc58dd37ff298f4809659a97ec83b85c1ae7",
+          "lf_normalized_sha256": "a8796fa84c952cc4f1b6c885fd3ffc58dd37ff298f4809659a97ec83b85c1ae7",
+          "crlf_restored_sha256": "f23868cd4ce52b19086376659c03ef4874a4a0f28624b266fa7d952abed08525",
+          "recorded_sha256": null,
+          "verification": "no_recorded_hash"
+        },
+        "actions.jsonl": {
+          "present": true,
+          "raw_sha256": "8e123426a8c12ff9ff293ee74ad7798da0ff384599e25c6462a295eca0860da0",
+          "lf_normalized_sha256": "8e123426a8c12ff9ff293ee74ad7798da0ff384599e25c6462a295eca0860da0",
+          "crlf_restored_sha256": "82ddb7adc9a16639f730fb2e4b99c36b006d351f78fa96c94ae7edbd1418f36d",
+          "recorded_sha256": "8e123426a8c12ff9ff293ee74ad7798da0ff384599e25c6462a295eca0860da0",
+          "verification": "match_direct"
+        },
+        "ai_traces.jsonl": {
+          "present": true,
+          "raw_sha256": "09505cede1cd69d9d3166c60cc99b5d08b8acdaa55107fa0ac2cb11e211edf31",
+          "lf_normalized_sha256": "09505cede1cd69d9d3166c60cc99b5d08b8acdaa55107fa0ac2cb11e211edf31",
+          "crlf_restored_sha256": "21d29e96ec59ffbce82b1ac62105e4f552c0a04bdcba7d12a777c39316209bed",
+          "recorded_sha256": "09505cede1cd69d9d3166c60cc99b5d08b8acdaa55107fa0ac2cb11e211edf31",
+          "verification": "match_direct"
+        },
+        "assessments.jsonl": {
+          "present": true,
+          "raw_sha256": "7481b4ba43e7c09b9dace34fcb594f1453dd64e67c1a41ff2f01a43d97971f6c",
+          "lf_normalized_sha256": "7481b4ba43e7c09b9dace34fcb594f1453dd64e67c1a41ff2f01a43d97971f6c",
+          "crlf_restored_sha256": "3ddb238b2343e640bd7042e57f6224e750cbe63f06ecad7c15f4b5bbe16cb245",
+          "recorded_sha256": "7481b4ba43e7c09b9dace34fcb594f1453dd64e67c1a41ff2f01a43d97971f6c",
+          "verification": "match_direct"
+        },
+        "campaigns.csv": {
+          "present": true,
+          "raw_sha256": "a3c852ee509bfcd93a41109beaad5834b43ce41a0897a16f11fb1322b3ee6ea0",
+          "lf_normalized_sha256": "a3c852ee509bfcd93a41109beaad5834b43ce41a0897a16f11fb1322b3ee6ea0",
+          "crlf_restored_sha256": "7da45927fbb97aad1dc7e8b53b9d34ada5c73fb67156d9b804a822556f825dbc",
+          "recorded_sha256": "7da45927fbb97aad1dc7e8b53b9d34ada5c73fb67156d9b804a822556f825dbc",
+          "verification": "match_after_crlf_restore"
+        },
+        "container.log": {
+          "present": false,
+          "recorded_sha256": "c82221a86cde487b3ee8979b3cd5a7459b8b6c0e2874d68c76f870de4d0cfd6a",
+          "verification": "missing_from_git"
+        },
+        "container.rm.log": {
+          "present": false,
+          "recorded_sha256": "c70926947160c31d623fb6cff3db3c96804947056347c0cb1ce682b1ce49ac92",
+          "verification": "missing_from_git"
+        },
+        "decisions.jsonl": {
+          "present": true,
+          "raw_sha256": "995ca9be803b01d6f3def704fd77b14e8ab8de85c8f1bdb13f5ce171663ae582",
+          "lf_normalized_sha256": "995ca9be803b01d6f3def704fd77b14e8ab8de85c8f1bdb13f5ce171663ae582",
+          "crlf_restored_sha256": "2f37d97b1d5720a1c0c1b909389a8289beef1b2c83275bc6f625390819a46e2e",
+          "recorded_sha256": "995ca9be803b01d6f3def704fd77b14e8ab8de85c8f1bdb13f5ce171663ae582",
+          "verification": "match_direct"
+        },
+        "events.jsonl": {
+          "present": true,
+          "raw_sha256": "79d6b8e61cb132be732c02ee6705ca44d1183d1ed5b93b576d34257cba1a6b7c",
+          "lf_normalized_sha256": "79d6b8e61cb132be732c02ee6705ca44d1183d1ed5b93b576d34257cba1a6b7c",
+          "crlf_restored_sha256": "3a62dc116570da1660c1618c3c559dd579484dadcf22dd373c533803af22f7a7",
+          "recorded_sha256": "79d6b8e61cb132be732c02ee6705ca44d1183d1ed5b93b576d34257cba1a6b7c",
+          "verification": "match_direct"
+        },
+        "exit_code.json": {
+          "present": true,
+          "raw_sha256": "58deb83415579ad75b8e00d6a1d0db5b83e1e1f3d575e5a8b26e37824cd47a4a",
+          "lf_normalized_sha256": "58deb83415579ad75b8e00d6a1d0db5b83e1e1f3d575e5a8b26e37824cd47a4a",
+          "crlf_restored_sha256": "5d4009d7442af0b575985f38afa3aa95f984ac42d9fa9ab6add7f415c9586906",
+          "recorded_sha256": "5d4009d7442af0b575985f38afa3aa95f984ac42d9fa9ab6add7f415c9586906",
+          "verification": "match_after_crlf_restore"
+        },
+        "progress.jsonl": {
+          "present": true,
+          "raw_sha256": "75da0d21ff96e1b90497b744465980c570591d0e9266cca6814707ff14419882",
+          "lf_normalized_sha256": "75da0d21ff96e1b90497b744465980c570591d0e9266cca6814707ff14419882",
+          "crlf_restored_sha256": "3ec6c833c6691851fd82b3f24c1fa65d442df1871e0b3a6081cfb2f9e9787bbc",
+          "recorded_sha256": "75da0d21ff96e1b90497b744465980c570591d0e9266cca6814707ff14419882",
+          "verification": "match_direct"
+        },
+        "run_config.json": {
+          "present": true,
+          "raw_sha256": "e2dfc27fce1a97ded632144d03c1027efdbb798c694b8cb31bb2e708a7c07791",
+          "lf_normalized_sha256": "e2dfc27fce1a97ded632144d03c1027efdbb798c694b8cb31bb2e708a7c07791",
+          "crlf_restored_sha256": "2bbc49259a67b417eb4ab163ae2a6cc1b25da08166afc568bcc676d92f2db17f",
+          "recorded_sha256": "e2dfc27fce1a97ded632144d03c1027efdbb798c694b8cb31bb2e708a7c07791",
+          "verification": "match_direct"
+        },
+        "service_topology.json": {
+          "present": true,
+          "raw_sha256": "bc4a2b8e3f0b49e0e5771e3aeb2d9f04f2cb61b492333e0afbee29e502ea7aaa",
+          "lf_normalized_sha256": "bc4a2b8e3f0b49e0e5771e3aeb2d9f04f2cb61b492333e0afbee29e502ea7aaa",
+          "crlf_restored_sha256": "3c413f4c72b215cd61e5c9a4ed38c85e3f4082eb439fdcd35e291e0a1079d3ac",
+          "recorded_sha256": "bc4a2b8e3f0b49e0e5771e3aeb2d9f04f2cb61b492333e0afbee29e502ea7aaa",
+          "verification": "match_direct"
+        },
+        "summary.json": {
+          "present": true,
+          "raw_sha256": "45fdcfbcf9ea2b09cf61d92ca9df4663fb49a232909ad03764b3e3cd41d02d32",
+          "lf_normalized_sha256": "45fdcfbcf9ea2b09cf61d92ca9df4663fb49a232909ad03764b3e3cd41d02d32",
+          "crlf_restored_sha256": "48281f2241855a739758487ca52226333d429376cbd6e5805233238dfcd4977e",
+          "recorded_sha256": "45fdcfbcf9ea2b09cf61d92ca9df4663fb49a232909ad03764b3e3cd41d02d32",
+          "verification": "match_direct"
+        }
+      },
+      "counts": {
+        "match_direct": 9,
+        "match_after_crlf_restore": 2,
+        "match_after_lf_normalize": 0,
+        "missing_from_git": 2,
+        "mismatch": 0,
+        "no_recorded_hash": 1
+      },
+      "raw_jsonl_all_match": true,
+      "raw_hashes": {
+        "actions": {
+          "actual_sha256": "8e123426a8c12ff9ff293ee74ad7798da0ff384599e25c6462a295eca0860da0",
+          "recorded_sha256": "8e123426a8c12ff9ff293ee74ad7798da0ff384599e25c6462a295eca0860da0",
+          "match": true
+        },
+        "ai_traces": {
+          "actual_sha256": "09505cede1cd69d9d3166c60cc99b5d08b8acdaa55107fa0ac2cb11e211edf31",
+          "recorded_sha256": "09505cede1cd69d9d3166c60cc99b5d08b8acdaa55107fa0ac2cb11e211edf31",
+          "match": true
+        },
+        "assessments": {
+          "actual_sha256": "7481b4ba43e7c09b9dace34fcb594f1453dd64e67c1a41ff2f01a43d97971f6c",
+          "recorded_sha256": "7481b4ba43e7c09b9dace34fcb594f1453dd64e67c1a41ff2f01a43d97971f6c",
+          "match": true
+        },
+        "decisions": {
+          "actual_sha256": "995ca9be803b01d6f3def704fd77b14e8ab8de85c8f1bdb13f5ce171663ae582",
+          "recorded_sha256": "995ca9be803b01d6f3def704fd77b14e8ab8de85c8f1bdb13f5ce171663ae582",
+          "match": true
+        },
+        "events": {
+          "actual_sha256": "79d6b8e61cb132be732c02ee6705ca44d1183d1ed5b93b576d34257cba1a6b7c",
+          "recorded_sha256": "79d6b8e61cb132be732c02ee6705ca44d1183d1ed5b93b576d34257cba1a6b7c",
+          "match": true
+        },
+        "progress": {
+          "actual_sha256": "75da0d21ff96e1b90497b744465980c570591d0e9266cca6814707ff14419882",
+          "recorded_sha256": "75da0d21ff96e1b90497b744465980c570591d0e9266cca6814707ff14419882",
+          "match": true
+        }
+      },
+      "missing_recorded_artifacts": [
+        "container.log",
+        "container.rm.log"
+      ],
+      "mismatched_recorded_artifacts": []
+    },
+    "E2_llama3_groq_8b": {
+      "condition_dir": "results/v2_ext/E2_llama3-groq-tool-use_8b_seed11_20",
+      "sha256sums_present": false,
+      "recorded_artifacts": 0,
+      "files": {
+        "actions.jsonl": {
+          "present": true,
+          "raw_sha256": "c99982643a6b1a53450dfc37bfbca753be432fccf092bc74b53fad32357a9644",
+          "lf_normalized_sha256": "c99982643a6b1a53450dfc37bfbca753be432fccf092bc74b53fad32357a9644",
+          "crlf_restored_sha256": "145e07197831e8d80b27c2e210a9cef2c0247fbf3a5d17da3b877f7562b4ad18",
+          "recorded_sha256": null,
+          "verification": "no_recorded_hash"
+        },
+        "ai_traces.jsonl": {
+          "present": true,
+          "raw_sha256": "414fb3390d367d606b84664afc9165a42c588f199885c9462ef59b4c864c9c95",
+          "lf_normalized_sha256": "414fb3390d367d606b84664afc9165a42c588f199885c9462ef59b4c864c9c95",
+          "crlf_restored_sha256": "4eaa7b7423388b05d7b7890e70b35bfbe09b8b829905cefc2d6d51b26ef47d71",
+          "recorded_sha256": null,
+          "verification": "no_recorded_hash"
+        },
+        "assessments.jsonl": {
+          "present": true,
+          "raw_sha256": "73933a6284823597b8f66d04e1bc9836f8784dd5f74fec672780c8d9fe3ebaa8",
+          "lf_normalized_sha256": "73933a6284823597b8f66d04e1bc9836f8784dd5f74fec672780c8d9fe3ebaa8",
+          "crlf_restored_sha256": "dec337eecc551964a6a0508d4cbb8d35bdf251903ef65c978882c7e5c5a39a33",
+          "recorded_sha256": null,
+          "verification": "no_recorded_hash"
+        },
+        "campaigns.csv": {
+          "present": true,
+          "raw_sha256": "b20942a4c83bbd975fac7dd9739a18dff3e2d6e11779c4c83a549a198e39ca7d",
+          "lf_normalized_sha256": "b20942a4c83bbd975fac7dd9739a18dff3e2d6e11779c4c83a549a198e39ca7d",
+          "crlf_restored_sha256": "3728d7079119e90688acd903d839cd8a3fae3ef9b714af308c8332ceb354256e",
+          "recorded_sha256": null,
+          "verification": "no_recorded_hash"
+        },
+        "decisions.jsonl": {
+          "present": true,
+          "raw_sha256": "93f75dbba27d2d4eeec00cdeba46b79f50c6ad46c97cb2c49d886e2ef5397229",
+          "lf_normalized_sha256": "93f75dbba27d2d4eeec00cdeba46b79f50c6ad46c97cb2c49d886e2ef5397229",
+          "crlf_restored_sha256": "000ad727f9251ca43ade9add93f1ceb34b6849be936f15b55b6b201c81e18757",
+          "recorded_sha256": null,
+          "verification": "no_recorded_hash"
+        },
+        "events.jsonl": {
+          "present": true,
+          "raw_sha256": "a2c743ae60c03e96f8cef0b1b1330ad52a4e6c7335fedf0fd87cf8c558b3e745",
+          "lf_normalized_sha256": "a2c743ae60c03e96f8cef0b1b1330ad52a4e6c7335fedf0fd87cf8c558b3e745",
+          "crlf_restored_sha256": "8a67d5ef309e3386f39c1bc785442787f5a5950a7782871bfc5f32e58b6d1b8d",
+          "recorded_sha256": null,
+          "verification": "no_recorded_hash"
+        },
+        "progress.jsonl": {
+          "present": true,
+          "raw_sha256": "1b38a1a802c58c21a76af49db62242a4f5715a694beb4cdb936170d0a01f8acb",
+          "lf_normalized_sha256": "1b38a1a802c58c21a76af49db62242a4f5715a694beb4cdb936170d0a01f8acb",
+          "crlf_restored_sha256": "4d6a9db60ca2a396b3ad34431e5c6e269622af58f94269834064f5b0613fbc67",
+          "recorded_sha256": null,
+          "verification": "no_recorded_hash"
+        },
+        "run_config.json": {
+          "present": true,
+          "raw_sha256": "e11c005eaa771544f73c143f4019fa027f5459c99e11a843ef58e0e3e9b34632",
+          "lf_normalized_sha256": "e11c005eaa771544f73c143f4019fa027f5459c99e11a843ef58e0e3e9b34632",
+          "crlf_restored_sha256": "4ab77a1c67ff7cfc92fe44864b48952fb2616a88e875c93036c4bec7a600441d",
+          "recorded_sha256": null,
+          "verification": "no_recorded_hash"
+        },
+        "service_topology.json": {
+          "present": true,
+          "raw_sha256": "bc4a2b8e3f0b49e0e5771e3aeb2d9f04f2cb61b492333e0afbee29e502ea7aaa",
+          "lf_normalized_sha256": "bc4a2b8e3f0b49e0e5771e3aeb2d9f04f2cb61b492333e0afbee29e502ea7aaa",
+          "crlf_restored_sha256": "3c413f4c72b215cd61e5c9a4ed38c85e3f4082eb439fdcd35e291e0a1079d3ac",
+          "recorded_sha256": null,
+          "verification": "no_recorded_hash"
+        },
+        "summary.json": {
+          "present": true,
+          "raw_sha256": "41f13ee7a3b27e5ded80b20c395531c1320388a59b1da1d56328a62e9d5479fb",
+          "lf_normalized_sha256": "41f13ee7a3b27e5ded80b20c395531c1320388a59b1da1d56328a62e9d5479fb",
+          "crlf_restored_sha256": "7e7eb20676719fa56d752e5b07e703f6a4c12c45020fdadc533c6d8c800f9f19",
+          "recorded_sha256": null,
+          "verification": "no_recorded_hash"
+        }
+      },
+      "counts": {
+        "match_direct": 0,
+        "match_after_crlf_restore": 0,
+        "match_after_lf_normalize": 0,
+        "missing_from_git": 0,
+        "mismatch": 0,
+        "no_recorded_hash": 10
+      },
+      "raw_jsonl_all_match": null,
+      "raw_hashes": {
+        "actions": {
+          "actual_sha256": "c99982643a6b1a53450dfc37bfbca753be432fccf092bc74b53fad32357a9644",
+          "recorded_sha256": null,
+          "match": null
+        },
+        "ai_traces": {
+          "actual_sha256": "414fb3390d367d606b84664afc9165a42c588f199885c9462ef59b4c864c9c95",
+          "recorded_sha256": null,
+          "match": null
+        },
+        "assessments": {
+          "actual_sha256": "73933a6284823597b8f66d04e1bc9836f8784dd5f74fec672780c8d9fe3ebaa8",
+          "recorded_sha256": null,
+          "match": null
+        },
+        "decisions": {
+          "actual_sha256": "93f75dbba27d2d4eeec00cdeba46b79f50c6ad46c97cb2c49d886e2ef5397229",
+          "recorded_sha256": null,
+          "match": null
+        },
+        "events": {
+          "actual_sha256": "a2c743ae60c03e96f8cef0b1b1330ad52a4e6c7335fedf0fd87cf8c558b3e745",
+          "recorded_sha256": null,
+          "match": null
+        },
+        "progress": {
+          "actual_sha256": "1b38a1a802c58c21a76af49db62242a4f5715a694beb4cdb936170d0a01f8acb",
+          "recorded_sha256": null,
+          "match": null
+        }
+      },
+      "missing_recorded_artifacts": [],
+      "mismatched_recorded_artifacts": []
+    }
+  }
+}

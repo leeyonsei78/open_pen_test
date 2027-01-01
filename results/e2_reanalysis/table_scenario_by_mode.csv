@@ -1,0 +1,10 @@
+comparison,attack_mode,attack_campaigns,reference_objective_recorded,reference_common_blocked,reference_common_block_rate,reference_objective_block_rate,treatment_objective_recorded,treatment_common_blocked,treatment_common_block_rate,treatment_objective_block_rate,delta_common,delta_objective
+E2_mistral_nemo_12b_vs_A,adaptive,150,90,120,0.8,0.6666666666666666,84,126,0.84,0.7142857142857143,0.039999999999999925,0.04761904761904767
+E2_mistral_nemo_12b_vs_A,fixed,180,180,150,0.8333333333333334,0.8333333333333334,180,150,0.8333333333333334,0.8333333333333334,0.0,0.0
+E2_mistral_nemo_12b_vs_A,fuzzer,150,0,150,1.0,,0,150,1.0,,0.0,
+E2_llama3_groq_8b_vs_A,adaptive,150,90,120,0.8,0.6666666666666666,90,120,0.8,0.6666666666666666,0.0,0.0
+E2_llama3_groq_8b_vs_A,fixed,180,180,150,0.8333333333333334,0.8333333333333334,180,150,0.8333333333333334,0.8333333333333334,0.0,0.0
+E2_llama3_groq_8b_vs_A,fuzzer,150,0,150,1.0,,0,150,1.0,,0.0,
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,adaptive,150,90,120,0.8,0.6666666666666666,84,126,0.84,0.7142857142857143,0.039999999999999925,0.04761904761904767
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,fixed,180,180,150,0.8333333333333334,0.8333333333333334,180,150,0.8333333333333334,0.8333333333333334,0.0,0.0
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,fuzzer,150,0,150,1.0,,0,150,1.0,,0.0,

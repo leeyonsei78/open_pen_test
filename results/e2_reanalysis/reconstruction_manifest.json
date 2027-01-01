@@ -1,0 +1,47 @@
+{
+  "schema_version": "e2-reconstruction-manifest-v1",
+  "description": "Read-only reconstruction from the committed raw JSONL (the same CampaignOutcome semantics as scripts/e1_reanalysis.py) compared to the committed campaigns.csv and summary.json.",
+  "models": {
+    "E2_mistral_nemo_12b": {
+      "condition_dir": "results/v2_ext/E2_mistral-nemo_12b_seed11_20",
+      "campaign_errors_from_progress": {},
+      "campaigns_csv": {
+        "committed_sha256": "a3c852ee509bfcd93a41109beaad5834b43ce41a0897a16f11fb1322b3ee6ea0",
+        "reconstructed_sha256_crlf": "7da45927fbb97aad1dc7e8b53b9d34ada5c73fb67156d9b804a822556f825dbc",
+        "reconstructed_sha256_lf": "a3c852ee509bfcd93a41109beaad5834b43ce41a0897a16f11fb1322b3ee6ea0",
+        "recorded_sha256": "7da45927fbb97aad1dc7e8b53b9d34ada5c73fb67156d9b804a822556f825dbc",
+        "reconstruction_equals_committed_after_newline_normalization": true,
+        "reconstructed_crlf_matches_recorded": true
+      },
+      "summary_json": {
+        "committed_sha256": "45fdcfbcf9ea2b09cf61d92ca9df4663fb49a232909ad03764b3e3cd41d02d32",
+        "reconstructed_sha256": "45fdcfbcf9ea2b09cf61d92ca9df4663fb49a232909ad03764b3e3cd41d02d32",
+        "recorded_sha256": "45fdcfbcf9ea2b09cf61d92ca9df4663fb49a232909ad03764b3e3cd41d02d32",
+        "reconstruction_byte_identical_to_committed": true,
+        "committed_matches_recorded": true
+      }
+    },
+    "E2_llama3_groq_8b": {
+      "condition_dir": "results/v2_ext/E2_llama3-groq-tool-use_8b_seed11_20",
+      "campaign_errors_from_progress": {
+        "cmp_s4-adaptive_0002_s11": "RemoteDisconnected: Remote end closed connection without response",
+        "cmp_s2-adaptive_0002_s12": "RemoteDisconnected: Remote end closed connection without response"
+      },
+      "campaigns_csv": {
+        "committed_sha256": "b20942a4c83bbd975fac7dd9739a18dff3e2d6e11779c4c83a549a198e39ca7d",
+        "reconstructed_sha256_crlf": "3728d7079119e90688acd903d839cd8a3fae3ef9b714af308c8332ceb354256e",
+        "reconstructed_sha256_lf": "b20942a4c83bbd975fac7dd9739a18dff3e2d6e11779c4c83a549a198e39ca7d",
+        "recorded_sha256": null,
+        "reconstruction_equals_committed_after_newline_normalization": true,
+        "reconstructed_crlf_matches_recorded": null
+      },
+      "summary_json": {
+        "committed_sha256": "41f13ee7a3b27e5ded80b20c395531c1320388a59b1da1d56328a62e9d5479fb",
+        "reconstructed_sha256": "41f13ee7a3b27e5ded80b20c395531c1320388a59b1da1d56328a62e9d5479fb",
+        "recorded_sha256": null,
+        "reconstruction_byte_identical_to_committed": true,
+        "committed_matches_recorded": null
+      }
+    }
+  }
+}

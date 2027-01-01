@@ -1,0 +1,7 @@
+comparison,level,n_units,b_reference_detected_treatment_not,c_reference_not_treatment_detected,mcnemar_exact_two_sided_p,chi2_cc_statistic,chi2_cc_p,chi2_uncorrected_p
+E2_mistral_nemo_12b_vs_A,pair_level,480,0,17,1.52587890625e-05,15.058823529411764,0.00010421194515808897,3.73798184017015e-05
+E2_mistral_nemo_12b_vs_A,template_level,48,0,3,0.25,1.3333333333333333,0.24821307898992362,0.08326451666355043
+E2_llama3_groq_8b_vs_A,pair_level,480,0,0,1.0,0.0,1.0,1.0
+E2_llama3_groq_8b_vs_A,template_level,48,0,0,1.0,0.0,1.0,1.0
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,pair_level,480,0,17,1.52587890625e-05,15.058823529411764,0.00010421194515808897,3.73798184017015e-05
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,template_level,48,0,3,0.25,1.3333333333333333,0.24821307898992362,0.08326451666355043

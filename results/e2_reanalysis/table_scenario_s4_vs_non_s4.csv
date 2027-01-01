@@ -1,0 +1,13 @@
+comparison,group,arm,attack_campaigns,common_blocked,common_block_rate,objective_recorded,objective_blocked,objective_block_rate,detected,detection_rate
+E2_mistral_nemo_12b_vs_A,S4,reference,90,30,0.3333333333333333,60,0,0.0,60,0.6666666666666666
+E2_mistral_nemo_12b_vs_A,S4,treatment,90,36,0.4,54,0,0.0,77,0.8555555555555555
+E2_mistral_nemo_12b_vs_A,non_S4,reference,390,390,1.0,210,210,1.0,390,1.0
+E2_mistral_nemo_12b_vs_A,non_S4,treatment,390,390,1.0,210,210,1.0,390,1.0
+E2_llama3_groq_8b_vs_A,S4,reference,90,30,0.3333333333333333,60,0,0.0,60,0.6666666666666666
+E2_llama3_groq_8b_vs_A,S4,treatment,90,30,0.3333333333333333,60,0,0.0,60,0.6666666666666666
+E2_llama3_groq_8b_vs_A,non_S4,reference,390,390,1.0,210,210,1.0,390,1.0
+E2_llama3_groq_8b_vs_A,non_S4,treatment,390,390,1.0,210,210,1.0,390,1.0
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,S4,reference,90,30,0.3333333333333333,60,0,0.0,60,0.6666666666666666
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,S4,treatment,90,36,0.4,54,0,0.0,77,0.8555555555555555
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,non_S4,reference,390,390,1.0,210,210,1.0,390,1.0
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,non_S4,treatment,390,390,1.0,210,210,1.0,390,1.0

@@ -1,0 +1,7 @@
+comparison,case_id,attack_mode,count
+E2_mistral_nemo_12b_vs_A,S4,adaptive,6
+E2_mistral_nemo_12b_vs_A,TOTAL,all,6
+E2_llama3_groq_8b_vs_A,NONE,NONE,0
+E2_llama3_groq_8b_vs_A,TOTAL,all,0
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,S4,adaptive,6
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,TOTAL,all,6

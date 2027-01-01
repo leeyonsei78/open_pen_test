@@ -1,0 +1,7 @@
+comparison,subset,n,reference_blocked,reference_rate,treatment_blocked,treatment_rate,delta_treatment_minus_reference,delta_ci95_template_cluster_bootstrap_low,delta_ci95_template_cluster_bootstrap_high
+E2_mistral_nemo_12b_vs_A,shared_objective_instances,264,210,0.7954545454545454,210,0.7954545454545454,0.0,0.0,0.0
+E2_mistral_nemo_12b_vs_A,A_only_objective_instances,6,0,0.0,6,1.0,1.0,1.0,1.0
+E2_llama3_groq_8b_vs_A,shared_objective_instances,270,210,0.7777777777777778,210,0.7777777777777778,0.0,0.0,0.0
+E2_llama3_groq_8b_vs_A,A_only_objective_instances,0,0,,0,,,,
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,shared_objective_instances,264,210,0.7954545454545454,210,0.7954545454545454,0.0,0.0,0.0
+E2_mistral_nemo_12b_vs_E2_llama3_groq_8b,A_only_objective_instances,6,0,0.0,6,1.0,1.0,1.0,1.0
